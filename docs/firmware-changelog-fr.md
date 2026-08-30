@@ -1,6 +1,6 @@
 # Le journal de version du firmware Sirius
 
-> **Dossier `site_web` — révision `r19` · 29 juillet 2026.**
+> **Dossier `site_web` — révision `r21` · 31 août 2026.**
 > Ce qui a changé depuis `r7` est listé dans **`JOURNAL.md`**, à lire en premier.
 
 *Nouveau en r3 — contenu inchangé depuis. Ce document décrit le firmware du
@@ -22,8 +22,21 @@ texte d'origine est en anglais.
 
 ## Canal bêta
 
+> **Mise à jour du 30 août 2026.** Nouveau relevé du Centre de mise à jour :
+> le canal RELEASE compte désormais **2** versions et le canal BETA **13**.
+> Six versions bêta se sont ajoutées depuis (2.5.1 à 2.5.5, plus 2.4.10) ;
+> elles sont intégrées ci-dessous. Notre machine est **toujours en 2.5.0**
+> (canal bêta verrouillé par mot de passe côté serveur Hengbot).
+
+
 | Version | Date | Taille | Ce que le constructeur annonce |
 |---|---|---|---|
+| 2.4.10 | 07/08/2026 | 113,56 Mo | *(branche 2.4, postérieure à la 2.5.5)* Correction d'une connexion Bluetooth ; correction d'une synchronisation d'horloge |
+| **2.5.5** | 03/08/2026 | 120,2 Mo | Page web de **débogage des règles de caractère** ; **API de changement d'état du robot** ajoutée à l'arbre de comportement ; **reconnaissance de boîte englobante de main** |
+| **2.5.4** | 01/08/2026 | 120,08 Mo | **Pilotage à distance par l'application** : appairage et provisionnement réseau (QR / SoftAP / BLE, identifiants à écriture unique), **WebRTC** (voix à distance + TURN dynamique) et **MQTT** (WAKE, accusés d'action, état en ligne). Workflow du graphe d'arbre optimisé ; correction du rebond au démarrage |
+| **2.5.3** | 31/07/2026 | 119,22 Mo | Correction d'un plantage de l'arbre de comportement ; **fonctions d'arbre de comportement exposées au client web** |
+| **2.5.2** | 31/07/2026 | 119,12 Mo | Écran de tête : **appui long ouvre le menu, tape sur le crâne revient à l'accueil** ; **éditeur d'arbre de comportement** ajouté ; animation et sons de démarrage |
+| **2.5.1** | 27/07/2026 | 108,3 Mo | **Module de cinématique bas niveau porté vers le calculateur bas** ; logique manette optimisée ; **auto-équilibrage introduit dans la démarche** |
 | **2.5.0** *(installée)* | 23/07/2026 | 107,54 Mo | Suppression des nœuds de comportement et d'émotion, **fusionnés dans un nœud unique de pilotage par arbre de comportement** |
 | 2.4.9 | 22/07/2026 | 105,75 Mo | Confort du **geste de réveil par balayage vers le haut** amélioré ; correction d'une désynchronisation de l'horloge au démarrage |
 | 2.4.8 | 16/07/2026 | 105,76 Mo | Capacités d'interaction IA étendues ; **localisation multilingue** des textes ; l'entrée « Réglages » de l'écran remplacée par l'appairage manette |

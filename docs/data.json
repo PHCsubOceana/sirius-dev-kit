@@ -9,7 +9,7 @@
       "deduit": "déduit du firmware ou du comportement, non confirmé",
       "a_confirmer": "hypothèse de travail, ne pas publier comme un fait"
     },
-    "revision_dossier": "r19",
+    "revision_dossier": "r21",
     "revision_dossier_date": "2026-07-28",
     "nouveautes_r3": "statut du firmware passé à vérifié (2.5.0 bêta du 23/07) ; changelog_public corrigé ; nouveaux blocs changelog_firmware, console_constructeur, canaux_ota ; outil_pilotage en v2.4.",
     "nouveautes_r4": "correction du réveil à distance (il est possible) ; outil en v2.5 avec la correction de cache.",
@@ -23,7 +23,8 @@
     "nouveautes_r16": "correction signalée par l'intégration : le bloc racine « deambulation » était resté en version 12 / statut a_confirmer, alors que le nœud publié est en v13. Bloc réécrit et mis en cohérence — version et itérations à 13, statut « verifie », et surtout deux champs séparés : ce_qui_est_verifie (le nœud marche et esquive sur le robot, service HTTP vérifié de bout en bout) et ce_qui_ne_l_est_pas (détection de vide jamais éprouvée au bord d'un dénivelé ; comportement gradué de la v13 validé hors ligne seulement ; angle mort du masque entre 170 et 225 mm). Aucun changement d'outil : le kit reste en v2.8.3.",
     "nouveautes_r17": "nouvel outil interne verif_coherence.py, à côté de verif_secrets.py : il refuse une livraison où le dossier se contredit (bandeaux de révision divergents, §4 calé sur une version périmée, taille ou empreinte ne décrivant plus le fichier réel, copie docs/ oubliée, image citée mais absente, numéro du nœud ne suivant plus le code). Né des quatre erreurs livrées le 27/07. Aucun changement de contenu publiable : le kit reste en v2.8.3.",
     "nouveautes_r18": "capture des trames RÉELLES de l'interface officielle Hengbot (WebSocket 8765) le 28/07 : le VOLUME est le paramètre ROS audio_volume (entier 0-100) du nœud wmix_audio_player_node, réglé par USER_SET_NODE_PARAMETER {node_name, parameter_name, parameter_value} — nouveau bloc racine 'audio', statut verifie. Format ACTION_PLAY confirmé {file_path, loop, priority, torque}. Lectures OTA_* / LIFECYCLE_GET_STATES / GET_AI_STATE / USER_GET_LANGUAGE et battement ping relevés (voir API_REELLE §2.2). Section 'sommeil' enrichie : le couchage périodique sous Autonomous Mode = arousal qui décroît vers ~3/100 → emotion_state sleeping → action lie_sleep_idle. Côté outil : nouvelles fonctions volume, yeux (UDP 8770), marche pas-à-pas, tableau de bord Vie & Système, éditeur d'enchaînements ; pages reliées par une navigation commune.",
-    "nouveautes_r19": "enquête menée SUR LE ROBOT (SSH, firmware 2.5.0) sur le pilotage de l'écran et des yeux. Conclusion NÉGATIVE mais démontrée : un seul port UDP écoute (8768, user_interface_udp_server_node) ; les ports 8770/8769/8772 du script Blender ne sont pas ouverts. Le serveur comprend bien les clés eye_iris/eye_upper/eye_lower et les republie sur le topic /lvgl_layer — mais ros2 topic info donne « Subscription count: 0 » et lvgl_gui_node ne s'y abonne pas : le canal est ORPHELIN, les yeux ne sont pas pilotables de l'extérieur sur ce firmware. En contrepartie, ce canal UDP 8768 publie cmd_vel, body_pose, head_quaternion, les 4 points de pattes et surtout /robot_led_controller/led_colors (LED, aucun autre accès connu). L'écran reste pilotable par services ROS (play_lottie, play_gif, show_toast, show_dialog). À sonder : /emotion_manager/set_emotion_state existe en ROS alors que la commande WebSocket équivalente répond service_unavailable. Kit régénéré en v2.8.4 (249 949 o) avec disclaimer d'usage explicite ; nœud de déambulation en v15."
+    "nouveautes_r19": "enquête menée SUR LE ROBOT (SSH, firmware 2.5.0) sur le pilotage de l'écran et des yeux. Conclusion NÉGATIVE mais démontrée : un seul port UDP écoute (8768, user_interface_udp_server_node) ; les ports 8770/8769/8772 du script Blender ne sont pas ouverts. Le serveur comprend bien les clés eye_iris/eye_upper/eye_lower et les republie sur le topic /lvgl_layer — mais ros2 topic info donne « Subscription count: 0 » et lvgl_gui_node ne s'y abonne pas : le canal est ORPHELIN, les yeux ne sont pas pilotables de l'extérieur sur ce firmware. En contrepartie, ce canal UDP 8768 publie cmd_vel, body_pose, head_quaternion, les 4 points de pattes et surtout /robot_led_controller/led_colors (LED, aucun autre accès connu). L'écran reste pilotable par services ROS (play_lottie, play_gif, show_toast, show_dialog). À sonder : /emotion_manager/set_emotion_state existe en ROS alors que la commande WebSocket équivalente répond service_unavailable. Kit régénéré en v2.8.4 (249 949 o) avec disclaimer d'usage explicite ; nœud de déambulation en v15.",
+    "nouveautes_r20": "kit v2.8.5. LED des oreilles pilotables mini-LED par mini-LED : 12 canaux de tête (2 cercles de 6, 1=midi sens horaire) + 6 LED de dos ; les 4 voyants de jonction/queue sont les témoins de batterie (4 rouges, 25% chacun, manuel officiel), NON colorables. Plan Humeur lu sur l'échelle 0–100 du robot (curseur enfin juste). Page Vie du robot réorganisée. Interface principale : bouton Reset dans la barre du haut ; bouton Recovery (« Relever ») recâblé sur /api/recovery (mécanique de relevage après chute), distinct de /api/reset (remise debout). Déambulation : bandeau rappelant que le service embarqué doit être lancé, et nœud v16 d'anticipation du vide. README anglais ajouté au kit ; doc d'API mise à jour."
   },
   "materiel": {
     "modele": "Hengbot Sirius",
@@ -85,7 +86,7 @@
       "installee_le": "2026-07-23",
       "taille": "107,54 Mo",
       "preuve": "Centre de mise à jour du robot (http://8.163.38.44:8082/v2.5.0/ota-update) : « CURRENT VERSION 2.5.0 — System is up to date », vignette 2.5.0 marquée INSTALLED. Relevé le 26/07/2026, robot connecté.",
-      "note": "Le canal bêta est en avance sur le canal stable, qui en est à la 2.4.8 du 17/07/2026."
+      "note": "Le canal bêta est passé à 13 versions (relevé du 30/08/2026) ; la plus récente est la 2.5.5 du 03/08. Notre machine reste en 2.5.0 : le canal bêta est verrouillé par un mot de passe validé côté serveur Hengbot, non récupérable sur le robot."
     },
     "api_websocket_embarquee": {
       "valeur": "Sirius Core API 4.0.0",
@@ -312,10 +313,10 @@
   },
   "deambulation": {
     "fichier": "deambulation.py — fourni dans le kit depuis la v2.8.3 ; à déposer sur le robot (scp) puis lancer avec --service",
-    "version": 15,
+    "version": 16,
     "ou_ca_tourne": "à bord du robot (le ToF n'existe que sur ROS, pas sur le WebSocket)",
     "principe": "apprentissage du décor en marchant sous forme d'enveloppe min/max par zone, puis réaction aux seuls écarts",
-    "iterations": 15,
+    "iterations": 16,
     "tests_hors_ligne": 34,
     "reponse_graduee": "Depuis la v13 la réponse est graduée : au-delà de 300 mm il ESQUIVE en continuant d'avancer, en braquant du côté le moins encombré (comparaison de l'encombrement cumulé à gauche et à droite, réévaluée à chaque cycle) ; en dessous de 300 mm il pivote sur place ; il ne RECULE qu'en dessous de 200 mm, ou s'il est coincé. Le recul est aveugle — le robot ne voit rien derrière lui — d'où cette gradation.",
     "service_http": "En mode --service, le nœud expose sur le port 8790 la grille ToF, sa décision et son motif, et accepte démarrer / arrêter / vitesse. C'est ce que l'onglet « Déambulation » de Studio 360 affiche et commande, via un passe-plat du pont.",
@@ -436,11 +437,11 @@
     "renommage": "Renommé le 26/07/2026, en vigueur à partir de la v2.7 : « Sirius Studio » se confondait avec l'application OFFICIELLE de Hengbot. Les archives déjà diffusées (SiriusStudio_v1.9 à SiriusStudio_v2.6) gardent leur nom de fichier et leurs liens — aucun lien de téléchargement n'est cassé. Les noms de fichiers de code, les routes et les commandes réseau sont inchangés.",
     "mention_independance_fr": "Studio 360 pour Sirius (Studio 360) est un projet indépendant d'explorations360, sans lien ni affiliation avec Hengbot. Sirius et Hengbot sont des marques de leurs propriétaires respectifs. Ce kit est le fruit d'un travail de rétro-ingénierie de l'API du robot : il n'est ni fourni, ni approuvé, ni soutenu par le constructeur.",
     "mention_independance_en": "Studio 360 for Sirius (Studio 360) is an independent project by explorations360 — not affiliated with, endorsed by, or supported by Hengbot. Sirius and Hengbot are trademarks of their respective owners. This kit was reconstructed by reverse-engineering the robot's API; it is neither supplied nor approved by the manufacturer.",
-    "version_publiable": "2.8.4",
-    "fichier": "Studio360_pour_Sirius_v2.8.4.zip",
-    "taille_octets": 249949,
-    "taille_lisible": "244 Ko",
-    "sha256": "ad7fd292a470436cbc204f016a540f96c40285fa6aaa074dfc504993741c11fe",
+    "version_publiable": "2.8.6",
+    "fichier": "Studio360_pour_Sirius_v2.8.6.zip",
+    "taille_octets": 262433,
+    "taille_lisible": "256 Ko",
+    "sha256": "a771ab89b3c2f437436c510750d657ffcaaae7b3fc64bdce46a33417e09060d4",
     "archives_anciennes": "SiriusStudio_v1.9 à SiriusStudio_v2.6 gardent leur nom de fichier et leurs liens (v2.6 = 129 Ko, SHA eb6fcd75…dfd2a4). Les Studio360_pour_Sirius v2.7 et v2.8 restent aussi à côté ; la v2.8.1 est la version courante. Aucun lien diffusé n'est cassé.",
     "plateforme": "Windows (lanceurs .bat ; le pont Python est multiplateforme mais non testé ailleurs)",
     "prerequis": "Python 3 avec « Add Python to PATH » ; robot sur le même réseau Wi-Fi ; navigateur récent (WebRTC)",
@@ -452,7 +453,7 @@
     "nouveautes_2_3": "interface bilingue FR/EN ; le bouton de posture s'appelle « Couché » (EN : Lying down) au lieu de « Au sol », pour ne plus le confondre avec le mode Sol/Bureau (EN : Ground/Desktop) qui est l'environnement du robot",
     "nouveautes_2_5": "le pont envoie des en-têtes de cache explicites (no-store sur le HTML, immutable sur les fichiers hachés) : après une mise à jour, le navigateur ne peut plus servir l'ancienne interface tout en affichant le nouveau numéro de version.",
     "nouveautes_2_6": "posture réelle reflétée dans le sélecteur (déduite de l'action jouée, marquée comme telle, rien d'affiché tant qu'on ne sait pas) ; barre du haut qui ne déborde plus sous 1280 px ; animation de connexion jouée avant la bascule de page, 1,8 s.",
-    "version_courante": "2.8.4",
+    "version_courante": "2.8.6",
     "nouveautes_2_7": "nouvel onglet « Système » (vision : détection + suivi de visage et compteurs temps réel ; thermique : température batterie affichée, 4 sondes moteurs déclarées muettes, température CPU déclarée non disponible avec sa raison ; charge des 14 moteurs et coupe-circuit ; métriques système) ; l'interrupteur autonome de la barre du haut est désormais relié à la vraie route POST /api/modes/autonomous ; renommage du produit en Studio 360.",
     "statut_2_7": "empaquetée et publiée dans telechargement/ (archive reconstruite le 26/07 à partir des fichiers assainis de la v2.6, cf. JOURNAL r9)",
     "nouveautes_2_8": "l'interface s'installe sur un téléphone (manifeste, icônes 192/512/maskable, icône Apple, plein écran iOS) ; thème posé avant le premier rendu, bouton sombre → clair → système, suivi à chaud du jour/nuit de la machine, plus de flash clair au chargement ; corrections de débordement en largeur téléphone. Le pincement pour zoomer reste actif, par choix d'accessibilité.",
@@ -465,7 +466,7 @@
     "statut_2_8_3": "empaquetée et publiée ; remplacée par la v2.8.4",
     "deambulation_noeud": "L'onglet a besoin du nœud deambulation.py, qui tourne À BORD du robot (le capteur ToF n'existe que sur ROS, pas sur le WebSocket). Depuis la v2.8.3 ce nœud EST fourni avec le kit : scp deambulation.py root@<IP_DU_ROBOT>:/root/ puis python3 /root/deambulation.py --service. Tant qu'il n'est pas déposé, l'onglet s'affiche et explique la marche à suivre.",
     "deambulation_conditions": "SOL PLAT UNIQUEMENT — jamais sur une table, un plan de travail ou un lit, jamais près d'un escalier, d'une marche ou d'un bord. Le robot voit les obstacles devant lui et sait en principe voir le vide, mais cette détection du vide N'A JAMAIS ÉTÉ ÉPROUVÉE au bord d'un vrai dénivelé : ne pas compter dessus. Il ne voit rien derrière lui. Au lancement il n'agit pas (observation) ; il ne marche que sur Démarrer, et Échap ou Espace l'arrêtent.",
-    "deambulation_noeud_version": "15 — animation optionnelle jouée à l'approche d'un obstacle avant le recul, recul sur détection de vide désormais borné, et fin du biais gauche à l'évitement. 44 tests sur trames réelles.",
+    "deambulation_noeud_version": "16 — anticipation du vide : arrêt immédiat dès qu'un vide est suspecté (approche diagonale), et détection d'un bord franc sur une seule zone basse totalement perdue.",
     "deambulation_taille_lisible_v2_8_2": "181 Ko",
     "mode_reseau_securite": "Le mode téléphone (demarrer_telephone.bat / --host 0.0.0.0) rend le pilotage du robot accessible à tout le réseau Wi-Fi, SANS authentification : à réserver à un réseau de confiance. Le mode PC par défaut (demarrer.bat) n'écoute que 127.0.0.1 et n'expose rien. Le coupe-circuit reste actif dans les deux cas.",
     "reserves_2_7": {
@@ -481,9 +482,58 @@
     "statut_2_8_4": "empaquetée et publiée dans telechargement/ — version courante",
     "nouveautes_2_8_4": "les nouveaux outils deviennent des ONGLETS de l'interface principale (Dashboard · Système · Vie du robot · Actions · Enchaînements · Pilotage · Déambulation). « Vie du robot » : humeur (plaisir/éveil/satiété/fatigue), VOLUME audio, LED (2 tête + 6 corps), ÉCRAN de la tête (texte et animations de la bibliothèque), batterie, réseau, charge des 14 moteurs, interactions tactiles, journaux, mémoire IA. « Enchaînements » : éditeur de suites d'animations avec groupes à tirage aléatoire, pauses et blocs d'errance. « Déambulation » refondue en 3 colonnes avec marche pas-à-pas et bouton Réveil/Debout. Nouveau lanceur deambulation_robot.bat. Correctifs : bouton Recentrer de la tête qui commande enfin le robot, et fin d'une interrogation en boucle qui saturait le pont quand le nœud embarqué n'est pas lancé.",
     "interface_patchee_a_la_main": "⚠ Le dossier ui/ du kit est un build patché à la main (ajout des onglets Vie du robot / Enchaînements, réordonnancement du menu, bouton Recentrer réellement câblé, libellé « Orientation » du bloc tête/corps). Un rebuild du frontend depuis les sources écraserait ces modifications : elles sont à réappliquer.",
-    "conditions_d_usage": "Kit destiné à des personnes qui savent coder et qui savent ce qu'elles font. Fourni tel quel, SANS ASSISTANCE ET SANS GARANTIE : personne ne s'engage à répondre, à corriger, ni à maintenir la compatibilité avec les firmwares futurs. Il pilote un robot réel (moteurs, marche, chutes possibles), n'a aucune authentification, et expose des commandes issues de rétro-ingénierie dont certaines sont marquées non vérifiées. L'utilisateur est seul responsable de sa machine et de son environnement."
+    "conditions_d_usage": "Kit destiné à des personnes qui savent coder et qui savent ce qu'elles font. Fourni tel quel, SANS ASSISTANCE ET SANS GARANTIE : personne ne s'engage à répondre, à corriger, ni à maintenir la compatibilité avec les firmwares futurs. Il pilote un robot réel (moteurs, marche, chutes possibles), n'a aucune authentification, et expose des commandes issues de rétro-ingénierie dont certaines sont marquées non vérifiées. L'utilisateur est seul responsable de sa machine et de son environnement.",
+    "nouveautes_2_8_6": "température CPU / système enfin affichée (pastille de la barre du haut + onglet Système) : le robot la publie sur le WebSocket (system_metrics.temperature, ~57 °C) — l'ancienne pastille montrait les sondes moteurs muettes (« — ») et l'onglet la déclarait à tort « non disponible » ; suivi de visage confirmé, indépendant de la Détection ; compatibilité firmware 2.5.5 vérifiée (pilotage, LED UDP 8768, API et commandes réseau intacts après mise à jour)."
   },
   "changelog_firmware": [
+    {
+      "version": "2.4.10",
+      "canal": "beta",
+      "date": "2026-08-07",
+      "taille": "113.56 MB",
+      "notes_constructeur": "Fixed a Bluetooth connection issue; fixed a time synchronization failure. (branche 2.4, postérieure à la 2.5.5)",
+      "installee": false
+    },
+    {
+      "version": "2.5.5",
+      "canal": "beta",
+      "date": "2026-08-03",
+      "taille": "120.2 MB",
+      "notes_constructeur": "Web character-rules debug page; robot-dog state-change API added to the behavior tree; hand bounding-box recognition.",
+      "installee": false
+    },
+    {
+      "version": "2.5.4",
+      "canal": "beta",
+      "date": "2026-08-01",
+      "taille": "120.08 MB",
+      "notes_constructeur": "App remote control: device binding + network provisioning (QR/SoftAP/BLE, single-write credentials), WebRTC (remote voice uplink + dynamic TURN), MQTT (WAKE, action acks, near-instant online status); behavior-tree graph workflow optimized; boot bounce fixed.",
+      "installee": false
+    },
+    {
+      "version": "2.5.3",
+      "canal": "beta",
+      "date": "2026-07-31",
+      "taille": "119.22 MB",
+      "notes_constructeur": "Behavior-tree crash fixed; behavior-tree features exposed to the web client.",
+      "installee": false
+    },
+    {
+      "version": "2.5.2",
+      "canal": "beta",
+      "date": "2026-07-31",
+      "taille": "119.12 MB",
+      "notes_constructeur": "Face screen: long-press opens menu, single tap on head returns home; behavior-tree editor added; boot animation and sound.",
+      "installee": false
+    },
+    {
+      "version": "2.5.1",
+      "canal": "beta",
+      "date": "2026-07-27",
+      "taille": "108.3 MB",
+      "notes_constructeur": "Upper-computer low-level kinematics ported to the lower computer; gamepad logic optimized; self-balancing introduced in gait.",
+      "installee": false
+    },
     {
       "version": "2.5.0",
       "canal": "beta",

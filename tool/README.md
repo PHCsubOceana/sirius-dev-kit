@@ -192,13 +192,15 @@ says what the robot **does not measure**.
 - *Motors* — the load of the 14 motors and the state of the cut-out.
 - *Metrics* — CPU, disk, active ROS nodes, network, link freshness.
 
-⏳ **Two switches on this page are not tested**, and the interface flags it: motor
-**thermal protection** (`MOTOR_SET_THERMAL_PROTECTION`) and **face tracking**
-(`VISION_SET_FACE_TRACKING`). Their wire name is certain, their effect is not —
-and for the second, the `face_tracker` node **is not running** on this firmware:
-the command will probably be accepted without anything moving. If you observe the
-opposite on your machine, tell us: that is exactly what we are trying to find
-out.
+⏳ **One switch on this page is not tested**, and the interface flags it: motor
+**thermal protection** (`MOTOR_SET_THERMAL_PROTECTION`). Its wire name is certain,
+its effect is not.
+
+✅ **Face tracking** (`VISION_SET_FACE_TRACKING`) is **confirmed on the robot**: the
+head turns to keep a face centred in the frame. It works **even with detection off**
+— enabling it switches on the on-board perception (and the camera) by itself. Its
+perception is internal to the robot, separate from the “Detection” switch, which
+only relays the image and overlays to the browser.
 
 📌 This is face **detection** — knowing that a face is there and where it is. **No
 identity-based facial recognition**: the robot does not know *who* is in front of
@@ -262,6 +264,19 @@ ecran_tete.sh                head-screen diagnostics (advanced, SSH)
 ```
 
 ---
+
+## What's new in v2.8.6
+
+- **CPU / system temperature now shown.** The top-bar pill used to display the
+  motor probes, which are muted on this firmware ("—"); it now shows the **real
+  CPU temperature** (~57 °C), read live from the robot's WebSocket. The System tab,
+  which wrongly declared it "unavailable", now provides it too. (Root-cause fix:
+  the robot DOES publish this value — we were looking in the wrong place.)
+- **Face tracking confirmed, independent of Detection**: texts and docs no longer
+  say "untested" — tracking runs on-board and works with Detection off.
+- **Firmware 2.5.5 compatibility verified.** After updating the robot to 2.5.5,
+  driving, LEDs (UDP 8768), the API and network commands respond as before: no
+  regression on the kit side.
 
 ## What's new in v2.8.5
 

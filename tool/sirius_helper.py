@@ -235,17 +235,13 @@ ROBOT_MODES = ("ground", "desktop")
 UNVERIFIED = {CMD_RECOVER, CMD_ATTITUDE, CMD_THERMAL, CMD_FACE_TRACK}
 
 # ── TEMPÉRATURE CPU / SoC : la vérité, écrite en dur ────────────────────────
-# Il n'existe AUCUNE température CPU sur le WebSocket 8765 ni sur le REST 8088.
-# `system_metrics` ne porte que cpu_percent, core_count, load_avg et disk — on a
-# vérifié la trame entière, il n'y a pas de champ de température caché.
-# La seule source connue sur le robot est le topic ROS
-# `/fan_breathing/cpu_temp [std_msgs/Float32]`, qui n'est PONTÉ NULLE PART vers
-# le monde WebSocket : ce helper parle WebSocket, pas ROS. Y accéder supposerait
-# un petit nœud ROS embarqué sur le robot qui republie la valeur sur le pont web
-# — c'est faisable, ce n'est pas fait.
-# Conséquence assumée : /api/system renvoie toujours `"cpu": None`, jamais une
-# estimation tirée de cpu_percent. On préfère un trou honnête à un chiffre faux.
-CPU_TEMP_SOURCE = "ros:/fan_breathing/cpu_temp"
+# ── TEMPÉRATURE CPU / SoC : corrigé le 31/08/2026 ──────────────────────────
+# La température CPU/système EST publiée sur le WebSocket 8765, dans l'événement
+# `system_metrics`, champ `temperature` (~61 °C mesuré sur le robot). L'ancienne
+# note qui la disait introuvable était FAUSSE : on cherchait dans les commandes
+# émises, pas dans le flux que le robot pousse tout seul. C'est aussi ce que la
+# pastille de la barre du haut de la console constructeur affiche.
+CPU_TEMP_SOURCE = "ws:8765/system_metrics.temperature"
 
 # ── Vision : fenêtre de calcul de la cadence ────────────────────────────────
 # L'événement `vision-detection` arrive à ~30 Hz. On estime la cadence sur une
@@ -696,7 +692,9 @@ async def apply_event(msg: dict):
 
     elif et == "system_metrics":
         state.system = {"cpu_percent": d.get("cpu_percent"), "core_count": d.get("core_count"),
-                        "load_avg": d.get("load_avg"), "disk": d.get("disk")}
+                        "load_avg": d.get("load_avg"), "disk": d.get("disk"),
+                        "temperature": d.get("temperature"), "uptime": d.get("uptime"),
+                        "wifi_signal": d.get("wifi_signal")}
 
     elif et == "network-status":
         state.network = {"ssid": d.get("ssid"), "ip": d.get("ip_address"),
@@ -1396,7 +1394,7 @@ async def system_get():
             # 4 sondes de pattes ; renvoient 0 sur ce firmware (sondes muettes),
             # valeur transmise brute — l'interprétation appartient au front
             "motors": state.motors.get("temps") or {},
-            "cpu": None,
+            "cpu": (state.system.get("temperature") if isinstance(state.system, dict) else None),
         },
         "cpu_temp_source": CPU_TEMP_SOURCE,
         "nodes": {"active": actifs, "total": len(lst)},

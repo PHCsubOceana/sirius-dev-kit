@@ -473,6 +473,22 @@ Reconstruire `ws_<numéro du handshake>` ne fonctionne pas.
 Les candidats ICE du robot arrivent **préfixés `a=`** — à retirer avant
 `addIceCandidate`.
 
+### Suivi de visage — confirmé ✅ (30/07)
+
+`VISION_SET_FACE_TRACKING` **fonctionne** : l’interrupteur « Suivi de visage »
+activé, le robot **oriente sa tête** pour garder un visage au centre du cadre. Deux
+points relevés sur le robot le 30/07, qui corrigent l’ancienne conclusion
+« non éprouvé, nœud `face_tracker` absent » :
+
+- le suivi tourne **détection coupée** (`VISION_SET_DETECTION` sur off) : sa
+  perception est **interne au robot**, indépendante de l’interrupteur d’affichage ;
+- **activer le suivi allume aussi** la perception diffusée et le flux caméra — la
+  vue Pilotage montre alors les repères tête/mains/corps et l’image, alors même que
+  « Détection » est sur off.
+
+Autrement dit, « Détection » ne commande que la **retransmission** vers le
+navigateur ; le suivi, lui, s’appuie sur la vision embarquée et peut l’allumer.
+
 ### La seconde WebSocket — résolu ✅ (25/07)
 
 `VISION_SET_DETECTION` **ne déclenche pas** le `welcome` sur la WebSocket

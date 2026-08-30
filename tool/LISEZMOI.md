@@ -202,14 +202,15 @@ plus franchement ce que le robot **ne mesure pas**.
 - *Moteurs* — la charge des 14 moteurs et l'état du coupe-circuit.
 - *Métriques* — processeur, disque, nœuds ROS actifs, réseau, fraîcheur du lien.
 
-⏳ **Deux interrupteurs de cette page ne sont pas éprouvés**, et l'interface le
-signale : la **protection thermique des moteurs**
-(`MOTOR_SET_THERMAL_PROTECTION`) et le **suivi de visage**
-(`VISION_SET_FACE_TRACKING`). Leur nom réseau est sûr, leur effet ne l'est pas —
-et pour le second, le nœud `face_tracker` **ne tourne pas** sur ce firmware : la
-commande sera sans doute acceptée sans que rien ne bouge. Si tu constates le
-contraire sur ta machine, dis-le-nous : c'est exactement ce qu'on cherche à
-savoir.
+⏳ **Un interrupteur de cette page n’est pas éprouvé**, et l’interface le
+signale : la **protection thermique des moteurs** (`MOTOR_SET_THERMAL_PROTECTION`).
+Son nom réseau est sûr, son effet ne l’est pas.
+
+✅ Le **suivi de visage** (`VISION_SET_FACE_TRACKING`), lui, est **confirmé sur le
+robot** : la tête s’oriente pour garder un visage au centre du cadre. Il fonctionne
+**même détection coupée** — l’activer allume de lui-même la perception embarquée
+(et donc la caméra). Sa perception est interne au robot, distincte de l’interrupteur
+« Détection » qui, lui, ne sert qu’à retransmettre l’image et les repères au navigateur.
 
 📌 Il s'agit de **détection** de visage — savoir qu'un visage est là et où il
 est. **Pas de reconnaissance faciale identitaire** : le robot ne sait pas *qui*
@@ -274,6 +275,21 @@ ecran_tete.sh                diagnostic de l'écran de la tête (avancé, SSH)
 ```
 
 ---
+
+## Nouveautés de la v2.8.6
+
+- **Température CPU / système enfin affichée.** La pastille de la barre du haut
+  montrait les sondes moteurs, muettes sur ce firmware (« — ») ; elle affiche
+  désormais la **température réelle du processeur** (~57 °C), lue en direct sur le
+  WebSocket du robot. L'onglet Système, qui la déclarait à tort « non disponible »,
+  la fournit aussi. (Correction de fond : cette valeur EST publiée par le robot,
+  on la cherchait au mauvais endroit.)
+- **Suivi de visage confirmé, indépendant de la Détection** : les textes et la
+  doc ne disent plus « non éprouvé » — le suivi tourne à bord et marche même
+  Détection coupée.
+- **Compatibilité firmware 2.5.5 vérifiée.** Après mise à jour du robot en 2.5.5,
+  le pilotage, les LED (UDP 8768), l'API et les commandes réseau répondent comme
+  avant : aucune régression côté kit.
 
 ## Nouveautés de la v2.8.5
 
