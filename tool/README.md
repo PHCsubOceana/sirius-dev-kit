@@ -192,15 +192,13 @@ says what the robot **does not measure**.
 - *Motors* — the load of the 14 motors and the state of the cut-out.
 - *Metrics* — CPU, disk, active ROS nodes, network, link freshness.
 
-⏳ **One switch on this page is not tested**, and the interface flags it: motor
-**thermal protection** (`MOTOR_SET_THERMAL_PROTECTION`). Its wire name is certain,
-its effect is not.
-
-✅ **Face tracking** (`VISION_SET_FACE_TRACKING`) is **confirmed on the robot**: the
-head turns to keep a face centred in the frame. It works **even with detection off**
-— enabling it switches on the on-board perception (and the camera) by itself. Its
-perception is internal to the robot, separate from the “Detection” switch, which
-only relays the image and overlays to the browser.
+⏳ **Two switches on this page are not tested**, and the interface flags it: motor
+**thermal protection** (`MOTOR_SET_THERMAL_PROTECTION`) and **face tracking**
+(`VISION_SET_FACE_TRACKING`). Their wire name is certain, their effect is not —
+and for the second, the `face_tracker` node **is not running** on this firmware:
+the command will probably be accepted without anything moving. If you observe the
+opposite on your machine, tell us: that is exactly what we are trying to find
+out.
 
 📌 This is face **detection** — knowing that a face is there and where it is. **No
 identity-based facial recognition**: the robot does not know *who* is in front of
@@ -264,6 +262,23 @@ ecran_tete.sh                head-screen diagnostics (advanced, SSH)
 ```
 
 ---
+
+## What's new in v2.8.7
+
+- **Hand tracking — native.** The robot follows your hand with its own kinematics
+  (smooth, on-board, no latency). Two switches in the **Vision** tab: *Face
+  tracking* and *Hand tracking*, under the **Detection** master. Hand takes
+  priority; when it disappears, it falls back to the face automatically.
+- **How.** The native `face_tracker` node handles face AND hand (the `follow_hand`
+  command on `/face_tracker/control`). The kit drives this mode via a small
+  persistent ROS node held on-board through one SSH connection — instant
+  switching, nothing permanently installed on the robot.
+- **Requires a password-less SSH key** from the PC to the robot (see
+  `README_suivi_cible.md`). A command-line script `suivi_cible.ps1` is included
+  for tinkerers (`.\suivi_cible.ps1 hand` / `face`).
+- **Text fix.** The old, wrong warning "untested command, the face_tracker node is
+  not running" is removed everywhere: that node runs and works (verified on
+  firmware 2.5.5).
 
 ## What's new in v2.8.6
 

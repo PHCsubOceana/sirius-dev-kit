@@ -45,7 +45,7 @@ commandes jusqu'à réarmement explicite. C'est une protection que
 l'interface officielle n'a pas.
 """
 
-import argparse, asyncio, json, re, socket, time, uuid
+import argparse, asyncio, json, os, re, socket, subprocess, threading, time, uuid
 from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -299,6 +299,9 @@ class State:
         # et purge en tête en O(1) amorti : indispensable à 30 Hz.
         self._vision_stamps: deque[float] = deque()
         self._vision_last_at: Optional[float] = None
+        self._hand_last_at: float = 0.0
+        self.suivi = {"face": False, "hand": False}
+        self._suivi_envoye: Optional[str] = None
 
         # posture : le robot NE LA PUBLIE PAS sur ce canal (elle vit sur ROS,
         # /action_player/current_posture). On la tient donc de deux façons, et
@@ -737,6 +740,8 @@ async def apply_event(msg: dict):
         # horodatage pour la cadence ; `active`/`hz`/`last_s` sont calculés à la
         # lecture (rafraichir_vision), pas ici.
         maintenant = time.time()
+        if counts.get("hand"):
+            state._hand_last_at = maintenant
         state._vision_last_at = maintenant
         state._vision_stamps.append(maintenant)
         while (state._vision_stamps
@@ -843,6 +848,10 @@ async def lifespan(app: FastAPI):
     yield
     link._stop = True
     task.cancel()
+    try:
+        publieur.arreter()
+    except Exception:
+        pass
 
 
 app = FastAPI(title=f"{APP_NAME} — Helper local", version=VERSION,
@@ -1318,6 +1327,151 @@ async def camera(p: BoolIn):
 # armer une protection thermique ne déplace rien, et interdire ces réglages
 # pendant un déclenchement empêcherait justement de diagnostiquer la panne.
 # Même politique que /api/modes/* et /api/camera, qui ne sont pas gardées non plus.
+
+# ── suivi natif MAIN / VISAGE (bascule follow_hand / follow_face) ─────────────
+# La bascule main<->visage est une commande ROS INTERNE (/face_tracker/control),
+# non exposée par le WebSocket. On la déclenche en SSH avec une clé sans mot de
+# passe (cf. README_suivi_cible.md). Le mode « tient » : un seul envoi suffit.
+SSH_KEY = os.path.expanduser(os.environ.get("SIRIUS_SSH_KEY", "~/.ssh/sirius_key"))
+_ROS_ENV = ("export ROS_DOMAIN_ID=33 ROS_LOCALHOST_ONLY=1 "
+            "CYCLONEDDS_URI=file:///root/cyclonedds.xml "
+            "RMW_IMPLEMENTATION=rmw_cyclonedds_cpp; "
+            "source /opt/ros/humble/setup.bash; "
+            "source /root/sirius_ros2/install/setup.bash")
+
+class SuiviIn(BaseModel):
+    mode: str                       # "hand" ou "face"
+    ip: Optional[str] = None        # sinon l'IP du robot connecté
+
+ROBOT_SCRIPT = """import sys,threading,time,rclpy
+from std_msgs.msg import String
+from ai_msgs.msg import Roi
+flags={"hand":False,"face":False}
+last=[0.0]
+HOLD=1.2
+def reader():
+    for line in sys.stdin:
+        w=line.strip()
+        if w=="__quit__":
+            rclpy.shutdown();return
+        if w in ("hand_on","hand_off","face_on","face_off"):
+            k,v=w.split("_");flags[k]=(v=="on")
+rclpy.init()
+node=rclpy.create_node("studio360_suivi")
+pub=node.create_publisher(String,"/face_tracker/control",10)
+node.create_subscription(Roi,"/hand_detection/roi",lambda m:last.__setitem__(0,time.time()),10)
+st={"m":None}
+def tick():
+    present=(time.time()-last[0])<HOLD
+    if flags["hand"] and present:m="hand"
+    elif flags["face"]:m="face"
+    elif flags["hand"]:m="hand"
+    else:m=None
+    if m is None:
+        if st["m"] is not None:
+            st["m"]=None
+            mm=String();mm.data="disable";pub.publish(mm)
+            print("MODE disable",file=sys.stderr,flush=True)
+        return
+    d={"hand":"follow_hand","face":"follow_face"}[m]
+    mm=String();mm.data=d;pub.publish(mm)
+    if m!=st["m"]:
+        st["m"]=m
+        print("MODE",d,file=sys.stderr,flush=True)
+node.create_timer(0.3,tick)
+threading.Thread(target=reader,daemon=True).start()
+print("READY",file=sys.stderr,flush=True)
+rclpy.spin(node)
+"""
+
+class PublieurPersistant:
+    """Tient un noeud ROS a bord via UNE connexion SSH ouverte : il publie sur
+    /face_tracker/control et fait le repli main<->visage instantanement (il
+    s abonne lui-meme a /hand_detection/roi). Le helper n envoie que des flags
+    hand_on/off et face_on/off. Le noeud meurt a la fermeture du helper."""
+    def __init__(self):
+        self.proc=None; self.lock=threading.Lock(); self.pret=False; self.log=""
+    def _demarrer(self, ip):
+        if self.proc and self.proc.poll() is None:
+            return
+        if not os.path.exists(SSH_KEY):
+            raise HTTPException(500, f"Cle SSH introuvable : {SSH_KEY} (voir README_suivi_cible.md).")
+        remote = _ROS_ENV + "; python3 -u -c \'" + ROBOT_SCRIPT + "\'"
+        args = ["ssh","-i",SSH_KEY,"-o","BatchMode=yes","-o","ConnectTimeout=6",
+                "-o","StrictHostKeyChecking=accept-new","-o","ServerAliveInterval=15",
+                f"root@{ip}", remote]
+        self.pret=False
+        self.proc=subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.PIPE, text=True, bufsize=1)
+        threading.Thread(target=self._lire, daemon=True).start()
+    def _lire(self):
+        pr=self.proc
+        try:
+            for line in pr.stderr:
+                self.log=line.strip()
+                if "READY" in line: self.pret=True
+        except Exception:
+            pass
+    def envoyer(self, flag, ip):
+        with self.lock:
+            try:
+                self._demarrer(ip)
+                self.proc.stdin.write(flag+"\n"); self.proc.stdin.flush()
+                return True
+            except HTTPException:
+                raise
+            except Exception as e:
+                self.log=f"err:{e}"; return False
+    def arreter(self):
+        with self.lock:
+            if self.proc and self.proc.poll() is None:
+                try: self.proc.stdin.write("__quit__\n"); self.proc.stdin.flush()
+                except Exception: pass
+                try: self.proc.terminate()
+                except Exception: pass
+
+publieur = PublieurPersistant()
+
+
+class SuiviConfigIn(BaseModel):
+    face: Optional[bool] = None
+    hand: Optional[bool] = None
+
+@app.post("/api/vision/suivi/config")
+async def vision_suivi_config(p: SuiviConfigIn):
+    """Active/desactive les deux suivis (visage / main). Priorite main, repli visage.
+    Le repli est fait a bord, en temps reel, par le noeud persistant."""
+    if p.face is not None: state.suivi["face"]=bool(p.face)
+    if p.hand is not None: state.suivi["hand"]=bool(p.hand)
+    ip=(state.robot_ip or "").strip()
+    if not ip:
+        raise HTTPException(409,"IP du robot inconnue : connecte-toi d abord.")
+    # actionnement du tracker (VISION_SET_FACE_TRACKING) : suit notre etat, pour
+    # que le suivi reprenne toujours au clic (independamment de l ancien bouton app)
+    actif = state.suivi["face"] or state.suivi["hand"]
+    try:
+        await link.request(CMD_FACE_TRACK, {"enabled": actif})
+        state.modes["face_tracking"] = actif
+    except Exception:
+        pass
+    def _push():
+        publieur.envoyer("hand_on" if state.suivi["hand"] else "hand_off", ip)
+        publieur.envoyer("face_on" if state.suivi["face"] else "face_off", ip)
+    await asyncio.get_event_loop().run_in_executor(None, _push)
+    return {"ok":True,"suivi":dict(state.suivi),"pret":publieur.pret,"log":publieur.log}
+
+@app.post("/api/vision/suivi")
+async def vision_suivi(p: SuiviIn):
+    """Compat / bidouilleur : mode 'hand' | 'face' | 'off'."""
+    mode=(p.mode or "").strip().lower()
+    if mode not in ("hand","face","off"):
+        raise HTTPException(422,"mode doit valoir 'hand', 'face' ou 'off'.")
+    return await vision_suivi_config(SuiviConfigIn(hand=(mode=="hand"), face=(mode=="face")))
+
+@app.get("/api/vision/suivi")
+async def vision_suivi_get():
+    return {"suivi":dict(state.suivi),"pret":publieur.pret,"log":publieur.log}
+
 
 @app.post("/api/vision/detection")
 async def vision_detection(p: BoolIn):

@@ -437,11 +437,11 @@
     "renommage": "Renommé le 26/07/2026, en vigueur à partir de la v2.7 : « Sirius Studio » se confondait avec l'application OFFICIELLE de Hengbot. Les archives déjà diffusées (SiriusStudio_v1.9 à SiriusStudio_v2.6) gardent leur nom de fichier et leurs liens — aucun lien de téléchargement n'est cassé. Les noms de fichiers de code, les routes et les commandes réseau sont inchangés.",
     "mention_independance_fr": "Studio 360 pour Sirius (Studio 360) est un projet indépendant d'explorations360, sans lien ni affiliation avec Hengbot. Sirius et Hengbot sont des marques de leurs propriétaires respectifs. Ce kit est le fruit d'un travail de rétro-ingénierie de l'API du robot : il n'est ni fourni, ni approuvé, ni soutenu par le constructeur.",
     "mention_independance_en": "Studio 360 for Sirius (Studio 360) is an independent project by explorations360 — not affiliated with, endorsed by, or supported by Hengbot. Sirius and Hengbot are trademarks of their respective owners. This kit was reconstructed by reverse-engineering the robot's API; it is neither supplied nor approved by the manufacturer.",
-    "version_publiable": "2.8.6",
-    "fichier": "Studio360_pour_Sirius_v2.8.6.zip",
-    "taille_octets": 262433,
-    "taille_lisible": "256 Ko",
-    "sha256": "a771ab89b3c2f437436c510750d657ffcaaae7b3fc64bdce46a33417e09060d4",
+    "version_publiable": "2.8.7",
+    "fichier": "Studio360_pour_Sirius_v2.8.7.zip",
+    "taille_octets": 271040,
+    "taille_lisible": "264 Ko",
+    "sha256": "e71b42f83b6199118192b4606460a2f04ed7276ebd53ac3174e92f0de8d395c6",
     "archives_anciennes": "SiriusStudio_v1.9 à SiriusStudio_v2.6 gardent leur nom de fichier et leurs liens (v2.6 = 129 Ko, SHA eb6fcd75…dfd2a4). Les Studio360_pour_Sirius v2.7 et v2.8 restent aussi à côté ; la v2.8.1 est la version courante. Aucun lien diffusé n'est cassé.",
     "plateforme": "Windows (lanceurs .bat ; le pont Python est multiplateforme mais non testé ailleurs)",
     "prerequis": "Python 3 avec « Add Python to PATH » ; robot sur le même réseau Wi-Fi ; navigateur récent (WebRTC)",
@@ -453,7 +453,7 @@
     "nouveautes_2_3": "interface bilingue FR/EN ; le bouton de posture s'appelle « Couché » (EN : Lying down) au lieu de « Au sol », pour ne plus le confondre avec le mode Sol/Bureau (EN : Ground/Desktop) qui est l'environnement du robot",
     "nouveautes_2_5": "le pont envoie des en-têtes de cache explicites (no-store sur le HTML, immutable sur les fichiers hachés) : après une mise à jour, le navigateur ne peut plus servir l'ancienne interface tout en affichant le nouveau numéro de version.",
     "nouveautes_2_6": "posture réelle reflétée dans le sélecteur (déduite de l'action jouée, marquée comme telle, rien d'affiché tant qu'on ne sait pas) ; barre du haut qui ne déborde plus sous 1280 px ; animation de connexion jouée avant la bascule de page, 1,8 s.",
-    "version_courante": "2.8.6",
+    "version_courante": "2.8.7",
     "nouveautes_2_7": "nouvel onglet « Système » (vision : détection + suivi de visage et compteurs temps réel ; thermique : température batterie affichée, 4 sondes moteurs déclarées muettes, température CPU déclarée non disponible avec sa raison ; charge des 14 moteurs et coupe-circuit ; métriques système) ; l'interrupteur autonome de la barre du haut est désormais relié à la vraie route POST /api/modes/autonomous ; renommage du produit en Studio 360.",
     "statut_2_7": "empaquetée et publiée dans telechargement/ (archive reconstruite le 26/07 à partir des fichiers assainis de la v2.6, cf. JOURNAL r9)",
     "nouveautes_2_8": "l'interface s'installe sur un téléphone (manifeste, icônes 192/512/maskable, icône Apple, plein écran iOS) ; thème posé avant le premier rendu, bouton sombre → clair → système, suivi à chaud du jour/nuit de la machine, plus de flash clair au chargement ; corrections de débordement en largeur téléphone. Le pincement pour zoomer reste actif, par choix d'accessibilité.",
@@ -472,7 +472,7 @@
     "reserves_2_7": {
       "commandes_non_eprouvees": [
         "MOTOR_SET_THERMAL_PROTECTION — nom réseau sûr (table des 59 commandes), charge utile {enabled} DÉDUITE du topic ROS /system/enable_thermal_protection, jamais confirmée sur le fil",
-        "VISION_SET_FACE_TRACKING — même statut, et le nœud face_tracker NE TOURNE PAS sur ce firmware (binaire et topics présents, nœud absent de la liste des nœuds vivants, relevé du 25/07) : commande probablement acceptée sans aucun effet observable"
+        "VISION_SET_FACE_TRACKING — le nœud face_tracker TOURNE et fonctionne sur 2.5.5 : il suit le visage ET la main. Bascule via /face_tracker/control (follow_face / follow_hand). Vérifié le 30/08."
       ],
       "detection_pas_reconnaissance": "Il s'agit de DÉTECTION de visage (présence et position dans l'image), PAS de reconnaissance faciale identitaire. Aucune identité, aucune empreinte, aucune base de visages n'existe dans l'API du robot. La classe `face` est un rectangle, rien de plus.",
       "temperature_cpu": "Aucune température CPU sur le WebSocket 8765 ni sur le REST 8088. Seule source connue : le topic ROS /fan_breathing/cpu_temp, non ponté vers le monde WebSocket. /api/system renvoie toujours cpu: null — un trou assumé plutôt qu'un chiffre inventé.",
@@ -483,6 +483,7 @@
     "nouveautes_2_8_4": "les nouveaux outils deviennent des ONGLETS de l'interface principale (Dashboard · Système · Vie du robot · Actions · Enchaînements · Pilotage · Déambulation). « Vie du robot » : humeur (plaisir/éveil/satiété/fatigue), VOLUME audio, LED (2 tête + 6 corps), ÉCRAN de la tête (texte et animations de la bibliothèque), batterie, réseau, charge des 14 moteurs, interactions tactiles, journaux, mémoire IA. « Enchaînements » : éditeur de suites d'animations avec groupes à tirage aléatoire, pauses et blocs d'errance. « Déambulation » refondue en 3 colonnes avec marche pas-à-pas et bouton Réveil/Debout. Nouveau lanceur deambulation_robot.bat. Correctifs : bouton Recentrer de la tête qui commande enfin le robot, et fin d'une interrogation en boucle qui saturait le pont quand le nœud embarqué n'est pas lancé.",
     "interface_patchee_a_la_main": "⚠ Le dossier ui/ du kit est un build patché à la main (ajout des onglets Vie du robot / Enchaînements, réordonnancement du menu, bouton Recentrer réellement câblé, libellé « Orientation » du bloc tête/corps). Un rebuild du frontend depuis les sources écraserait ces modifications : elles sont à réappliquer.",
     "conditions_d_usage": "Kit destiné à des personnes qui savent coder et qui savent ce qu'elles font. Fourni tel quel, SANS ASSISTANCE ET SANS GARANTIE : personne ne s'engage à répondre, à corriger, ni à maintenir la compatibilité avec les firmwares futurs. Il pilote un robot réel (moteurs, marche, chutes possibles), n'a aucune authentification, et expose des commandes issues de rétro-ingénierie dont certaines sont marquées non vérifiées. L'utilisateur est seul responsable de sa machine et de son environnement.",
+    "nouveautes_2_8_7": "suivi de la MAIN natif : le robot suit la main (nœud face_tracker, commande follow_hand sur /face_tracker/control), priorité sur le visage et repli automatique quand la main disparaît ; deux interrupteurs Visage / Main dans l'onglet Vision, sous le maître Détection. Piloté par un petit nœud ROS persistant tenu à bord via une connexion SSH (bascules instantanées, rien installé en permanence sur le robot). Prérequis : une clé SSH sans mot de passe du PC vers le robot ; un script suivi_cible.ps1 est fourni pour la ligne de commande. Correction : l'ancien avertissement « face_tracker non éprouvé » a été retiré partout.",
     "nouveautes_2_8_6": "température CPU / système enfin affichée (pastille de la barre du haut + onglet Système) : le robot la publie sur le WebSocket (system_metrics.temperature, ~57 °C) — l'ancienne pastille montrait les sondes moteurs muettes (« — ») et l'onglet la déclarait à tort « non disponible » ; suivi de visage confirmé, indépendant de la Détection ; compatibilité firmware 2.5.5 vérifiée (pilotage, LED UDP 8768, API et commandes réseau intacts après mise à jour)."
   },
   "changelog_firmware": [

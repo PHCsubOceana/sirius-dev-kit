@@ -202,15 +202,14 @@ plus franchement ce que le robot **ne mesure pas**.
 - *Moteurs* — la charge des 14 moteurs et l'état du coupe-circuit.
 - *Métriques* — processeur, disque, nœuds ROS actifs, réseau, fraîcheur du lien.
 
-⏳ **Un interrupteur de cette page n’est pas éprouvé**, et l’interface le
-signale : la **protection thermique des moteurs** (`MOTOR_SET_THERMAL_PROTECTION`).
-Son nom réseau est sûr, son effet ne l’est pas.
-
-✅ Le **suivi de visage** (`VISION_SET_FACE_TRACKING`), lui, est **confirmé sur le
-robot** : la tête s’oriente pour garder un visage au centre du cadre. Il fonctionne
-**même détection coupée** — l’activer allume de lui-même la perception embarquée
-(et donc la caméra). Sa perception est interne au robot, distincte de l’interrupteur
-« Détection » qui, lui, ne sert qu’à retransmettre l’image et les repères au navigateur.
+⏳ **Deux interrupteurs de cette page ne sont pas éprouvés**, et l'interface le
+signale : la **protection thermique des moteurs**
+(`MOTOR_SET_THERMAL_PROTECTION`) et le **suivi de visage**
+(`VISION_SET_FACE_TRACKING`). Leur nom réseau est sûr, leur effet ne l'est pas —
+et pour le second, le nœud `face_tracker` **ne tourne pas** sur ce firmware : la
+commande sera sans doute acceptée sans que rien ne bouge. Si tu constates le
+contraire sur ta machine, dis-le-nous : c'est exactement ce qu'on cherche à
+savoir.
 
 📌 Il s'agit de **détection** de visage — savoir qu'un visage est là et où il
 est. **Pas de reconnaissance faciale identitaire** : le robot ne sait pas *qui*
@@ -275,6 +274,23 @@ ecran_tete.sh                diagnostic de l'écran de la tête (avancé, SSH)
 ```
 
 ---
+
+## Nouveautés de la v2.8.7
+
+- **Suivi de la main — natif.** Le robot suit ta main avec sa propre cinématique
+  (fluide, à bord, sans latence). Deux interrupteurs dans l'onglet **Vision** :
+  *Suivi du visage* et *Suivi de la main*, sous le maître **Détection**. La main
+  est prioritaire ; quand elle disparaît, repli automatique sur le visage.
+- **Comment.** Le nœud natif `face_tracker` gère visage ET main (commande
+  `follow_hand` sur `/face_tracker/control`). Le kit pilote ce mode via un petit
+  nœud ROS persistant tenu à bord par une connexion SSH — bascules instantanées,
+  aucun service permanent installé sur le robot.
+- **Prérequis : une clé SSH sans mot de passe** du PC vers le robot (voir
+  `README_suivi_cible.md`). Un script en ligne de commande `suivi_cible.ps1` est
+  fourni pour les bidouilleurs (`.\suivi_cible.ps1 hand` / `face`).
+- **Correction de texte.** L'ancien avertissement erroné « commande non éprouvée,
+  le nœud face_tracker ne tourne pas » est retiré partout : ce nœud tourne et
+  fonctionne (vérifié sur firmware 2.5.5).
 
 ## Nouveautés de la v2.8.6
 

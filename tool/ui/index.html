@@ -63,5 +63,104 @@
   </head>
   <body>
     <div id="root"></div>
+
+    <!-- Suivi natif : masque l ancien bouton visage + 2 boutons a nous (bilingue, anti-boucle) -->
+    <script>
+    (function(){
+      var st={face:false,hand:false}, detOn=false, lang='fr';
+      var ICO_F='🙂', ICO_H='🖐️';
+      var L={
+        fr:{ft:'Suivi du visage',fd:'Garde un visage au centre du cadre.',
+            ht:'Suivi de la main',hd:'Prioritaire ; repli sur le visage quand la main disparait.',hint:'Activez la Détection.'},
+        en:{ft:'Face tracking',fd:'Keeps a face centred in the frame.',
+            ht:'Hand tracking',hd:'Priority; falls back to the face when the hand is gone.',hint:'Enable Detection.'}
+      };
+      function detectLang(){ var l=(document.documentElement.getAttribute('lang')||'').toLowerCase(); return l.indexOf('en')===0?'en':'fr'; }
+      // ---- ecritures DOM GARDEES (ne mutent que si la valeur change) : evite la boucle avec le MutationObserver
+      function setText(id,v){ var e=document.getElementById(id); if(e && e.textContent!==v) e.textContent=v; }
+      function setAttr(el,a,v){ if(el && el.getAttribute(a)!==v) el.setAttribute(a,v); }
+      function setStyle(el,prop,v){ if(el && el.style[prop]!==v) el.style[prop]=v; }
+      function applyLabels(){
+        var d=L[lang];
+        setText('s360-face-title', ICO_F+' '+d.ft); setText('s360-face-desc', d.fd);
+        setText('s360-hand-title', ICO_H+' '+d.ht); setText('s360-hand-desc', d.hd);
+        setText('s360-suivi-hint', d.hint);
+      }
+      function setSwitch(id,on){
+        var sw=document.getElementById(id); if(!sw) return;
+        setAttr(sw,'data-on', on?'true':'false');
+        setStyle(sw,'opacity',detOn?'1':'.4'); setStyle(sw,'cursor',detOn?'pointer':'not-allowed');
+        if(sw.disabled===detOn) sw.disabled=!detOn;
+      }
+      function applyState(){
+        setSwitch('s360-face-sw', st.face); setSwitch('s360-hand-sw', st.hand);
+        var hint=document.getElementById('s360-suivi-hint'); if(hint) setStyle(hint,'display',detOn?'none':'block');
+      }
+      async function envoyer(champ,val){
+        if(!detOn) return;
+        st[champ]=val; applyState();
+        var body={}; body[champ]=val;
+        try{
+          var r=await fetch('/api/vision/suivi/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+          var d=await r.json().catch(function(){return {};});
+          if(d && d.suivi){ st.face=!!d.suivi.face; st.hand=!!d.suivi.hand; }
+          applyState();
+        }catch(e){}
+      }
+      function ligne(idsw,idt,idd){
+        var row=document.createElement('div'); row.style.cssText='display:flex;align-items:center;gap:12px;padding:10px 0;';
+        var left=document.createElement('div'); left.style.cssText='flex:1;min-width:0;';
+        var t=document.createElement('div'); t.id=idt; t.style.cssText='font-weight:550;font-size:13px;';
+        var dsc=document.createElement('div'); dsc.id=idd; dsc.style.cssText='font-size:12px;opacity:.65;margin-top:2px;';
+        left.appendChild(t); left.appendChild(dsc);
+        var sw=document.createElement('button'); sw.id=idsw; sw.className='switch-btn'; sw.setAttribute('data-on','false');
+        sw.innerHTML='<span class="switch"></span>';
+        row.appendChild(left); row.appendChild(sw); return {row:row, sw:sw};
+      }
+      function makeBlock(){
+        var box=document.createElement('div'); box.id='s360-suivi-box';
+        var f=ligne('s360-face-sw','s360-face-title','s360-face-desc');
+        var h=ligne('s360-hand-sw','s360-hand-title','s360-hand-desc');
+        f.sw.addEventListener('click',function(){ if(detOn) envoyer('face',!st.face); });
+        h.sw.addEventListener('click',function(){ if(detOn) envoyer('hand',!st.hand); });
+        var hint=document.createElement('div'); hint.id='s360-suivi-hint'; hint.style.cssText='display:none;font-size:12px;color:#d97706;padding:2px 0;';
+        box.appendChild(f.row); box.appendChild(h.row); box.appendChild(hint); return box;
+      }
+      function findFaceRow(){
+        var els=document.querySelectorAll('div,section,li,label');
+        for(var i=0;i<els.length;i++){
+          var t=els[i].textContent||'';
+          if((t.indexOf('Suivi de visage')>=0 || t.indexOf('Face tracking')>=0) &&
+             (t.indexOf('garder un visage')>=0 || t.indexOf('keep a face')>=0) && t.length<400){ return els[i]; }
+        }
+        return null;
+      }
+      function inject(){
+        var faceRow=findFaceRow(); if(!faceRow) return;
+        setStyle(faceRow,'display','none');
+        if(!document.getElementById('s360-suivi-box')){
+          faceRow.insertAdjacentElement('afterend', makeBlock());
+          lang=detectLang(); applyLabels(); applyState();
+        }
+      }
+      function tick(){ lang=detectLang(); applyLabels(); applyState(); }
+      async function refresh(){
+        var was=detOn;
+        try{ var r=await fetch('/api/status'); var d=await r.json(); detOn=!!(d && d.modes && d.modes.detection); }
+        catch(e){ detOn=false; }
+        if(was && !detOn && (st.face || st.hand)){
+          st.face=false; st.hand=false;
+          try{ await fetch('/api/vision/suivi/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hand:false,face:false})}); }catch(e){}
+        }
+        tick();
+      }
+      fetch('/api/vision/suivi').then(function(r){return r.json();}).then(function(d){
+        if(d && d.suivi){ st.face=!!d.suivi.face; st.hand=!!d.suivi.hand; } applyState();
+      }).catch(function(){});
+      var obs=new MutationObserver(function(){ inject(); });
+      obs.observe(document.body,{childList:true,subtree:true});
+      setInterval(inject,1500); setInterval(refresh,1500); inject(); tick();
+    })();
+    </script>
   </body>
 </html>
