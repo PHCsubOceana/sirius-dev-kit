@@ -94,10 +94,45 @@ Mesuré sur la machine :
 | **Caméra** | Fonctionne en WebRTC, signalisation sur le port **8766** (et non 8765) — alors que la doc de l'application annonce la transmission d'image « non disponible actuellement » |
 | **Trois vitesses maximales contradictoires** | Fiche technique 0,4 m/s · doc de l'API WebSocket 0,28 m/s · `ros2 param dump` sur la machine 0,24 m/s. C'est la dernière qui gouverne le comportement réel |
 
+> ### ⛔ Le capteur ToF est coupé sur le firmware 2.5.5
+>
+> Tout ce que décrivent les lignes ToF ci-dessus a été mesuré, et vaut pour les
+> firmwares 2.4.8 et antérieurs. **Sur 2.5.5 le capteur ne renvoie plus rien** :
+> les seize canaux sont à `valid: false`, registres bruts compris. Le pilote bas
+> niveau désactive l'évitement ToF à chaque démarrage (`setAvoidOff`,
+> `mode=OFF`), et ce firmware n'offre aucun chemin pour le rallumer. La
+> comparaison avec la sauvegarde OTA du firmware précédent, conservée sur le
+> robot, montre que cette fonction **n'existait pas avant** — elle est arrivée
+> avec la mise à jour.
+>
+> Une route réseau existe bel et bien et répond — `GET /api/v1/sensor/tof`,
+> grille 4×4, 11–2047 mm — mais elle sert des trames vides. La Déambulation est
+> donc **suspendue, pas périmée** : elle remarcherait telle quelle si le capteur
+> revenait. Le kit le détecte à l'exécution et le dit. Preuves complètes :
+> [`docs/VERIF_MACHINE_20260901_tof_coupe.md`](docs/VERIF_MACHINE_20260901_tof_coupe.md).
+
 Le détail complet — le protocole à 59 commandes, l'inventaire ROS (29 nœuds
 distincts, ~130 topics) — est dans [`docs/`](docs/).
 
 ---
+
+### Les yeux : ce qui ne marche pas, et ce qui marche
+
+La voie UDP ne pilote **pas** les yeux : le serveur comprend bien `eye_iris` /
+`eye_upper` / `eye_lower` et les republie sur `/lvgl_layer`, mais
+`ros2 topic info` donne `Subscription count: 0` — personne ne consomme ce topic.
+Revérifié sur 2.5.5, et le binaire est identique octet pour octet à celui de la
+2.4.8 : c'était donc déjà vrai avant la mise à jour. Le rig de calques est un
+vestige — la note de version 2.4.8 annonçait la migration complète vers des
+expressions en GIF.
+
+Ce qui **marche** : l'écran joue un **GIF** ou un **Lottie** arbitraire par les
+services ROS `/lvgl_gui_node/play_gif` et `play_lottie`, qui acceptent un chemin
+absolu — le commentaire de service du constructeur documente lui-même l'usage
+`/tmp/*.gif` — avec position, taille, boucle infinie et masquage du calque des
+yeux. Écran : **240 × 284**. Essai réussi le 01/09/2026 ; le kit l'expose dans la
+section « Visage — animations » de l'onglet Yeux. Détails :
+[`docs/CONTROLE_VISAGE_20260901.md`](docs/CONTROLE_VISAGE_20260901.md).
 
 ## L'outil de pilotage
 
@@ -171,10 +206,13 @@ Chaque affirmation de ces documents relève de l'un de quatre états, et
 **déduit** — tiré du firmware ou du comportement, jamais confirmé ·
 **à confirmer** — hypothèse de travail, pas un fait.
 
-Le firmware sur lequel tout ceci a été mesuré est la **2.5.0 bêta**, installée le
-23 juillet 2026 — relevée dans le Centre de mise à jour du robot lui-même, qui
-affiche « System is up to date ». Le constructeur tient deux canaux : RELEASE
-(3 versions stables) et BETA (8 versions de test).
+Le firmware sur lequel tout ceci a été mesuré est la **2.5.5 bêta** (relevés
+refaits le 1er septembre 2026 ; les travaux antérieurs portaient sur la 2.5.0
+bêta, installée le 23 juillet 2026) — relevée dans le Centre de mise à jour du
+robot lui-même, qui affiche « System is up to date ». Le constructeur tient deux
+canaux, RELEASE et BETA ; le robot peut se trouver **en avance** sur le canal
+stable, comme ici : `/api/v1/ota/check` annonce `current_version 2.5.5` alors que
+la dernière version du canal `default` est la `2.4.8`.
 
 **Où lire les notes de version.** Hengbot tient un journal détaillé, version par
 version — mais uniquement *à l'intérieur* de la page System Update de sa console,
