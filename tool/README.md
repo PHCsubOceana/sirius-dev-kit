@@ -270,6 +270,17 @@ ecran_tete.sh                head-screen diagnostics (advanced, SSH)
 
 ---
 
+## What's new in v2.9.1
+
+**The Eyes tab could not be reached.** Its page existed, so did its route and its
+bilingual label — but the entry had vanished from the navigation bar, most likely
+removed back when we concluded the eyes could not be driven. The new "Visage —
+animations" section shipped in v2.9.0 therefore lived in a page nothing linked
+to. The tab is restored, eighth, after Wandering.
+
+> The interface bundle keeps its filename: after updating, force a browser reload
+> (**Ctrl+F5**) so you don't stay on the cached one.
+
 ## What's new in v2.9.0
 
 This release comes out of a measurement campaign on the robot on 31 August and

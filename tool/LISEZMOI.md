@@ -280,6 +280,18 @@ ecran_tete.sh                diagnostic de l'écran de la tête (avancé, SSH)
 
 ---
 
+## Nouveautés de la v2.9.1
+
+**L'onglet Yeux était introuvable.** Sa page existait, sa route aussi, son
+libellé bilingue également — mais l'entrée avait disparu de la barre de
+navigation, vraisemblablement retirée à l'époque où l'on avait conclu que les
+yeux n'étaient pas pilotables. La nouvelle section « Visage — animations » de la
+v2.9.0 était donc livrée dans une page que rien ne permettait d'atteindre.
+L'onglet est rétabli, en huitième position, après Déambulation.
+
+> Le fichier d'interface garde son nom : après mise à jour, forcer le
+> rechargement du navigateur (**Ctrl+F5**) pour ne pas rester sur l'ancien.
+
 ## Nouveautés de la v2.9.0
 
 Version issue d'une campagne de mesure sur le robot les 31 août et 1er septembre
