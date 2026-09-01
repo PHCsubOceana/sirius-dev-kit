@@ -89,7 +89,7 @@
 <main>
   <div class="banner">
     <span class="ico">⚠</span>
-    <div>Contrôle des yeux par la voie UDP de l'écran de la tête. Relevé sur le robot
+    <div>Contrôle des yeux par la voie UDP de l'écran de la tête — <b>ce chemin ne fonctionne pas</b>, et la section « Visage » plus bas donne la voie qui marche. Relevé sur le robot
       le 28/07 : le seul port en écoute est le <b>8768</b> — les 8769 / 8770 / 8772 du script
       Blender ne sont pas ouverts sur ce firmware. L'aperçu ci-contre simule ce qui est envoyé.</div>
   </div>
@@ -161,6 +161,40 @@
   </div>
 
   <footer><b>Studio 360 pour Sirius</b> — projet indépendant d'explorations360, sans lien ni affiliation avec Hengbot.</footer>
+
+    <section class="card" style="margin-top:16px">
+      <h2>Visage — animations <span class="chip" style="background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)">vérifié 01/09/2026</span></h2>
+      <p class="hint" style="margin-top:0">
+        Le pavé ci-dessus vise le <b>calque des yeux</b> par la voie UDP : ce chemin ne
+        mène nulle part sur ce firmware, et n'y menait déjà plus en 2.4.8 — le robot a
+        migré ses expressions vers le GIF. <b>Cette section-ci fonctionne</b> : l'écran
+        joue un GIF ou un Lottie arbitraire, par un service ROS appelé en SSH.
+        Écran seulement — aucun moteur, aucun son. Écran du robot : <b>240 × 284</b>.
+      </p>
+      <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
+        <select id="anim" style="min-width:min(420px,70vw);padding:9px 10px;border-radius:9px;
+                background:var(--surface-2);color:var(--text-primary);
+                border:1px solid var(--border-strong);font:inherit">
+          <option value="">— charge la liste —</option>
+        </select>
+        <button id="anim-recharge" type="button">Actualiser</button>
+      </div>
+      <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
+        <label class="row" style="gap:6px"><input type="checkbox" id="anim-boucle" checked> en boucle</label>
+        <label class="row" style="gap:6px"><input type="checkbox" id="anim-masque" checked>
+          masquer le calque des yeux <span class="hint">(allège le processeur)</span></label>
+      </div>
+      <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:12px">
+        <button id="anim-jouer" type="button">Afficher sur le robot</button>
+        <button id="anim-stop" type="button">Rendre l'écran au robot</button>
+        <span class="hint" id="anim-etat"></span>
+      </div>
+      <p class="hint" style="margin-bottom:0">
+        Nécessite la clé SSH sans mot de passe (voir <code>README_suivi_cible.md</code>).
+        En boucle, l'animation tourne indéfiniment : « Rendre l'écran » la coupe et
+        rétablit l'animation d'attente du robot.
+      </p>
+    </section>
 </main>
 
 <script>
@@ -290,6 +324,63 @@ $("#canal").onchange   = (e)=>{ eyes.canal = e.target.value;
 
 /* démarrage */
 apercu(); ping(); setInterval(ping,3000);
+
+/* ── v2.9.0 ── visage : GIF / Lottie sur l'écran, par service ROS ───────────
+   Les services /lvgl_gui_node/play_gif et play_lottie acceptent un chemin
+   ABSOLU arbitraire (usage /tmp/*.gif documenté par le constructeur), avec
+   position, taille, boucle et hide_eye_layer. Vérifié par essai réussi le
+   01/09/2026. Voir docs/CONTROLE_VISAGE_20260901.md                          */
+function animEtat(t, bon){
+  const e = $("#anim-etat");
+  e.textContent = t || "";
+  e.style.color = bon === undefined ? "" : (bon ? "var(--good)" : "var(--critical)");
+}
+async function chargeAnimations(){
+  animEtat("lecture de la liste…");
+  try{
+    const r = await fetch(API + "/api/visage/animations", {cache:"no-store"});
+    if(!r.ok){ animEtat("liste indisponible (robot connecté ? clé SSH en place ?)", false); return; }
+    const j = await r.json();
+    const sel = $("#anim");
+    sel.innerHTML = "";
+    const ajoute = (titre, liste) => {
+      if(!liste || !liste.length) return;
+      const g = document.createElement("optgroup"); g.label = titre;
+      liste.forEach(c => {
+        const o = document.createElement("option");
+        o.value = c; o.textContent = c.split("/").pop() + "   (" + c + ")";
+        g.appendChild(o);
+      });
+      sel.appendChild(g);
+    };
+    ajoute("GIF", j.gif);
+    ajoute("Lottie", j.lottie);
+    const n = (j.gif||[]).length + (j.lottie||[]).length;
+    animEtat(n ? n + " animation(s) sur le robot" : "aucune animation trouvée", !!n);
+  }catch(e){ animEtat("helper injoignable", false); }
+}
+$("#anim-recharge").onclick = chargeAnimations;
+$("#anim-jouer").onclick = async () => {
+  const chemin = $("#anim").value;
+  if(!chemin){ animEtat("choisis d'abord une animation", false); return; }
+  animEtat("envoi…");
+  try{
+    const r = await fetch(API + "/api/visage/jouer", {method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({chemin, boucle: $("#anim-boucle").checked,
+                            masquer_calque: $("#anim-masque").checked})});
+    const j = await r.json().catch(()=>({}));
+    if(r.ok && j.ok) animEtat("affiché sur le robot ✓", true);
+    else animEtat("refusé par le robot" + (j.detail ? " : " + j.detail : ""), false);
+  }catch(e){ animEtat("helper injoignable", false); }
+};
+$("#anim-stop").onclick = async () => {
+  animEtat("arrêt…");
+  try{
+    const r = await fetch(API + "/api/visage/stop", {method:"POST"});
+    animEtat(r.ok ? "écran rendu au robot ✓" : "échec de l'arrêt", r.ok);
+  }catch(e){ animEtat("helper injoignable", false); }
+};
 </script>
 </body>
 </html>

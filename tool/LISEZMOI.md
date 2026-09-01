@@ -84,9 +84,8 @@ mesures du vrai. Rien ne peut être endommagé — idéal pour montrer l'outil.
 
 L'onglet **Déambulation** montre ce que le robot perçoit devant lui (son capteur
 de distance, seize zones en grille 4×4), ce qu'il en déduit, et permet de le
-lancer. Mais l'évitement lui-même tourne **à bord du robot** : le capteur de
-distance n'existe que sur le ROS embarqué, jamais sur le canal réseau que parle
-ce kit. Il faut donc y déposer un fichier, une fois :
+lancer. L'évitement lui-même tourne **à bord du robot** : une route réseau existe
+bien (`GET /api/v1/sensor/tof`), mais le calcul, lui, se fait à bord. Il faut donc y déposer un fichier, une fois :
 
 ```
 scp deambulation.py root@<IP_DU_ROBOT>:/root/
@@ -94,7 +93,13 @@ ssh root@<IP_DU_ROBOT>
 python3 /root/deambulation.py --service
 ```
 
-L'onglet Déambulation devient alors vivant. Tant que ce programme ne tourne pas,
+L'onglet Déambulation devient alors vivant.
+
+> ⚠️ **Sur firmware 2.5.5, cela ne suffira pas — et ce n'est pas de votre fait.**
+> Ce firmware **désactive le capteur de distance à chaque démarrage** : le nœud
+> tourne, mais il ne reçoit que des zéros. L'onglet vous le dira au chargement,
+> avec la date du relevé. Rien à réparer de votre côté ; la fonction reprendra
+> telle quelle le jour où le capteur revient. Vérifié le 01/09/2026. Tant que ce programme ne tourne pas,
 il affiche « service injoignable » — c'est normal, il ne manque que ça.
 
 > ⚠️ **SOL PLAT UNIQUEMENT.** Jamais sur une table, un plan de travail ou un lit,
@@ -275,6 +280,44 @@ ecran_tete.sh                diagnostic de l'écran de la tête (avancé, SSH)
 
 ---
 
+## Nouveautés de la v2.9.0
+
+Version issue d'une campagne de mesure sur le robot les 31 août et 1er septembre
+2026 (firmware **2.5.5**). Deux corrections importantes, deux ajouts vérifiés.
+
+**Le capteur de distance est désactivé par le firmware — la Déambulation est
+suspendue.** Sur firmware 2.5.5, le pilote bas niveau coupe l'évitement ToF à
+chaque démarrage (`setAvoidOff`, `mode=OFF`) : la route réseau répond, mais les
+seize canaux sont invalides, y compris les registres bruts. La comparaison avec
+la sauvegarde OTA du firmware précédent, conservée sur le robot, montre que
+cette fonction **n'existait pas** avant et a été introduite par la mise à jour.
+Aucun moyen de la rallumer n'existe dans ce firmware.
+→ L'onglet Déambulation **interroge maintenant le robot au chargement** et
+affiche un bandeau daté si le capteur est muet ; le bouton « Démarrer » est
+désactivé. La fonction n'est **pas périmée** : elle remarcherait telle quelle si
+le capteur revenait. Rien n'a été retiré du kit.
+
+**Les yeux : une porte qui marche.** Notre résultat négatif de juillet portait
+sur le canal UDP et **reste vrai**. Mais l'écran joue un **GIF** ou un **Lottie**
+arbitraire, par les services ROS `play_gif` et `play_lottie`, avec chemin absolu,
+position, taille, boucle infinie et masquage du calque des yeux. Essai réussi le
+01/09/2026.
+→ Nouvelle section **« Visage — animations »** dans l'onglet Yeux : liste les
+animations présentes sur le robot, en joue une, et rend l'écran. Écran de
+**240 × 284**. Passe par SSH, comme le suivi de la main.
+
+**Nouvelles routes du helper** : `GET /api/tof` (grille et verdict de
+disponibilité), `GET /api/visage/animations`, `POST /api/visage/jouer`,
+`POST /api/visage/stop`.
+
+**Un piège à connaître** : `POST /api/v1/behavior/pause` **sans champ `paused`
+valide met le robot en pause** — une clé inconnue est ignorée et la valeur par
+défaut est `true`. Rencontré en séance.
+
+**Confirmation** : les **12 LED de tête + 6 de dos** que ce kit adresse depuis la
+v2.8.5 sont confirmées par la documentation interne du constructeur, alors que
+son éditeur public n'en pilote que 2 + 6.
+
 ## Nouveautés de la v2.8.7
 
 - **Suivi de la main — natif.** Le robot suit ta main avec sa propre cinématique
@@ -368,9 +411,13 @@ quelle page via le menu « Accueil »).
   « auto-wander » les uns après les autres, puis on lance le cycle (en boucle ou
   arrêt en fin de cycle). Les enchaînements se sauvegardent sur le PC (via le
   helper) avec repli navigateur et export/import JSON.
-- **Yeux** (`/yeux`) — contrôleur du regard (direction, dilatation, rotation,
-  clignement) et expressions prédéfinies, avec aperçu à l'écran. Voie UDP 8770.
-  ⚠ effet sur l'écran du robot non encore éprouvé.
+- **Yeux** (`/yeux`) — deux parties. En haut, le contrôleur du regard par la
+  voie UDP (direction, dilatation, rotation, clignement) : **ce chemin ne
+  fonctionne pas** sur ce robot, et n'y menait déjà plus en 2.4.8 — le firmware a
+  migré ses expressions vers le GIF. Il reste comme aperçu et comme trace de
+  l'enquête. En bas, **« Visage — animations » fonctionne** : affiche un GIF ou
+  un Lottie de ton choix sur l'écran du robot (position, taille, boucle),
+  vérifié le 01/09/2026. Écran seulement — aucun moteur, aucun son.
 - **Vie & Système** (`/tableau`) — tableau de bord : humeur (valence/éveil/
   satiété/fatigue), **volume audio**, batterie, réseau, charge par moteur (14),
   interactions tactiles, journaux, réinitialisation de la mémoire du dialogue.

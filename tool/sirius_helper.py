@@ -1473,6 +1473,152 @@ async def vision_suivi_get():
     return {"suivi":dict(state.suivi),"pret":publieur.pret,"log":publieur.log}
 
 
+# ── v2.9.0 ── capteur de distance : disponibilité réelle ─────────────────────
+# Le firmware 2.5.5 DÉSACTIVE le télémètre au démarrage (setAvoidOff, mode=OFF).
+# La route REST existe et répond 200, mais les 16 canaux sont invalides. On ne
+# devine pas : on lit, et on laisse l'interface dire la vérité à l'utilisateur.
+# Vérifié le 01/09/2026 — voir docs/VERIF_MACHINE_20260901_tof_coupe.md
+
+@app.get("/api/tof")
+async def tof_etat():
+    """Grille ToF 4x4 lue sur le REST du robot, avec un verdict de disponibilité.
+
+    Renvoie toujours 200 : l'indisponibilité du capteur est une information,
+    pas une erreur de l'outil.
+    """
+    if not state.robot_ip:
+        return {"disponible": False, "motif": "robot_non_connecte",
+                "explication": "Connecte-toi au robot d'abord.", "grille": None}
+    url = f"http://{state.robot_ip}:{ROBOT_REST_PORT}/api/v1/sensor/tof"
+    try:
+        async with httpx.AsyncClient(timeout=6) as c:
+            r = await c.get(url)
+    except Exception as e:
+        return {"disponible": False, "motif": "route_injoignable",
+                "explication": f"La route /api/v1/sensor/tof est injoignable ({e}).",
+                "grille": None}
+    if r.status_code == 404:
+        return {"disponible": False, "motif": "route_absente",
+                "explication": ("Ce firmware n'expose pas /api/v1/sensor/tof. "
+                                "Le capteur reste lisible a bord, sur ROS."),
+                "grille": None}
+    d = _json_or_text(r)
+    grille = (d.get("data") or {}).get("distances_2d")
+    valides = 0
+    if isinstance(grille, list):
+        for ligne in grille:
+            for cell in (ligne or []):
+                if isinstance(cell, dict) and cell.get("valid"):
+                    valides += 1
+    if valides == 0:
+        return {
+            "disponible": False, "motif": "telemetre_coupe", "valides": 0,
+            "explication": (
+                "Le capteur de distance est present et la route repond, mais il ne "
+                "renvoie aucune mesure : les 16 canaux sont invalides. Sur firmware "
+                "2.5.5, le pilote bas niveau desactive l'evitement ToF a chaque "
+                "demarrage (setAvoidOff, mode=OFF), et aucun chemin de reactivation "
+                "n'existe dans ce firmware. La Deambulation est donc SUSPENDUE par "
+                "le firmware : elle n'est pas perimee, et remarcherait telle quelle "
+                "si le capteur revenait. Verifie le 01/09/2026 sur firmware 2.5.5."),
+            "grille": grille, "brut": d}
+    return {"disponible": True, "motif": "ok", "valides": valides,
+            "explication": "", "grille": grille, "brut": d}
+
+
+# ── v2.9.0 ── visage : animations sur l'écran du robot ───────────────────────
+# Les yeux ne sont PAS pilotables par le canal UDP (resultat negatif de juillet,
+# toujours valable) et le rig de calques n'est plus consomme par le firmware.
+# En revanche l'ecran joue un GIF ou un Lottie arbitraire, par service ROS.
+# Verifie par essai reussi le 01/09/2026 — voir docs/CONTROLE_VISAGE_20260901.md
+
+def _ssh_once(ip: str, commande: str, secondes: int = 25) -> str:
+    """Execute une commande sur le robot en SSH et rend sa sortie."""
+    if not os.path.exists(SSH_KEY):
+        raise HTTPException(500, f"Cle SSH introuvable : {SSH_KEY} (voir README_suivi_cible.md).")
+    args = ["ssh", "-i", SSH_KEY, "-o", "BatchMode=yes", "-o", "ConnectTimeout=6",
+            "-o", "StrictHostKeyChecking=accept-new", f"root@{ip}", commande]
+    try:
+        r = subprocess.run(args, capture_output=True, text=True, timeout=secondes)
+    except subprocess.TimeoutExpired:
+        raise HTTPException(504, "Le robot n'a pas repondu (SSH).")
+    return (r.stdout or "") + (r.stderr or "")
+
+
+class VisageIn(BaseModel):
+    chemin: str                      # chemin ABSOLU sur le robot
+    boucle: bool = True
+    masquer_calque: bool = True      # hide_eye_layer : allege la charge CPU
+
+
+@app.get("/api/visage/animations")
+async def visage_animations():
+    """Liste les GIF et Lottie presents sur le robot (officiels + utilisateur)."""
+    ip = (state.robot_ip or "").strip()
+    if not ip:
+        raise HTTPException(409, "IP du robot inconnue : connecte-toi d'abord.")
+    sortie = _ssh_once(ip, "ls -1 /root/material/gif/*.gif /root/material/lottie/*.json "
+                           "/userdata/gif/*.gif /userdata/lottie/*.json 2>/dev/null")
+    gifs, lotties = [], []
+    for l in sortie.splitlines():
+        l = l.strip()
+        if l.endswith(".gif"):
+            gifs.append(l)
+        elif l.endswith(".json"):
+            lotties.append(l)
+    return {"ok": True, "gif": gifs, "lottie": lotties}
+
+
+@app.post("/api/visage/jouer")
+async def visage_jouer(p: VisageIn):
+    """Affiche un GIF ou un Lottie sur le visage du robot.
+
+    ECRAN SEULEMENT : aucun moteur, aucun son. Les services d'ecran ne sont pas
+    exposes sur le reseau : on passe par SSH, comme pour le suivi de la main.
+    """
+    ip = (state.robot_ip or "").strip()
+    if not ip:
+        raise HTTPException(409, "IP du robot inconnue : connecte-toi d'abord.")
+    chemin = (p.chemin or "").strip()
+    if not chemin.startswith("/") or "'" in chemin or '"' in chemin or "$" in chemin:
+        raise HTTPException(422, "Chemin absolu attendu, sans guillemet ni $.")
+    masque = "true" if p.masquer_calque else "false"
+    guillemet = chr(34)
+    if chemin.endswith(".gif"):
+        req = ("{file_name: '', absolute_path: '" + chemin + "', x: -1, y: -1, "
+               "width: 0, height: 0, loop_count: " + ("0" if p.boucle else "1")
+               + ", hide_eye_layer: " + masque + "}")
+        cmd = (_ROS_ENV + "; ros2 service call /lvgl_gui_node/play_gif "
+               "lvgl_ros2_gui/srv/PlayGif " + guillemet + req + guillemet + " 2>&1 | tail -4")
+    elif chemin.endswith(".json"):
+        req = ("{file_path: '" + chemin + "', x: -1, y: -1, width: 0, height: 0, "
+               "loop: " + ("true" if p.boucle else "false")
+               + ", bg_color: 0, bg_opacity: 0, hide_eye_layer: " + masque + "}")
+        cmd = (_ROS_ENV + "; ros2 service call /lvgl_gui_node/play_lottie "
+               "lvgl_ros2_gui/srv/PlayLottie " + guillemet + req + guillemet + " 2>&1 | tail -4")
+    else:
+        raise HTTPException(422, "Seuls les fichiers .gif et .json (Lottie) sont acceptes.")
+    sortie = _ssh_once(ip, cmd)
+    ok = "success=True" in sortie
+    return {"ok": ok, "chemin": chemin, "sortie": sortie.strip()[-600:]}
+
+
+@app.post("/api/visage/stop")
+async def visage_stop():
+    """Arrete toute animation et rend l'ecran a l'animation d'attente du robot."""
+    ip = (state.robot_ip or "").strip()
+    if not ip:
+        raise HTTPException(409, "IP du robot inconnue : connecte-toi d'abord.")
+    g = chr(34)
+    cmd = (_ROS_ENV
+           + "; ros2 service call /lvgl_gui_node/stop_gif lvgl_ros2_gui/srv/StopGif "
+           + g + "{gif_id: ''}" + g + " 2>&1 | tail -2"
+           + "; ros2 service call /lvgl_gui_node/stop_lottie lvgl_ros2_gui/srv/StopLottie "
+           + g + "{}" + g + " 2>&1 | tail -2")
+    sortie = _ssh_once(ip, cmd)
+    return {"ok": True, "sortie": sortie.strip()[-400:]}
+
+
 @app.post("/api/vision/detection")
 async def vision_detection(p: BoolIn):
     """

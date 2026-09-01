@@ -78,15 +78,22 @@ real one. Nothing can be damaged — ideal for showing off the tool.
 
 The **Wandering** tab shows what the robot perceives in front of it (its distance
 sensor, sixteen zones in a 4×4 grid), what it infers from it, and lets you launch
-it. But the avoidance itself runs **on board the robot**: the distance sensor
-only exists on the embedded ROS, never on the network channel this kit speaks.
-So you have to drop a file onto it, once:
+it. The avoidance itself runs **on board the robot**: a network route does exist
+(`GET /api/v1/sensor/tof`), but the computation happens on board. So you have to
+drop a file onto it, once:
 
 ```
 scp deambulation.py root@<IP_DU_ROBOT>:/root/
 ssh root@<IP_DU_ROBOT>
 python3 /root/deambulation.py --service
 ```
+
+> ⚠️ **On firmware 2.5.5 this will not be enough — and it is not your fault.**
+> That firmware **disables the distance sensor at every boot**: the node runs,
+> but only ever receives zeros. The tab will tell you so on load, with the date
+> of the measurement. Nothing to fix on your side; the feature will resume as-is
+> the day the sensor comes back. Verified 2026-09-01.
+
 
 The Wandering tab then comes alive. As long as this program is not running, it
 shows "service unreachable" — that is normal, that is the only thing missing.
@@ -263,6 +270,43 @@ ecran_tete.sh                head-screen diagnostics (advanced, SSH)
 
 ---
 
+## What's new in v2.9.0
+
+This release comes out of a measurement campaign on the robot on 31 August and
+1 September 2026 (firmware **2.5.5**). Two important corrections, two verified
+additions.
+
+**The distance sensor is disabled by the firmware — Wandering is suspended.**
+On firmware 2.5.5 the low-level driver turns ToF avoidance off at every boot
+(`setAvoidOff`, `mode=OFF`): the network route answers, but all sixteen channels
+are invalid, raw registers included. Comparing against the previous firmware's
+OTA backup, kept on the robot, shows that this function **did not exist** before
+and was introduced by the update. This firmware offers no way to turn it back on.
+→ The Wandering tab now **queries the robot on load** and shows a dated banner
+when the sensor is mute; the "Start" button is disabled. The feature is **not
+obsolete**: it would work again as-is if the sensor came back. Nothing was
+removed from the kit.
+
+**The eyes: a door that works.** Our July negative result concerned the UDP
+channel and **still holds**. But the screen will play an arbitrary **GIF** or
+**Lottie** through the ROS services `play_gif` and `play_lottie`, with an
+absolute path, position, size, infinite loop and eye-layer hiding. Successful
+test on 2026-09-01.
+→ New **"Visage — animations"** section in the Eyes tab: lists the animations on
+the robot, plays one, and hands the screen back. Screen is **240 × 284**. Goes
+through SSH, like hand tracking.
+
+**New helper routes**: `GET /api/tof` (grid and availability verdict),
+`GET /api/visage/animations`, `POST /api/visage/jouer`, `POST /api/visage/stop`.
+
+**A trap worth knowing**: `POST /api/v1/behavior/pause` **without a valid
+`paused` field pauses the robot** — an unknown key is ignored and the default is
+`true`. Hit during the session.
+
+**Confirmation**: the **12 head LEDs + 6 back LEDs** this kit has addressed since
+v2.8.5 are confirmed by the manufacturer's internal documentation, while its
+public editor drives only 2 + 6.
+
 ## What's new in v2.8.7
 
 - **Hand tracking — native.** The robot follows your hand with its own kinematics
@@ -351,9 +395,13 @@ menu).
   groups (random draw), pauses and "auto-wander" blocks one after another, then
   launch the cycle (looping or stopping at the end of the cycle). Sequences are
   saved to the PC (via the helper) with a browser fallback and JSON export/import.
-- **Eyes** (`/yeux`) — gaze controller (direction, dilation, rotation, blink) and
-  preset expressions, with on-screen preview. UDP channel 8770. ⚠ effect on the
-  robot's screen not yet tested.
+- **Eyes** (`/yeux`) — two parts. At the top, the UDP gaze controller
+  (direction, dilation, rotation, blink): **this path does not work** on this
+  robot, and already led nowhere on 2.4.8 — the firmware moved its expressions
+  to GIF. It remains as a preview and as a record of the investigation. At the
+  bottom, **"Visage — animations" works**: display any GIF or Lottie on the
+  robot's screen (position, size, loop), verified 2026-09-01. Screen only — no
+  motors, no sound.
 - **Life & System** (`/tableau`) — dashboard: mood (valence/arousal/satiety/
   fatigue), **audio volume**, battery, network, load per motor (14), touch
   interactions, logs, reset of the dialogue memory.
