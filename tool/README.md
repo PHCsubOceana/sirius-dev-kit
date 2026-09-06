@@ -260,6 +260,18 @@ demarrer_simulateur.bat      launch without a robot
 demarrer_telephone.bat       launch in network mode (phone access)
 sirius_helper.py             the robot ↔ browser bridge (+ safety)
 deambulation.html            the Wandering page, served on /deambulation
+perception.html              the Perception page, served on /perception
+boite_noire.html             the Black box page, served on /boite
+boite_noire.py               the recorder and replayer of the robot's streams
+orgue.html                   the audio-reactive LED organ, served on /orgue
+sifflement.html              the sound meter, served on /sifflement
+tableau.html                 the Robot life page, served on /tableau
+enchainements.html           the Sequences page, served on /enchainements
+accueil.html                 the "All tools" page, served on /accueil
+yeux.html                    the Eyes page, served on /yeux
+i18n.js                      the translation engine shared by those pages
+pont_ros.py                  the HTTP → ROS bridge — to DROP ON THE ROBOT
+                             (optional: without it, everything goes over SSH)
 deambulation.py              the obstacle avoidance — to DROP ONTO THE ROBOT
                              (see "Wandering" above · flat ground)
 mock_robot.py                the simulated robot
@@ -269,6 +281,286 @@ ecran_tete.sh                head-screen diagnostics (advanced, SSH)
 ```
 
 ---
+
+## What's new in v2.9.2
+
+**The tools finally open on top of the interface.** Six of the kit's pages were
+served without a single link from the main interface leading to them: they
+existed, they were translated, and you had to know their address. A **Tools**
+button now opens each of them in a frame laid over the interface, with a close
+button and a "Full page" link — **nothing navigates away, the main menu stays
+behind**. The first attempt sent the user elsewhere and lost them; this one
+moves nothing.
+
+> This is the third time a page has shipped with no entry point. A check now
+> forbids it: `verif_coherence.py` compares the helper's page routes against
+> whatever cites them, and **refuses the release** if one of them is
+> unreachable. It was tested on a rigged kit before being trusted.
+
+**Rest — cutting the torque.** A Sirius that is switched on heats continuously:
+lying down, its fourteen servos are still working — 307 ‰ of commanded load, and
+the robot's rear hot to the touch, because it is the shoulders that carry.
+`lie_default_idle` is not a resting position, it is an **actively held** pose,
+front legs in the air.
+
+A card in the *Robot life* tab lays the robot down and cuts the torque on all
+fourteen motors. The load drops to **5 ‰** and gravity decides the posture.
+Three precautions are wired into it:
+
+- **waking is proven before sleeping** — maximum torque is sent back first, and
+  nothing is cut if the service does not answer;
+- **the robot is always laid down first** — cutting the torque while standing
+  makes it collapse;
+- **the autonomy is silenced first**, and given back on waking. Without that the
+  robot re-decides its posture while you are imposing one: every idle animation
+  sends maximum torque back, and the whole thing loops down/up/down.
+
+The robot stays **stiff** to the touch: at zero torque the windings are shorted,
+which brakes without spending anything. Switched off, the legs hang loose — that
+is how we found out.
+
+**The 18-LED organ actually works.** It shipped broken, in two ways that said
+nothing: the microphone stream was stored in a read-only property — the
+exception was swallowed, and **the microphone mode had never started** — and the
+analysis loop ran on `requestAnimationFrame`, which does not run when the tab is
+in the background. The page now says when its channel fails to open,
+distinguishes "no sound heard" from "sound heard, output dark", and starts with
+settings that light something up on a laptop microphone. Full chain verified on
+the robot: the **12 head LEDs and 6 body LEDs are addressable one by one**.
+
+**A sound meter, to measure instead of listening.** A servo that whines is a
+servo being powered: that whine follows the supply in real time, where
+temperature lags by tens of minutes and the displayed "load" is only a setpoint.
+A page listens to the microphone, shows the spectrum above 2 kHz and tracks a
+line's **prominence** — how far the peak stands above its band's median, which
+separates "a line appeared" from "everything got louder". With a reference
+silence, *wake* / *rest* marks and a scrolling trace. It never talks to the
+robot: the microphone does not leave the machine.
+
+**Body posture can be driven in real time — and the kit no longer warns about
+it wrongly.** Since July, every response from `POST /api/head` carried a
+warning: "command inferred from the firmware, not yet verified on the real
+robot". It is verified now. `attitude_control` was tested on the machine, and
+its **body** variant does tilt the robot: in a blind series, **four trials
+detected out of four, with no false positive** across four null trials. There
+is therefore a posture channel that goes neither through an action file nor
+through walking.
+
+The signs are established, in the robot's own frame — its left is on the right
+of whoever faces it:
+
+| input | effect on the body |
+|---|---|
+| positive `yaw` | the robot turns towards **its left** |
+| positive `pitch` | it leans **forward** |
+
+**And a threshold that explains a false failure.** Below a certain amplitude
+the command is sent and simply cannot be seen: **0.20 rad for the body, 0.30
+for the head**. A smaller input looks exactly like nothing responding. The
+helper now exposes these thresholds in `/api/limits`, and flags in its response
+when an input falls below one.
+
+What is **not** established, and what the kit does not claim: the sign for the
+head — the two trials contradicted each other — its pitch, never tried, and
+whether the posture holds once you stop sending. Measurements, figures and
+caveats in `docs/VERIF_MACHINE_20260902_attitude.md`.
+
+**An action written outside the robot plays on it as it stands.** The `.avi`
+action format was already decoded; it is now written, compiled and **played**.
+The manufacturer's compiler cannot tell our container from his own, and his
+player plays ours **with no compilation at all**: dropped in alone, without its
+`.sact`, the file is read, demultiplexed and played. Writing a native action
+means writing a file.
+
+This is not yet a tool in the interface — the Forge lives beside the kit — but
+it is what opens the rest: motion, light and sound at a hundred hertz, in the
+format the robot considers its own. Details in
+`docs/VERIF_MACHINE_20260902_lecture_action.md`, and in the two publications,
+French and English.
+
+**The Black box — the robot's twelve streams, recorded and replayable.** The
+robot pushes its state on a single real-time channel: mood, motor load, battery,
+behaviour, network, vision… A new tab notes them on the fly into a dated file,
+and can **replay** them afterwards, with an editing table: one lane per stream,
+an in point, an out point, the speed, and "save the cut", which writes a **new**
+file — the original is never rewritten.
+
+> **Replay never talks to the robot.** It re-emits already-written frames to the
+> browser, flagged as such, and an orange banner says so for as long as it runs:
+> what the other tabs then display is a memory, not the present moment. No Black
+> box route commands anything at all.
+
+What it is for, concretely: watching in slow motion the second the robot
+stumbled; comparing two settings on the same sequence; measuring a real rate
+instead of assuming one; and feeding offline analysis — the first tool to use
+it, `analyse_squelette.py`, answers the question "is this skeleton steady enough
+to drive a posture?".
+
+The format is JSON lines, one line per event, in the kit's `enregistrements/`
+folder. Anything can read it.
+
+**The 18-LED organ — sound makes light.** Twelve head LEDs and six body LEDs
+react to music or to the microphone, in three modes: an eighteen-band spectrum,
+bass on the back and treble on the ears, or a VU meter. The manufacturer's own
+editor addresses only two head LEDs out of twelve; the map of the twelve ear
+micro-LEDs was measured on the robot, and the internal API of its onboard agent
+confirms it.
+
+> **Sound is analysed in the browser**: nothing the microphone hears leaves the
+> machine, only eighteen colours go to the robot. The dedicated channel accepts
+> colours and nothing else — **no motor is reachable through it** — and the
+> helper clips it at 40 frames per second. On close, the LEDs return to the
+> manufacturer's original colour.
+
+A detail only a measured map makes possible: the left ear is wired the other way
+round from the right. So the "symmetric ears" box writes the mirror image, for
+both to show the same thing. And a "test without sound" button sweeps the
+eighteen LEDs one by one — enough to check the wiring in ten seconds.
+
+> Browsers only grant the microphone on a secure address: it works on
+> `127.0.0.1`, not from the phone over http. An audio file works everywhere.
+
+**The eight standalone pages finally speak English.** The main interface has been
+bilingual for a long time; Wandering, Sequences, Robot life, Eyes, Perception
+and the "All tools" page had stayed French-only — and the Black box and the LED
+organ were born bilingual. An **EN / FR** button now sits
+at the top right of each, and the language follows the one chosen in the main
+interface — it is the same key. A change propagates across tabs, frames
+included.
+
+> French stays written in the HTML and acts as the **fallback**: if a
+> translation is missing, the French sentence shows as-is rather than vanishing.
+> A forgotten translation must be visible.
+
+**Two tools were missing from the "All tools" page**: Eyes and Perception. They
+are there now, and with the Black box and the LED organ described above the
+page is up to seven tabs.
+
+**A "Perception" tab: what the robot sees, live.** One tile per detected class —
+bodies, heads, faces, hands — fed by the robot's real-time channel, the same one
+that draws the tracking overlays on the Pilot page. The tiles are **always
+shown**: zero when the stream is running and nothing is in view, a dash when the
+stream is stopped, because then we do not know and a zero would be a claim. It
+is not a whitelist either: any unknown class the model reports is appended and
+flagged as new. A single switch starts and stops detection, and its label
+follows the **actual** state reported by the robot, never the fact that you
+clicked. The page also reads, on demand, the robot's working memory — the
+perceived facts with the date of their last change.
+
+**A firmware trap, neutralised.** The robot's face-detection route answers
+`503 Service Unavailable` when it sees **nobody**, and `200` as soon as a face
+enters the frame. That is not a failure: it is an empty result with the wrong
+code, and its sibling gesture route answers `200 count: 0` correctly in the same
+situation. The kit translates that 503 into "no face" — otherwise an honest tool
+greys out a feature that works. Verified on 2026-09-02 by a three-phase
+experiment: 503 with nobody present, `count: 1` as soon as someone steps in,
+five and eight samples without exception.
+
+**Home-made gestures — the classification the firmware never shipped.** The
+2.5.5 release notes announced gestures; the robot's `/vision/gestures` route
+answers empty. So the kit does the recognition itself, in the *Perception* tab,
+from the **trajectory of the hand's box** sampled at 31 frames per second on the
+real-time channel. Four gestures: **wave** (horizontal oscillation), **raised
+hand** (high and held), **swipe** (a clean one-way crossing), **hand
+approaching** (the box grows).
+
+> **What the kit does not promise.** The robot's skeleton stops at the wrists:
+> no thumbs-up, no fingers. And the detections carry **no tracking id** —
+> verified 2026-09-02, they only have `class_id`, `class_name`, `confidence` and
+> `rect`. So the kit follows **a single hand**, by positional continuity; with
+> two people in frame the gestures become doubtful. That is written in the page,
+> under the tiles.
+
+Along the way, an undocumented class: the model does report `hand`
+(`class_id` 3), where the documentation mentions only `body`, `head` and `face`.
+
+**The ROS bridge — from thirteen seconds to the blink of an eye.** Every
+command going through ROS cost **13 seconds**, measured on the robot. It was
+neither the robot nor the network: `ros2 service call` starts a whole Python
+process that redoes DDS discovery on every call, only to forget what it found.
+A client kept alive answers in **5 milliseconds**.
+
+Hence **`pont_ros.py`**, a small server to drop on the robot that keeps its ROS
+clients alive and answers over HTTP. Measured end to end from the browser:
+
+| | before | with the bridge |
+|---|---|---|
+| adjust the mood | 13,000 ms | **300 – 480 ms** |
+| show an animation | ~13,000 ms | **680 ms** |
+| give the screen back | ~13,000 ms | **760 ms** |
+
+**The kit does not require the bridge.** If it is not running, everything
+continues over SSH, more slowly, and the interface says so with the steps to
+follow. Every answer carries its `voie`: `pont` or `ssh`.
+
+> **Security.** The bridge listens without authentication, like
+> `deambulation.py`. It accepts only **seven named services**, with their
+> declared fields — an unknown field is refused. **No motion service is in the
+> list**: it can neither make the robot walk nor play a sound. Trusted network
+> only, and stop it when you no longer need it.
+
+**A freeze fixed, older than the feature that revealed it.** Every route that
+goes through SSH — the face, the tracking, and now the mood — called the
+subprocess **directly inside the event loop**. The helper therefore froze
+entirely for the duration of the round trip, up to 25 seconds: no WebSocket
+relay, no pushed state, interface stuck. The defect dated back to v2.9.0; the
+mood buttons, which you click several times in a row, made it obvious. SSH now
+runs on a separate thread — measured: the loop goes from **0 to 20 beats**
+during two seconds of SSH. The buttons also disarm during the call, so three
+impatient clicks do not stack three connections.
+
+**The mood bridge — the robot becomes adjustable.** The Sirius emotional model
+is addressable from outside: verified on the machine on 2026-09-02, a write to
+pleasure or arousal is accepted, applied to the exact delta, and **the robot's
+symbolic state switches on its own** — we watched it go from `calm` to `sad` to
+`curled_up`. The *Robot life* tab lets you act on pleasure, arousal and satiety,
+and **restore the mood recorded at connection time**.
+
+The kit goes through `/character/adjust`, the door the firmware itself
+designates as its source of authority, and which **clamps every call to 50 and
+says so**. The kit clamps nothing of its own: it reports what the robot answers.
+That is safer — the day the manufacturer changes its clamp, the tool follows
+without inventing anything. Details and evidence:
+`docs/VERIF_MACHINE_20260902_humeur.md`.
+
+**"Stage" — the scene mode.** Every serious session starts with the same
+gestures: pause the autonomous behaviour, switch off random actions, the AI
+dialogue and the wake word, turn detection on. The *Robot life* tab now applies
+them with a single button — and **restores the previous state** when you leave.
+
+That is the part that matters: a tool that changes the robot's state must know
+how to give it back. The kit **captures before touching anything**, shows what
+it will restore, and — where it did not know a setting's previous value because
+the robot never announced it — **says so** instead of arbitrarily resetting it
+to "off". The reference posture is not included by default: it moves the robot,
+and an interface toggle must not surprise whoever clicks it. It is opted into
+explicitly.
+
+**A real availability table, inside the tool.** The *Robot life* tab gains a
+**"What actually answers"** card: one button exercises the robot's read routes
+one by one and shows, for each, its code, its response time and a verdict —
+*answers*, *answers empty*, *in error*, *silent*. Reads only: no motors, no
+sound.
+
+> Three routes are **deliberately skipped** and shown as such: `/ota/check`
+> would contact the manufacturer's server, `/network/scan` would trigger a Wi-Fi
+> scan, `/action-file/download` would download a file. A diagnostic probe must
+> have no effect outside the robot.
+
+The verdict describes the **route's health**, not the content: a `503` on a
+vision route means "nothing to see right now", so it counts as *answers*, with
+the note spelled out. That is the whole point — never count a working feature
+as a failure.
+
+**The measurement behind it.** All 51 read routes were exercised one by one: 41
+answer, 3 answer empty, 4 fail — while the manufacturer's capability map declares
+them **all** ready, its `availability` field never being populated. Details,
+evidence and causes in `docs/VERIF_MACHINE_20260902_disponibilite_reelle.md`.
+Two outright defects are reported there: two audio-recording routes return the
+same response, and its `is_recording` flag contradicts its own message.
+
+> With no robot connected, the Perception tab shows dashes and a disabled
+> button: that is the expected behaviour, not a failure.
 
 ## What's new in v2.9.1
 

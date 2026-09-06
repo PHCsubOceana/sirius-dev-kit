@@ -1,10 +1,11 @@
-<!doctype html>
-<html lang="fr" data-theme="dark">
+<!DOCTYPE html>
+
+<html data-theme="dark" lang="fr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>Studio 360 pour Sirius</title>
-<link rel="icon" href="/favicon.svg">
+<link href="/favicon.svg" rel="icon"/>
 <style>
   :root {
     color-scheme: dark;
@@ -63,24 +64,57 @@
 </style>
 </head>
 <body>
+<script src="/i18n.js"></script>
 <header class="shellbar">
-  <a class="brand" href="/" target="_top" title="Revenir à l'interface principale Studio 360"><span class="logo">◎</span> Studio 360 <span class="brandsub">pour Sirius</span></a>
-  <a class="retour" href="/" target="_top" title="Revenir à l'interface principale (pilotage, actions, système…)">← Interface principale</a>
-  <nav class="tabs" id="tabs">
-    <button class="tab" data-view="deambulation"><span class="ic">◎</span>Déambulation</button>
-    <button class="tab" data-view="enchainements"><span class="ic">▦</span>Enchaînements</button>
-    <button class="tab" data-view="tableau"><span class="ic">❤</span>Vie du robot</button>
-  </nav>
-  <span class="spacer"></span>
-  <span class="chip"><i class="dot" id="dot-link"></i><span id="lbl-link">liaison…</span></span>
-  <button id="theme" title="Thème clair / sombre">◐</button>
+<a class="brand" data-i18n-attr="title:acc.titreBrand" href="/" target="_top" title="Revenir à l'interface principale Studio 360"><span class="logo">◎</span> <span data-i18n="acc.004">Studio 360</span> <span class="brandsub" data-i18n="acc.001">pour Sirius</span></a>
+<a class="retour" data-i18n="acc.002" data-i18n-attr="title:acc.titreRetour" href="/" target="_top" title="Revenir à l'interface principale (pilotage, actions, système…)">← Interface principale</a>
+<nav class="tabs" id="tabs">
+<button class="tab" data-view="deambulation"><span class="ic">◎</span><span data-i18n="acc.005">Déambulation</span></button>
+<button class="tab" data-view="enchainements"><span class="ic">▦</span><span data-i18n="acc.006">Enchaînements</span></button>
+<button class="tab" data-view="tableau"><span class="ic">❤</span><span data-i18n="acc.007">Vie du robot</span></button>
+<button class="tab" data-view="yeux"><span class="ic">◕</span><span data-i18n="acc.008">Yeux</span></button>
+<button class="tab" data-view="perception"><span class="ic">◉</span><span data-i18n="acc.009">Perception</span></button>
+<button class="tab" data-view="boite"><span class="ic">⏺</span><span data-i18n="acc.010">Boîte noire</span></button>
+<button class="tab" data-view="orgue"><span class="ic">♪</span><span data-i18n="acc.011">Orgue à LED</span></button>
+</nav>
+<span class="spacer"></span>
+<span class="chip"><i class="dot" id="dot-link"></i><span data-i18n="acc.003" id="lbl-link">liaison…</span></span>
+<button id="langue" title="Switch to English">EN</button>
+<button data-i18n-attr="title:aide.theme" id="theme" title="Thème clair / sombre">◐</button>
 </header>
 <div class="stage"><iframe id="frame" title="Studio 360"></iframe></div>
-
 <script>
 "use strict";
 const $ = (s)=>document.querySelector(s);
-const VUES = ["deambulation","enchainements","tableau"];
+
+const DICO = {
+  fr: {
+    "lien.connecte": "robot connecté",
+    "lien.deconnecte": "robot déconnecté",
+    "msg.injoignable": "helper injoignable"
+  },
+  en: {
+    "acc.001": "for Sirius",
+    "acc.002": "← Main interface",
+    "acc.003": "link…",
+    "acc.004": "Studio 360",
+    "acc.005": "Wandering",
+    "acc.006": "Sequences",
+    "acc.007": "Robot life",
+    "acc.008": "Eyes",
+    "acc.009": "Perception",
+    "acc.010": "Black box",
+    "acc.011": "LED organ",
+    "acc.titreBrand": "Back to the main Studio 360 interface",
+    "acc.titreRetour": "Back to the main interface (piloting, actions, system…)",
+    "aide.theme": "Light / dark theme",
+    "lien.connecte": "robot connected",
+    "lien.deconnecte": "robot disconnected",
+    "msg.injoignable": "helper unreachable"
+  }
+};
+
+const VUES = ["deambulation","enchainements","tableau","yeux","perception","boite","orgue"];
 const DEFAUT = "deambulation";
 
 /* thème (clé partagée avec les outils, même origine) */
@@ -92,6 +126,8 @@ const DEFAUT = "deambulation";
   $("#theme").onclick=()=>{const el=document.documentElement;const t=el.dataset.theme==="light"?"dark":"light";
     el.dataset.theme=t;try{localStorage.setItem(k,t);}catch(e){}};
 })();
+
+S360.init(DICO);
 
 /* navigation par onglets — on change la source de l'iframe, jamais de rechargement de la coquille */
 const frame = $("#frame");
@@ -117,8 +153,8 @@ async function ping(){
   try{ const r=await fetch("/api/status",{cache:"no-store"});
     if(r.ok){ const j=await r.json();
       $("#dot-link").style.background=j.connected?"var(--good)":"var(--critical)";
-      $("#lbl-link").textContent=j.connected?"robot connecté":"robot déconnecté"; return; } }catch(e){}
-  $("#dot-link").style.background="var(--critical)"; $("#lbl-link").textContent="helper injoignable";
+      $("#lbl-link").textContent=j.connected?S360.t("lien.connecte"):S360.t("lien.deconnecte"); return; } }catch(e){}
+  $("#dot-link").style.background="var(--critical)"; $("#lbl-link").textContent=S360.t("msg.injoignable");
 }
 ping(); setInterval(ping,3000);
 </script>

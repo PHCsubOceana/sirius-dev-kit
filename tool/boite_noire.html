@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boite noire — Studio 360</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+  :root {
+    color-scheme: dark;
+    --plane:#0b0d10; --surface-1:#141619; --surface-2:#1c2026; --surface-3:#232830;
+    --text-primary:#fff; --text-secondary:#b4bcc8; --text-muted:#7d8794;
+    --border:#ffffff17; --border-strong:#ffffff29;
+    --accent:#22d3ee; --accent-fill:#18a5c4; --accent-soft:#22d3ee1f;
+    --good:#0ca30c; --warning:#fab219; --critical:#d03b3b;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --plane:#f2f4f6; --surface-1:#fcfcfb; --surface-2:#f1f2f4; --surface-3:#e7e9ec;
+    --text-primary:#0b0b0b; --text-secondary:#52514e; --text-muted:#6b7280;
+    --border:#0b0b0b1c; --border-strong:#0b0b0b33;
+    --accent:#0891b2; --accent-fill:#0891b2; --accent-soft:#0891b21a;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--plane); color:var(--text-primary);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+           padding:14px 18px; background:var(--surface-1); border-bottom:1px solid var(--border); }
+  .logo { width:34px;height:34px;border-radius:9px;background:var(--accent-soft);
+          display:grid;place-items:center;color:var(--accent);flex:none; }
+  h1 { font-size:17px; margin:0; font-weight:650; }
+  .sub { color:var(--text-muted); font-size:12px; }
+  .spacer { flex:1 1 auto; }
+  a.link { color:var(--accent); text-decoration:none; font-size:13px; font-weight:600; margin-left:4px; }
+  a.link:hover { text-decoration:underline; }
+  .chip { display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+          background:var(--surface-2);border:1px solid var(--border);font-size:13px;color:var(--text-secondary); }
+  .dot { width:8px;height:8px;border-radius:50%;background:var(--text-muted);flex:none; }
+  main { padding:16px; max-width:1000px; margin:0 auto; }
+  .banner { display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:11px;
+            background:color-mix(in srgb, var(--accent) 10%, var(--surface-1));
+            border:1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+            margin-bottom:16px; font-size:13.5px; color:var(--text-secondary); }
+  .banner b { color:var(--text-primary); } .banner .ico { color:var(--accent); flex:none; }
+  .card { background:var(--surface-1);border:1px solid var(--border);border-radius:13px;padding:15px;margin-bottom:16px; }
+  .card h2 { font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);
+             margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:9px;flex-wrap:wrap; }
+  button { font:inherit;font-weight:600;border-radius:10px;cursor:pointer;padding:9px 14px;
+           border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text-primary);min-height:40px; }
+  button:hover:not(:disabled){ background:var(--surface-3); }
+  button.primary { background:var(--accent-fill);border-color:transparent;color:#04161b; }
+  button:disabled { opacity:.5; cursor:default; }
+  .tuiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  @media (max-width:520px){ .tuiles{ grid-template-columns:1fr; } }
+  .tuile { background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px;
+           display:flex;flex-direction:column;gap:6px;min-height:132px; }
+  .tuile .nom { font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);font-weight:600; }
+  .tuile .val { font-size:38px;line-height:1.05;font-weight:680;font-variant-numeric:tabular-nums; }
+  .tuile .etat { font-size:12.5px;color:var(--text-muted); }
+  .tuile.vu { border-color:color-mix(in srgb,var(--good) 55%,transparent);
+              background:color-mix(in srgb,var(--good) 10%,var(--surface-2)); }
+  .tuile.vu .val { color:var(--good); }
+  .tuile.hs { border-color:color-mix(in srgb,var(--critical) 45%,transparent); }
+  .tuile.hs .val { color:var(--critical); }
+  table { width:100%;border-collapse:collapse;font-size:13.5px; }
+  th,td { text-align:left;padding:8px 10px;border-bottom:1px solid var(--border); }
+  th { color:var(--text-muted);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600; }
+  td.num { text-align:right;font-variant-numeric:tabular-nums; }
+  .frais { color:var(--good);font-weight:600; }
+  .perime { color:var(--warning);font-weight:600; }
+  .hint { color:var(--text-muted);font-size:12.5px;margin-top:8px; }
+  .row { display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px; }
+  code { background:var(--surface-3);padding:1px 5px;border-radius:5px;font-size:12.5px; }
+  footer { text-align:center;color:var(--text-muted);font-size:11.5px;padding:22px 16px 30px; }
+  body.embed > header, body.embed footer { display:none; } body.embed main { padding:0; }
+</style>
+
+<style>
+  /* — propre a la Boite noire — */
+  .pistes { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:6px 14px; }
+  .pistes label { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-secondary); }
+  .montage { position:relative; margin-top:12px; border:1px solid var(--border);
+             border-radius:10px; overflow:hidden; background:var(--surface-2); }
+  .voie { display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--border); }
+  .voie:last-child { border-bottom:0; }
+  .voie .nom { width:150px; flex:none; padding:0 10px; font-size:12px; color:var(--text-secondary);
+               overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .voie canvas { flex:1 1 auto; height:24px; display:block; width:100%; }
+  .voie .n { width:56px; flex:none; text-align:right; padding-right:10px;
+             font-size:11.5px; color:var(--text-muted); font-variant-numeric:tabular-nums; }
+  .calque { position:absolute; inset:0; pointer-events:none; }
+  .hors { position:absolute; top:0; bottom:0; background:color-mix(in srgb,var(--plane) 72%,transparent); }
+  .tete { position:absolute; top:0; bottom:0; width:2px; background:var(--accent); }
+  .curseurs { display:grid; gap:6px; margin-top:10px; }
+  .curseurs .l { display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--text-muted); }
+  .curseurs input[type=range] { flex:1 1 auto; accent-color:var(--accent); }
+  .bandeau-rejeu { display:none; align-items:center; gap:10px; padding:10px 14px; border-radius:11px;
+      background:color-mix(in srgb,var(--warning) 16%,var(--surface-1));
+      border:1px solid color-mix(in srgb,var(--warning) 45%,transparent);
+      color:var(--text-primary); font-size:13.5px; margin-bottom:16px; }
+  .bandeau-rejeu.on { display:flex; }
+  input[type=text], select { font:inherit; padding:8px 10px; border-radius:9px; min-height:40px;
+      border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text-primary); }
+  tr.sel { background:var(--accent-soft); }
+  tr[data-nom] { cursor:pointer; }
+</style>
+
+</head>
+<body>
+<script src="/i18n.js"></script>
+<header>
+  <div class="logo">⏺</div>
+  <div><h1 data-i18n="titre">Boîte noire</h1><div class="sub" data-i18n="soustitre">Studio 360 pour Sirius — projet indépendant</div></div>
+  <div class="spacer"></div>
+  <a class="link" href="/" target="_top" data-i18n="nav.principale">← Interface principale</a>
+  <a class="link" href="/accueil" target="_top" data-i18n="nav.outils">Tous les outils</a>
+  <a class="link" href="/perception" target="_top" data-i18n="nav.perception">Perception</a>
+  <a class="link" href="/tableau" target="_top" data-i18n="nav.tableau">Tableau de bord</a>
+  <span class="chip"><i class="dot" id="dot-link"></i><span id="lbl-link">liaison…</span></span>
+  <button id="langue" title="Switch to English" style="min-height:34px;padding:6px 10px">EN</button>
+  <button id="theme" data-i18n-attr="title:aide.theme" title="Thème" style="min-height:34px;padding:6px 10px">◐</button>
+</header>
+
+<main>
+  <div class="bandeau-rejeu" id="bandeau-rejeu">
+    <span>⏯</span>
+    <div><b data-i18n="rejeu.titre">REJEU en cours.</b>
+      <span data-i18n="rejeu.texte">Les valeurs affichées dans les autres onglets sont celles de l'enregistrement,
+      pas celles du robot en ce moment.</span>
+      <span id="rejeu-pos" style="color:var(--text-muted)"></span></div>
+    <div class="spacer"></div>
+    <button id="rejeu-pause" type="button" style="min-height:34px" data-i18n="rejeu.pause">Pause</button>
+    <button id="rejeu-stop" type="button" style="min-height:34px" data-i18n="rejeu.stop">Arrêter</button>
+  </div>
+
+  <div class="banner">
+    <span class="ico">ⓘ</span>
+    <div data-i18n-html="bandeau"><b>Onze flux, enregistrés tels qu'ils passent.</b> Le robot pousse son état
+      sur un seul canal temps réel ; le helper les note ici au vol, sans rien lui demander de plus.
+      <b>Le rejeu ne parle jamais au robot</b> : il réémet vers le navigateur des trames déjà écrites,
+      marquées comme telles. Et « couper » écrit un <b>nouveau</b> fichier — l'original ne se réécrit pas.</div>
+  </div>
+
+  <section class="card">
+    <h2><span data-i18n="carte.enr">Enregistrer</span>
+      <span class="chip" id="chip-enr">à l'arrêt</span></h2>
+    <div class="row">
+      <input type="text" id="nom" placeholder="nom (facultatif)" style="width:200px"
+             data-i18n-attr="placeholder:champ.nom">
+      <input type="text" id="note" placeholder="note libre" style="flex:1 1 220px"
+             data-i18n-attr="placeholder:champ.note">
+      <button id="go" class="primary" type="button" data-i18n="bouton.demarrer">Démarrer</button>
+    </div>
+    <div class="row"><span class="hint" id="etat-enr"></span></div>
+    <details style="margin-top:10px">
+      <summary style="cursor:pointer;color:var(--text-muted);font-size:12.5px"
+               data-i18n="pistes.replier">Choisir les flux à enregistrer (tous par défaut)</summary>
+      <div class="pistes" id="pistes" style="margin-top:10px"></div>
+      <div class="hint" data-i18n="pistes.aide">Le flux de vision monte à ~30 Hz : c'est lui qui fait le poids du fichier.</div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2><span data-i18n="carte.liste">Enregistrements</span>
+      <span class="chip" id="chip-nb">—</span></h2>
+    <table>
+      <thead><tr>
+        <th data-i18n="col.nom">Nom</th><th data-i18n="col.debut">Début</th>
+        <th data-i18n="col.note">Note</th><th class="num" data-i18n="col.taille">Taille</th>
+      </tr></thead>
+      <tbody id="tbody"><tr><td colspan="4" class="hint" data-i18n="liste.vide">Aucun enregistrement.</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="card" id="carte-montage" style="display:none">
+    <h2><span data-i18n="carte.montage">Table de montage</span>
+      <span class="chip" id="chip-sel">—</span>
+      <span class="chip" id="chip-duree">—</span></h2>
+
+    <div class="montage" id="montage"></div>
+
+    <div class="curseurs">
+      <div class="l"><span data-i18n="montage.entree">Entrée</span>
+        <input type="range" id="cur-debut" min="0" max="1000" value="0">
+        <span id="lbl-debut" style="width:70px;text-align:right">0,0 s</span></div>
+      <div class="l"><span data-i18n="montage.sortie">Sortie</span>
+        <input type="range" id="cur-fin" min="0" max="1000" value="1000">
+        <span id="lbl-fin" style="width:70px;text-align:right">—</span></div>
+    </div>
+
+    <div class="row">
+      <label style="font-size:13px;color:var(--text-secondary)"><span data-i18n="montage.vitesse">Vitesse</span>
+        <select id="vitesse" style="margin-left:8px">
+          <option value="0.25">0,25×</option><option value="0.5">0,5×</option>
+          <option value="1" selected>1×</option><option value="2">2×</option>
+          <option value="4">4×</option><option value="8">8×</option>
+        </select></label>
+      <label style="font-size:13px;color:var(--text-secondary);display:flex;align-items:center;gap:7px">
+        <input type="checkbox" id="boucle"><span data-i18n="montage.boucle">En boucle</span></label>
+      <button id="jouer" class="primary" type="button" data-i18n="bouton.jouer">Rejouer la coupe</button>
+      <span class="spacer"></span>
+      <input type="text" id="vers" placeholder="nom de la coupe" style="width:180px"
+             data-i18n-attr="placeholder:champ.vers">
+      <button id="couper" type="button" data-i18n="bouton.couper">Enregistrer la coupe</button>
+      <button id="supprimer" type="button" data-i18n="bouton.supprimer">Supprimer</button>
+    </div>
+    <div class="hint" id="etat-montage"></div>
+  </section>
+
+  <footer data-i18n-html="pied">Studio 360 pour Sirius — projet indépendant d'explorations360, sans lien avec Hengbot.
+    Les enregistrements sont des fichiers <code>.jsonl</code> dans le dossier <code>enregistrements/</code> du kit.</footer>
+</main>
+
+<script>
+"use strict";
+/* ══════════════════════════════════════════════════════════════════════════
+   La Boite noire — cote navigateur.
+
+   Trois regles, qui expliquent tout le reste :
+     1. Le rejeu ne parle jamais au robot. Cette page n'appelle QUE les routes
+        /api/boite/* ; aucune ne commande quoi que ce soit.
+     2. La table de montage dessine la DENSITE (nombre d'evenements par tranche
+        de temps), pas les donnees : un enregistrement de 200 Mo se dessine avec
+        quelques kilo-octets, et le navigateur ne rame pas.
+     3. Le francais du HTML est le repli de traduction (voir i18n.js).
+   ══════════════════════════════════════════════════════════════════════════ */
+/* Encastree dans la coquille a onglets : elle fournit deja la navigation. */
+if (window.self !== window.top) document.body.classList.add("embed");
+
+const API = location.origin;
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+const DICO = {
+  /* Les clés « js.* » et « lien.* » sont celles que le script fabrique lui-même :
+     elles n'ont aucun repli dans le HTML, donc elles existent dans les DEUX
+     langues. Tout le reste est écrit en français dans la page et traduit ici. */
+  fr: {
+    "js.evenements": " événements · ", "js.arrete": "arrêté : ",
+    "js.fichier": " fichier", "js.fichiers": " fichiers", "js.ev": " év.",
+    "js.coupe": "coupe écrite : ", "js.coupeEv": " événements, ",
+    "js.confirmer": "Supprimer « {n} » ? C'est définitif.",
+    "js.absent": "boite_noire.py absent : ",
+    "raison.demande": "à la demande",
+    "raison.taille": "taille maximale atteinte",
+    "raison.duree": "durée maximale atteinte",
+    "raison.erreur": "erreur d'écriture",
+    "lien.connecte": "robot connecté", "lien.absent": "robot absent",
+    "etat.arret": "à l'arrêt", "etat.enr": "enregistrement",
+    "rejeu.reprendre": "Reprendre",
+    /* Ces trois-là sont AUSSI dans le HTML, et pourtant elles doivent être ici :
+       S360.t() ne lit que le dictionnaire, jamais le repli du HTML. Une clé
+       absente s'afficherait telle quelle — « bouton.demarrer » sur le bouton. */
+    "bouton.demarrer": "Démarrer", "bouton.arreter": "Arrêter",
+    "rejeu.pause": "Pause", "liste.vide": "Aucun enregistrement."
+  },
+  en: {
+    "js.evenements": " events · ", "js.arrete": "stopped: ",
+    "js.fichier": " file", "js.fichiers": " files", "js.ev": " ev.",
+    "js.coupe": "cut saved: ", "js.coupeEv": " events, ",
+    "js.confirmer": "Delete \u00ab {n} \u00bb? This cannot be undone.",
+    "js.absent": "boite_noire.py missing: ",
+    "raison.demande": "on request",
+    "raison.taille": "maximum size reached",
+    "raison.duree": "maximum duration reached",
+    "raison.erreur": "write error",
+    "lien.connecte": "robot connected", "lien.absent": "no robot",
+    "etat.arret": "stopped", "etat.enr": "recording",
+    "rejeu.reprendre": "Resume",
+    "titre": "Black box",
+    "soustitre": "Studio 360 for Sirius — independent project",
+    "nav.principale": "← Main interface", "nav.outils": "All tools",
+    "nav.perception": "Perception", "nav.tableau": "Dashboard",
+    "aide.theme": "Theme",
+    "bandeau": "<b>Eleven streams, recorded as they pass.</b> The robot pushes its state on a single real-time channel; the helper notes them here on the fly, asking it for nothing more. <b>Replay never talks to the robot</b>: it re-emits already-written frames to the browser, flagged as such. And \u00ab cut \u00bb writes a <b>new</b> file — the original is never rewritten.",
+    "rejeu.titre": "REPLAY running.",
+    "rejeu.texte": "The values shown in the other tabs are the recording's, not the robot's right now.",
+    "rejeu.pause": "Pause", "rejeu.stop": "Stop",
+    "carte.enr": "Record", "carte.liste": "Recordings", "carte.montage": "Editing table",
+    "champ.nom": "name (optional)", "champ.note": "free note", "champ.vers": "name of the cut",
+    "bouton.demarrer": "Start", "bouton.arreter": "Stop",
+    "bouton.jouer": "Replay the cut", "bouton.couper": "Save the cut", "bouton.supprimer": "Delete",
+    "pistes.replier": "Choose which streams to record (all by default)",
+    "pistes.aide": "The vision stream runs at ~30 Hz: that is what makes the file heavy.",
+    "col.nom": "Name", "col.debut": "Start", "col.note": "Note", "col.taille": "Size",
+    "liste.vide": "No recording yet.",
+    "montage.entree": "In", "montage.sortie": "Out", "montage.vitesse": "Speed", "montage.boucle": "Loop",
+    "etat.arret": "stopped", "etat.enr": "recording",
+    "pied": "Studio 360 for Sirius — an independent explorations360 project, unaffiliated with Hengbot. Recordings are <code>.jsonl</code> files in the kit's <code>enregistrements/</code> folder."
+  }
+};
+
+/* ── theme, repris des autres pages autonomes ─────────────────────────── */
+(function theme() {
+  const CLE = "sirius.theme";
+  const applique = (v) => {
+    const sys = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    document.documentElement.dataset.theme = (v === "auto" ? sys : v);
+  };
+  let v = "dark";
+  try { v = localStorage.getItem(CLE) || "dark"; } catch (e) {}
+  applique(v);
+  $("#theme").onclick = () => {
+    v = v === "dark" ? "light" : (v === "light" ? "auto" : "dark");
+    try { localStorage.setItem(CLE, v); } catch (e) {}
+    applique(v);
+  };
+})();
+
+/* ── etat local ───────────────────────────────────────────────────────── */
+let PISTES = [];          // les onze flux connus du helper
+let choix = null;         // enregistrement selectionne
+let resume = null;        // son resume
+let dens = null;          // sa densite
+let enPause = false;
+
+function fmtOctets(n) {
+  if (n < 1024) return n + " o";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + " ko";
+  return (n / 1048576).toFixed(1) + " Mo";
+}
+function fmtDuree(ms) {
+  const s = ms / 1000;
+  if (s < 60) return s.toFixed(1) + " s";
+  return Math.floor(s / 60) + " min " + String(Math.round(s % 60)).padStart(2, "0") + " s";
+}
+async function J(url, opts) {
+  const r = await fetch(API + url, opts);
+  const t = await r.text();
+  let d = null; try { d = JSON.parse(t); } catch (e) {}
+  if (!r.ok) throw new Error((d && (d.detail || d.message)) || t || ("HTTP " + r.status));
+  return d;
+}
+
+/* ── 1. enregistrement ────────────────────────────────────────────────── */
+function pistesCochees() {
+  const c = $$("#pistes input:checked").map((i) => i.value);
+  return (c.length === 0 || c.length === PISTES.length) ? null : c;
+}
+
+async function etat() {
+  let d;
+  try { d = await J("/api/boite"); } catch (e) { return; }
+  if (!d.disponible) {
+    $("#etat-enr").textContent = S360.t("js.absent") + (d.raison || "");
+    $("#go").disabled = true;
+    return;
+  }
+  if (PISTES.length === 0) {
+    PISTES = d.pistes_connues || [];
+    $("#pistes").innerHTML = PISTES.map((p) =>
+      '<label><input type="checkbox" value="' + p + '" checked>' + p + "</label>").join("");
+  }
+  const e = d.enregistrement;
+  $("#chip-enr").textContent = e.actif
+    ? S360.t("etat.enr") + " · " + fmtDuree(e.secondes * 1000)
+    : S360.t("etat.arret");
+  $("#go").textContent = e.actif ? S360.t("bouton.arreter") : S360.t("bouton.demarrer");
+  $("#go").classList.toggle("primary", !e.actif);
+  if (e.actif) {
+    const par = Object.entries(e.compteurs).sort((a, b) => b[1] - a[1])
+      .map(([k, v]) => k + " " + v).join(" · ");
+    $("#etat-enr").textContent = e.evenements + S360.t("js.evenements")
+      + fmtOctets(e.octets) + (par ? " — " + par : "");
+  } else if (e.raison_code && e.raison_code !== "demande") {
+    /* le helper envoie un CODE en plus de sa phrase : on traduit le code, et on
+       garde sa phrase entre parenthèses parce qu'elle porte le chiffre exact. */
+    $("#etat-enr").textContent = S360.t("js.arrete")
+      + S360.t("raison." + e.raison_code) + " (" + (e.raison_arret || "") + ")";
+  }
+  /* le drapeau de rejeu : le bandeau suit l'etat REEL du helper, pas nos clics */
+  $("#bandeau-rejeu").classList.toggle("on", !!(d.rejeu && d.rejeu.actif));
+  const dot = $("#dot-link");
+  dot.style.background = d.robot_connecte ? "var(--good)" : "var(--text-muted)";
+  $("#lbl-link").textContent = S360.t(d.robot_connecte ? "lien.connecte" : "lien.absent");
+}
+
+$("#go").onclick = async () => {
+  $("#go").disabled = true;
+  try {
+    const d = await J("/api/boite");
+    if (d.enregistrement && d.enregistrement.actif) {
+      await J("/api/boite/enregistrer", {method: "POST",
+        headers: {"Content-Type": "application/json"}, body: JSON.stringify({actif: false})});
+    } else {
+      await J("/api/boite/enregistrer", {method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({actif: true, nom: $("#nom").value.trim() || null,
+                              note: $("#note").value.trim(), pistes: pistesCochees()})});
+      $("#nom").value = "";
+    }
+  } catch (e) { $("#etat-enr").textContent = String(e.message || e); }
+  $("#go").disabled = false;
+  await etat(); await liste();
+};
+
+/* ── 2. la liste ──────────────────────────────────────────────────────── */
+async function liste() {
+  let d;
+  try { d = await J("/api/boite/liste"); } catch (e) { return; }
+  const L = d.enregistrements || [];
+  $("#chip-nb").textContent = L.length + S360.t(L.length > 1 ? "js.fichiers" : "js.fichier");
+  $("#tbody").innerHTML = L.length === 0
+    ? '<tr><td colspan="4" class="hint">' + S360.t("liste.vide") + "</td></tr>"
+    : L.map((e) =>
+        '<tr data-nom="' + e.nom + '"' + (e.nom === choix ? ' class="sel"' : "") + ">"
+        + "<td>" + e.nom + "</td><td>" + (e.debut || e.modifie || "—") + "</td>"
+        + "<td>" + (e.note || "") + '</td><td class="num">' + fmtOctets(e.octets) + "</td></tr>").join("");
+  $$("#tbody tr[data-nom]").forEach((tr) => { tr.onclick = () => selectionner(tr.dataset.nom); });
+}
+
+/* ── 3. la table de montage ───────────────────────────────────────────── */
+async function selectionner(nom) {
+  choix = nom;
+  $("#carte-montage").style.display = "";
+  $("#etat-montage").textContent = "";
+  try {
+    resume = await J("/api/boite/resume/" + encodeURIComponent(nom));
+    dens = await J("/api/boite/densite/" + encodeURIComponent(nom) + "?colonnes=400");
+  } catch (e) { $("#etat-montage").textContent = String(e.message || e); return; }
+  $("#chip-sel").textContent = nom;
+  $("#chip-duree").textContent = fmtDuree(resume.duree_ms) + " · "
+    + resume.evenements + S360.t("js.ev");
+  $("#vers").value = nom + "_coupe";
+  const d = $("#cur-debut"), f = $("#cur-fin");
+  d.max = f.max = Math.max(1, resume.duree_ms);
+  d.value = 0; f.value = resume.duree_ms;
+  dessine(); majCurseurs(); liste();
+}
+
+/* Une voie par flux. Le canevas ne montre que la FORME du flux : hauteur
+   proportionnelle au nombre d'evenements de la tranche, rapportee au maximum
+   de la voie — sinon la vision a ~30 Hz ecraserait les dix autres. */
+function dessine() {
+  if (!dens) return;
+  const noms = Object.keys(dens.bandes);
+  $("#montage").innerHTML = noms.map((n) =>
+    '<div class="voie"><span class="nom" title="' + n + '">'
+    + '<input type="checkbox" class="pv" value="' + n + '" checked style="margin-right:6px">' + n
+    + '</span><canvas data-n="' + n + '"></canvas><span class="n">'
+    + (dens.bandes[n].reduce((a, b) => a + b, 0)) + "</span></div>").join("")
+    + '<div class="calque"><div class="hors" id="hors-g"></div><div class="hors" id="hors-d"></div>'
+    + '<div class="tete" id="tete" style="display:none"></div></div>';
+  const style = getComputedStyle(document.documentElement);
+  const acc = style.getPropertyValue("--accent").trim() || "#22d3ee";
+  const bord = style.getPropertyValue("--border").trim();
+  for (const cv of $$("#montage canvas")) {
+    const b = dens.bandes[cv.dataset.n];
+    const L = cv.clientWidth || 600, H = 24;
+    cv.width = L * (window.devicePixelRatio || 1);
+    cv.height = H * (window.devicePixelRatio || 1);
+    const c = cv.getContext("2d");
+    c.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+    c.clearRect(0, 0, L, H);
+    const maxi = Math.max(1, ...b);
+    const pas = L / b.length;
+    c.fillStyle = acc;
+    for (let i = 0; i < b.length; i++) {
+      if (!b[i]) continue;
+      const h = Math.max(2, (b[i] / maxi) * (H - 4));
+      c.fillRect(i * pas, H - 2 - h, Math.max(1, pas - 0.5), h);
+    }
+    c.strokeStyle = bord; c.beginPath(); c.moveTo(0, H - 1); c.lineTo(L, H - 1); c.stroke();
+  }
+  majCurseurs();
+}
+
+function majCurseurs() {
+  if (!resume) return;
+  const d = +$("#cur-debut").value, f = +$("#cur-fin").value;
+  if (d > f) { $("#cur-debut").value = f; }
+  $("#lbl-debut").textContent = fmtDuree(+$("#cur-debut").value);
+  $("#lbl-fin").textContent = fmtDuree(+$("#cur-fin").value);
+  const total = Math.max(1, resume.duree_ms);
+  const g = $("#hors-g"), dr = $("#hors-d");
+  if (g && dr) {
+    /* les voies ont une etiquette a gauche et un compteur a droite : le voile
+       doit se caler sur la zone du canevas, pas sur toute la largeur. */
+    const cv = $("#montage canvas");
+    const boite = $("#montage").getBoundingClientRect();
+    const r = cv ? cv.getBoundingClientRect() : boite;
+    const x0 = r.left - boite.left, larg = r.width;
+    g.style.left = x0 + "px";
+    g.style.width = (larg * (+$("#cur-debut").value) / total) + "px";
+    dr.style.left = (x0 + larg * (+$("#cur-fin").value) / total) + "px";
+    dr.style.width = (larg * (1 - (+$("#cur-fin").value) / total)) + "px";
+  }
+}
+$("#cur-debut").oninput = majCurseurs;
+$("#cur-fin").oninput = majCurseurs;
+addEventListener("resize", () => { dessine(); });
+
+function pistesMontage() {
+  const c = $$("#montage .pv:checked").map((i) => i.value);
+  const tout = $$("#montage .pv").length;
+  return (c.length === 0 || c.length === tout) ? null : c;
+}
+
+$("#jouer").onclick = async () => {
+  if (!choix) return;
+  try {
+    await J("/api/boite/rejeu", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({nom: choix, vitesse: +$("#vitesse").value,
+        depart_ms: +$("#cur-debut").value, fin_ms: +$("#cur-fin").value,
+        pistes: pistesMontage(), boucle: $("#boucle").checked})});
+    $("#bandeau-rejeu").classList.add("on");
+  } catch (e) { $("#etat-montage").textContent = String(e.message || e); }
+};
+$("#rejeu-stop").onclick = async () => {
+  try { await J("/api/boite/rejeu/arreter", {method: "POST"}); } catch (e) {}
+  $("#bandeau-rejeu").classList.remove("on");
+  const t = $("#tete"); if (t) t.style.display = "none";
+};
+$("#rejeu-pause").onclick = async () => {
+  enPause = !enPause;
+  try {
+    await J("/api/boite/rejeu/pause", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({enabled: enPause})});
+  } catch (e) {}
+  $("#rejeu-pause").textContent = S360.t(enPause ? "rejeu.reprendre" : "rejeu.pause");
+};
+
+$("#couper").onclick = async () => {
+  if (!choix) return;
+  try {
+    const d = await J("/api/boite/couper", {method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({nom: choix, vers: $("#vers").value.trim(),
+        depart_ms: +$("#cur-debut").value, fin_ms: +$("#cur-fin").value,
+        pistes: pistesMontage()})});
+    $("#etat-montage").textContent = S360.t("js.coupe") + d.nom + " — "
+      + d.evenements + S360.t("js.coupeEv") + fmtOctets(d.octets);
+    await liste();
+  } catch (e) { $("#etat-montage").textContent = String(e.message || e); }
+};
+
+$("#supprimer").onclick = async () => {
+  if (!choix) return;
+  if (!confirm(S360.t("js.confirmer").replace("{n}", choix))) return;
+  try {
+    await J("/api/boite/" + encodeURIComponent(choix), {method: "DELETE"});
+    choix = null; resume = null; dens = null;
+    $("#carte-montage").style.display = "none";
+    await liste();
+  } catch (e) { $("#etat-montage").textContent = String(e.message || e); }
+};
+
+/* ── 4. le canal du helper : on n'ecoute que le rejeu ─────────────────── */
+(function canal() {
+  let ws = null;
+  const ouvre = () => {
+    try { ws = new WebSocket(API.replace(/^http/, "ws") + "/ws"); } catch (e) { return; }
+    ws.onmessage = (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.type === "rejeu") {
+        if (m.etat === "fin" || m.etat === "arrete") {
+          $("#bandeau-rejeu").classList.remove("on");
+          const t = $("#tete"); if (t) t.style.display = "none";
+        }
+        return;
+      }
+      if (!m.rejeu) return;            /* le direct ne nous concerne pas ici */
+      $("#bandeau-rejeu").classList.add("on");
+      const pos = m.rejeu_t || 0, depart = +$("#cur-debut").value;
+      $("#rejeu-pos").textContent = " — " + fmtDuree(depart + pos);
+      const t = $("#tete"), cv = $("#montage canvas");
+      if (t && cv && resume) {
+        const boite = $("#montage").getBoundingClientRect(), r = cv.getBoundingClientRect();
+        t.style.display = "";
+        t.style.left = ((r.left - boite.left)
+          + r.width * (depart + pos) / Math.max(1, resume.duree_ms)) + "px";
+      }
+    };
+    ws.onclose = () => setTimeout(ouvre, 2000);
+  };
+  ouvre();
+})();
+
+S360.init(DICO, () => { etat(); liste(); });
+etat(); liste();
+setInterval(etat, 1000);
+</script>
+</body>
+</html>

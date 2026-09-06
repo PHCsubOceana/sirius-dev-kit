@@ -1,10 +1,11 @@
-<!doctype html>
-<html lang="fr" data-theme="dark">
+<!DOCTYPE html>
+
+<html data-theme="dark" lang="fr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>Yeux — Studio 360</title>
-<link rel="icon" href="/favicon.svg">
+<link href="/favicon.svg" rel="icon"/>
 <style>
   :root {
     color-scheme: dark;
@@ -73,130 +74,125 @@
 </style>
 </head>
 <body>
+<script src="/i18n.js"></script>
 <header>
-  <div class="logo">◕</div>
-  <div><h1>Yeux du robot</h1><div class="sub">Studio 360 pour Sirius — projet indépendant</div></div>
-  <div class="spacer"></div>
-  <a class="link" href="/" target="_top">← Interface principale</a>
-  <a class="link" href="/accueil" target="_top">Tous les outils</a>
-  <a class="link" href="/deambulation" target="_top">Déambulation</a>
-  <a class="link" href="/enchainements" target="_top">Enchaînements</a>
-  <a class="link" href="/tableau" target="_top">Tableau de bord</a>
-  <span class="chip"><i class="dot" id="dot-link"></i><span id="lbl-link">liaison…</span></span>
-  <button id="theme" title="Thème" style="min-height:34px;padding:6px 10px">◐</button>
+<div class="logo">◕</div>
+<div><h1 data-i18n="yeux.001">Yeux du robot</h1><div class="sub" data-i18n="yeux.002">Studio 360 pour Sirius — projet indépendant</div></div>
+<div class="spacer"></div>
+<a class="link" data-i18n="yeux.003" href="/" target="_top">← Interface principale</a>
+<a class="link" data-i18n="yeux.004" href="/accueil" target="_top">Tous les outils</a>
+<a class="link" data-i18n="yeux.005" href="/deambulation" target="_top">Déambulation</a>
+<a class="link" data-i18n="yeux.006" href="/enchainements" target="_top">Enchaînements</a>
+<a class="link" data-i18n="yeux.007" href="/tableau" target="_top">Tableau de bord</a>
+<span class="chip"><i class="dot" id="dot-link"></i><span data-i18n="yeux.008" id="lbl-link">liaison…</span></span>
+<button id="langue" style="min-height:34px;padding:6px 10px" title="Switch to English">EN</button>
+<button data-i18n-attr="title:aide.theme" id="theme" style="min-height:34px;padding:6px 10px" title="Thème">◐</button>
 </header>
-
 <main>
-  <div class="banner">
-    <span class="ico">⚠</span>
-    <div>Contrôle des yeux par la voie UDP de l'écran de la tête — <b>ce chemin ne fonctionne pas</b>, et la section « Visage » plus bas donne la voie qui marche. Relevé sur le robot
+<div class="banner">
+<span class="ico">⚠</span>
+<div data-i18n-html="yeux.009">Contrôle des yeux par la voie UDP de l'écran de la tête — <b>ce chemin ne fonctionne pas</b>, et la section « Visage » plus bas donne la voie qui marche. Relevé sur le robot
       le 28/07 : le seul port en écoute est le <b>8768</b> — les 8769 / 8770 / 8772 du script
       Blender ne sont pas ouverts sur ce firmware. L'aperçu ci-contre simule ce qui est envoyé.</div>
-  </div>
-
-  <div class="cols">
-    <section class="card">
-      <h2>Aperçu</h2>
-      <svg id="eye" viewBox="0 0 240 284" width="100%" style="border-radius:12px;background:#05060a;display:block">
-        <defs>
-          <clipPath id="eyeclip"><ellipse cx="120" cy="142" rx="104" ry="120"></ellipse></clipPath>
-        </defs>
-        <ellipse cx="120" cy="142" rx="104" ry="120" fill="#0e1116"></ellipse>
-        <g clip-path="url(#eyeclip)">
-          <ellipse cx="120" cy="142" rx="104" ry="120" fill="#0b1220"></ellipse>
-          <g id="iris">
-            <circle id="iris-c" cx="120" cy="142" r="52" fill="#22d3ee"></circle>
-            <circle id="pupil-c" cx="120" cy="142" r="24" fill="#04161b"></circle>
-            <circle id="glint" cx="104" cy="126" r="9" fill="#ffffffcc"></circle>
-          </g>
-          <rect id="lid-up" x="0" y="0" width="240" height="0" fill="#05060a"></rect>
-          <rect id="lid-lo" x="0" y="284" width="240" height="0" fill="#05060a"></rect>
-        </g>
-      </svg>
-      <div class="hint">Glisse dans le pavé pour diriger le regard. L'aperçu reflète ce qui est envoyé.</div>
-    </section>
-
-    <section class="card">
-      <h2>Commande</h2>
-      <div class="pad" id="pad">
-        <div class="cross cx"></div><div class="cross cy"></div>
-        <div class="handle" id="handle" style="left:50%;top:50%"></div>
-      </div>
-      <div class="sliderrow"><label>Dilatation</label>
-        <input type="range" id="scale" min="0.4" max="1.8" step="0.05" value="1">
-        <span class="val" id="scale-v">1.00</span></div>
-      <div class="sliderrow"><label>Rotation</label>
-        <input type="range" id="rot" min="0" max="359" step="1" value="0">
-        <span class="val" id="rot-v">0°</span></div>
-      <div class="sliderrow"><label>Paupières</label>
-        <input type="range" id="blink" min="0" max="1" step="0.02" value="0">
-        <span class="val" id="blink-v">ouvert</span></div>
-      <div class="row">
-        <button class="primary" id="blink-btn">Cligner</button>
-        <label class="chip"><input type="checkbox" id="autoblink" style="margin-right:6px">Clignement auto</label>
-        <button id="center">Recentrer</button>
-      </div>
-
-      <h2 style="margin-top:18px">Mise au point (expérimental)</h2>
-      <div class="hint" style="margin-top:0">
+</div>
+<div class="cols">
+<section class="card">
+<h2 data-i18n="yeux.010">Aperçu</h2>
+<svg id="eye" style="border-radius:12px;background:#05060a;display:block" viewbox="0 0 240 284" width="100%">
+<defs>
+<clippath id="eyeclip"><ellipse cx="120" cy="142" rx="104" ry="120"></ellipse></clippath>
+</defs>
+<ellipse cx="120" cy="142" fill="#0e1116" rx="104" ry="120"></ellipse>
+<g clip-path="url(#eyeclip)">
+<ellipse cx="120" cy="142" fill="#0b1220" rx="104" ry="120"></ellipse>
+<g id="iris">
+<circle cx="120" cy="142" fill="#22d3ee" id="iris-c" r="52"></circle>
+<circle cx="120" cy="142" fill="#04161b" id="pupil-c" r="24"></circle>
+<circle cx="104" cy="126" fill="#ffffffcc" id="glint" r="9"></circle>
+</g>
+<rect fill="#05060a" height="0" id="lid-up" width="240" x="0" y="0"></rect>
+<rect fill="#05060a" height="0" id="lid-lo" width="240" x="0" y="284"></rect>
+</g>
+</svg>
+<div class="hint" data-i18n="yeux.011">Glisse dans le pavé pour diriger le regard. L'aperçu reflète ce qui est envoyé.</div>
+</section>
+<section class="card">
+<h2 data-i18n="yeux.012">Commande</h2>
+<div class="pad" id="pad">
+<div class="cross cx"></div><div class="cross cy"></div>
+<div class="handle" id="handle" style="left:50%;top:50%"></div>
+</div>
+<div class="sliderrow"><label data-i18n="yeux.013">Dilatation</label>
+<input id="scale" max="1.8" min="0.4" step="0.05" type="range" value="1"/>
+<span class="val" id="scale-v">1.00</span></div>
+<div class="sliderrow"><label data-i18n="yeux.014">Rotation</label>
+<input id="rot" max="359" min="0" step="1" type="range" value="0"/>
+<span class="val" id="rot-v">0°</span></div>
+<div class="sliderrow"><label data-i18n="yeux.015">Paupières</label>
+<input id="blink" max="1" min="0" step="0.02" type="range" value="0"/>
+<span class="val" data-i18n="yeux.016" id="blink-v">ouvert</span></div>
+<div class="row">
+<button class="primary" data-i18n="yeux.017" id="blink-btn">Cligner</button>
+<label class="chip"><input id="autoblink" style="margin-right:6px" type="checkbox"/><span data-i18n="yeux.032">Clignement auto</span></label>
+<button data-i18n="yeux.018" id="center">Recentrer</button>
+</div>
+<h2 data-i18n="yeux.019" style="margin-top:18px">Mise au point (expérimental)</h2>
+<div class="hint" data-i18n-html="yeux.020" style="margin-top:0">
         Le robot repeint son écran en continu avec sa propre animation d'émotion.
         Il faut sans doute <b>lui prendre la main</b> avant qu'il écoute nos trames.
         Regarde le visage du robot en essayant ces deux réglages.
       </div>
-      <div class="row">
-        <button id="priorite">Prendre la main sur l'écran</button>
-        <button id="rendre">Rendre la main au robot</button>
-        <label class="chip">Canal
-          <select id="canal" style="margin-left:6px;background:var(--surface-3);color:var(--text-primary);border:1px solid var(--border-strong);border-radius:7px;min-height:30px">
-            <option value="principal">principal (8768)</option>
-            <option value="face">visage (8770)</option>
-            <option value="overlay">overlay (8769)</option>
-          </select>
-        </label>
-      </div>
-      <div class="hint" id="diag"></div>
-      <h2 style="margin-top:16px">Expressions</h2>
-      <div class="presets" id="presets"></div>
-    </section>
-  </div>
-
-    <section class="card" style="margin-top:16px">
-      <h2>Visage — animations <span class="chip" style="background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)">vérifié 01/09/2026</span></h2>
-      <p class="hint" style="margin-top:0">
+<div class="row">
+<button data-i18n="yeux.021" id="priorite">Prendre la main sur l'écran</button>
+<button data-i18n="yeux.022" id="rendre">Rendre la main au robot</button>
+<label class="chip"><span data-i18n="yeux.033">Canal</span>
+<select id="canal" style="margin-left:6px;background:var(--surface-3);color:var(--text-primary);border:1px solid var(--border-strong);border-radius:7px;min-height:30px">
+<option value="principal" data-i18n="opt.principal">principal (8768)</option>
+<option value="face" data-i18n="opt.visage">visage (8770)</option>
+<option value="overlay" data-i18n="opt.overlay">overlay (8769)</option>
+</select>
+</label>
+</div>
+<div class="hint" id="diag"></div>
+<h2 data-i18n="yeux.023" style="margin-top:16px">Expressions</h2>
+<div class="presets" id="presets"></div>
+</section>
+</div>
+<section class="card" style="margin-top:16px">
+<h2><span data-i18n="yeux.034">Visage — animations</span> <span class="chip" data-i18n="yeux.024" style="background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)">vérifié 01/09/2026</span></h2>
+<p class="hint" data-i18n-html="yeux.025" style="margin-top:0">
         Le pavé ci-dessus vise le <b>calque des yeux</b> par la voie UDP : ce chemin ne
         mène nulle part sur ce firmware, et n'y menait déjà plus en 2.4.8 — le robot a
         migré ses expressions vers le GIF. <b>Cette section-ci fonctionne</b> : l'écran
         joue un GIF ou un Lottie arbitraire, par un service ROS appelé en SSH.
         Écran seulement — aucun moteur, aucun son. Écran du robot : <b>240 × 284</b>.
       </p>
-      <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
-        <select id="anim" style="min-width:min(420px,70vw);padding:9px 10px;border-radius:9px;
+<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
+<select id="anim" style="min-width:min(420px,70vw);padding:9px 10px;border-radius:9px;
                 background:var(--surface-2);color:var(--text-primary);
                 border:1px solid var(--border-strong);font:inherit">
-          <option value="">— charge la liste —</option>
-        </select>
-        <button id="anim-recharge" type="button">Actualiser</button>
-      </div>
-      <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
-        <label class="row" style="gap:6px"><input type="checkbox" id="anim-boucle" checked> en boucle</label>
-        <label class="row" style="gap:6px"><input type="checkbox" id="anim-masque" checked>
-          masquer le calque des yeux <span class="hint">(allège le processeur)</span></label>
-      </div>
-      <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:12px">
-        <button id="anim-jouer" type="button">Afficher sur le robot</button>
-        <button id="anim-stop" type="button">Rendre l'écran au robot</button>
-        <span class="hint" id="anim-etat"></span>
-      </div>
-      <p class="hint" style="margin-bottom:0">
+<option value="">— charge la liste —</option>
+</select>
+<button data-i18n="yeux.026" id="anim-recharge" type="button">Actualiser</button>
+</div>
+<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
+<label class="row" style="gap:6px"><input checked="" id="anim-boucle" type="checkbox"/> <span data-i18n="yeux.035">en boucle</span></label>
+<label class="row" style="gap:6px"><input checked="" id="anim-masque" type="checkbox"/>
+<span data-i18n="yeux.036">masquer le calque des yeux</span> <span class="hint" data-i18n="yeux.027">(allège le processeur)</span></label>
+</div>
+<div class="row" style="gap:10px;flex-wrap:wrap;margin-top:12px">
+<button data-i18n="yeux.028" id="anim-jouer" type="button">Afficher sur le robot</button>
+<button data-i18n="yeux.029" id="anim-stop" type="button">Rendre l'écran au robot</button>
+<span class="hint" id="anim-etat"></span>
+</div>
+<p class="hint" data-i18n-html="yeux.030" style="margin-bottom:0">
         Nécessite la clé SSH sans mot de passe (voir <code>README_suivi_cible.md</code>).
         En boucle, l'animation tourne indéfiniment : « Rendre l'écran » la coupe et
         rétablit l'animation d'attente du robot.
       </p>
-    </section>
-
-  <footer><b>Studio 360 pour Sirius</b> — projet indépendant d'explorations360, sans lien ni affiliation avec Hengbot.</footer>
+</section>
+<footer data-i18n-html="yeux.031"><b>Studio 360 pour Sirius</b> — projet indépendant d'explorations360, sans lien ni affiliation avec Hengbot.</footer>
 </main>
-
 <script>
 "use strict";
 const API = "";
@@ -214,10 +210,106 @@ if (window.self !== window.top) document.body.classList.add("embed");
     el.dataset.theme=t;try{localStorage.setItem(k,t);}catch(e){}};
 })();
 
+
+/* ── dictionnaire ─────────────────────────────────────────────────────────── */
+/* Le francais des elements de page est ecrit dans le HTML et sert de repli :
+   seules les chaines construites en JavaScript ont besoin d'une entree "fr". */
+const DICO = {
+  fr: {
+    "lien.connecte": "robot connecté",
+    "lien.deconnecte": "robot déconnecté",
+    "msg.injoignable": "helper injoignable",
+    "msg.serviceInjoignable": "Service injoignable.",
+    "msg.refuse": "Refusé (robot connecté ?)",
+    "diag.mainPrise": "Main prise sur l'écran — bouge le regard et observe le robot.",
+    "diag.mainRendue": "Main rendue au robot.",
+    "diag.canal": "Canal : ",
+    "paup.ouvert": "ouvert",
+    "paup.ferme": "fermé",
+    "opt.principal": "principal (8768)",
+    "opt.visage": "visage (8770)",
+    "opt.overlay": "overlay (8769)",
+    "anim.lecture": "lecture de la liste…",
+    "anim.listeKo": "liste indisponible (robot connecté ? clé SSH en place ?)",
+    "anim.compte": " animation(s) sur le robot",
+    "anim.aucune": "aucune animation trouvée",
+    "anim.choisis": "choisis d'abord une animation",
+    "anim.envoi": "envoi…",
+    "anim.affiche": "affiché sur le robot ✓",
+    "anim.refuse": "refusé par le robot",
+    "anim.arret": "arrêt…",
+    "anim.rendu": "écran rendu au robot ✓",
+    "anim.echecArret": "échec de l'arrêt"
+  },
+  en: {
+    "yeux.001": "Robot eyes",
+    "yeux.002": "Studio 360 for Sirius — independent project",
+    "yeux.003": "← Main interface",
+    "yeux.004": "All tools",
+    "yeux.005": "Wandering",
+    "yeux.006": "Sequences",
+    "yeux.007": "Dashboard",
+    "yeux.008": "link…",
+    "yeux.009": "Eye control over the head screen's UDP channel — <b>this path does not work</b>, and the \"Face\" section further down gives the one that does. Measured on the robot on 28/07: the only port listening is <b>8768</b> — the 8769 / 8770 / 8772 of the Blender script are not open on this firmware. The preview alongside simulates what is being sent.",
+    "yeux.010": "Preview",
+    "yeux.011": "Drag inside the pad to aim the gaze. The preview mirrors what is sent.",
+    "yeux.012": "Controls",
+    "yeux.013": "Dilation",
+    "yeux.014": "Rotation",
+    "yeux.015": "Eyelids",
+    "yeux.016": "open",
+    "yeux.017": "Blink",
+    "yeux.018": "Recentre",
+    "yeux.019": "Focus (experimental)",
+    "yeux.020": "The robot repaints its screen continuously with its own emotion animation. It probably has to <b>hand over control</b> before it will listen to our frames. Watch the robot's face while trying these two settings.",
+    "yeux.021": "Take over the screen",
+    "yeux.022": "Hand the screen back",
+    "yeux.023": "Expressions",
+    "yeux.024": "verified 2026-09-01",
+    "yeux.025": "The pad above targets the <b>eye layer</b> over the UDP channel: that path leads nowhere on this firmware, and already led nowhere on 2.4.8 — the robot moved its expressions to GIF. <b>This section does work</b>: the screen plays an arbitrary GIF or Lottie, through a ROS service called over SSH. Screen only — no motors, no sound. Robot screen: <b>240 × 284</b>.",
+    "yeux.026": "Refresh",
+    "yeux.027": "(eases the processor)",
+    "yeux.028": "Show on the robot",
+    "yeux.029": "Give the screen back",
+    "yeux.030": "Requires the passwordless SSH key (see <code>README_suivi_cible.md</code>). On loop, the animation runs indefinitely: \"Give the screen back\" stops it and restores the robot's idle animation.",
+    "yeux.031": "<b>Studio 360 for Sirius</b> — an independent explorations360 project, unaffiliated with Hengbot.",
+    "yeux.032": "Auto blink",
+    "yeux.033": "Channel",
+    "yeux.034": "Face — animations",
+    "yeux.035": "on loop",
+    "yeux.036": "hide the eye layer",
+    "aide.theme": "Theme",
+    "lien.connecte": "robot connected",
+    "lien.deconnecte": "robot disconnected",
+    "msg.injoignable": "helper unreachable",
+    "msg.serviceInjoignable": "Service unreachable.",
+    "msg.refuse": "Refused (robot connected?)",
+    "diag.mainPrise": "Screen taken over — move the gaze and watch the robot.",
+    "diag.mainRendue": "Screen handed back to the robot.",
+    "diag.canal": "Channel: ",
+    "paup.ouvert": "open",
+    "paup.ferme": "closed",
+    "opt.principal": "main (8768)",
+    "opt.visage": "face (8770)",
+    "opt.overlay": "overlay (8769)",
+    "anim.lecture": "reading the list…",
+    "anim.listeKo": "list unavailable (robot connected? SSH key in place?)",
+    "anim.compte": " animation(s) on the robot",
+    "anim.aucune": "no animation found",
+    "anim.choisis": "pick an animation first",
+    "anim.envoi": "sending…",
+    "anim.affiche": "showing on the robot ✓",
+    "anim.refuse": "refused by the robot",
+    "anim.arret": "stopping…",
+    "anim.rendu": "screen handed back ✓",
+    "anim.echecArret": "stop failed"
+  }
+};
+
 function lien(ok,txt){ $("#dot-link").style.background=ok?"var(--good)":"var(--critical)"; $("#lbl-link").textContent=txt; }
 async function ping(){ try{const r=await fetch(API+"/api/status",{cache:"no-store"});
-  if(r.ok){const j=await r.json();lien(!!j.connected,j.connected?"robot connecté":"robot déconnecté");return;}}catch(e){}
-  lien(false,"helper injoignable"); }
+  if(r.ok){const j=await r.json();lien(!!j.connected,j.connected?S360.t("lien.connecte"):S360.t("lien.deconnecte"));return;}}catch(e){}
+  lien(false,S360.t("msg.injoignable")); }
 
 /* état des yeux */
 const eyes = { pos_y:0, pos_z:0, scale:1, rot_x:0, blink:0, canal:"principal" };
@@ -229,10 +321,9 @@ async function priorite(mine){
     const r = await fetch(API+"/api/eyes/priorite",{method:"POST",
       headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
     $("#diag").textContent = r.ok
-      ? (mine ? "Main prise sur l'écran — bouge le regard et observe le robot."
-              : "Main rendue au robot.")
-      : "Refusé (robot connecté ?)";
-  }catch(e){ $("#diag").textContent = "Service injoignable."; }
+      ? (mine ? S360.t("diag.mainPrise") : S360.t("diag.mainRendue"))
+      : S360.t("msg.refuse");
+  }catch(e){ $("#diag").textContent = S360.t("msg.serviceInjoignable"); }
 }
 
 /* envoi throttlé (~20 Hz) */
@@ -282,7 +373,7 @@ pad.addEventListener("pointerup",()=>{dragging=false;});
 $("#scale").oninput=e=>{eyes.scale=+e.target.value;$("#scale-v").textContent=eyes.scale.toFixed(2);envoie();};
 $("#rot").oninput=e=>{eyes.rot_x=+e.target.value;$("#rot-v").textContent=eyes.rot_x+"°";envoie();};
 $("#blink").oninput=e=>{eyes.blink=+e.target.value;
-  $("#blink-v").textContent=eyes.blink<0.05?"ouvert":eyes.blink>0.95?"fermé":Math.round(eyes.blink*100)+"%";envoie();};
+  $("#blink-v").textContent=eyes.blink<0.05?S360.t("paup.ouvert"):eyes.blink>0.95?S360.t("paup.ferme"):Math.round(eyes.blink*100)+"%";envoie();};
 
 /* clignement */
 async function cligne(){
@@ -290,7 +381,7 @@ async function cligne(){
   for(const b of steps){ eyes.blink=b; syncBlinkUI(); envoie(); await new Promise(r=>setTimeout(r,28)); }
 }
 function syncBlinkUI(){ $("#blink").value=eyes.blink;
-  $("#blink-v").textContent=eyes.blink<0.05?"ouvert":eyes.blink>0.95?"fermé":Math.round(eyes.blink*100)+"%"; }
+  $("#blink-v").textContent=eyes.blink<0.05?S360.t("paup.ouvert"):eyes.blink>0.95?S360.t("paup.ferme"):Math.round(eyes.blink*100)+"%"; }
 $("#blink-btn").onclick=cligne;
 let _autoTimer=null;
 $("#autoblink").onchange=e=>{ if(e.target.checked){ _autoTimer=setInterval(cligne,4200); } else { clearInterval(_autoTimer);_autoTimer=null; } };
@@ -320,9 +411,12 @@ $("#presets").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>applique(PRE
 $("#priorite").onclick = ()=>priorite(true);
 $("#rendre").onclick   = ()=>priorite(false);
 $("#canal").onchange   = (e)=>{ eyes.canal = e.target.value;
-  $("#diag").textContent = "Canal : " + (eyes.canal==="overlay" ? "overlay (8769)" : "visage (8770)"); envoie(); };
+  $("#diag").textContent = S360.t("diag.canal") + (eyes.canal==="overlay" ? S360.t("opt.overlay") : S360.t("opt.visage")); envoie(); };
 
 /* démarrage */
+/* La langue s'applique AVANT le premier rendu, sinon la page clignote du
+   français vers l'anglais. Le rappel redessine ce qui est construit en JS. */
+S360.init(DICO, () => { if (typeof majPaupieres === "function") majPaupieres(); });
 apercu(); ping(); setInterval(ping,3000);
 
 /* ── v2.9.0 ── visage : GIF / Lottie sur l'écran, par service ROS ───────────
@@ -336,10 +430,10 @@ function animEtat(t, bon){
   e.style.color = bon === undefined ? "" : (bon ? "var(--good)" : "var(--critical)");
 }
 async function chargeAnimations(){
-  animEtat("lecture de la liste…");
+  animEtat(S360.t("anim.lecture"));
   try{
     const r = await fetch(API + "/api/visage/animations", {cache:"no-store"});
-    if(!r.ok){ animEtat("liste indisponible (robot connecté ? clé SSH en place ?)", false); return; }
+    if(!r.ok){ animEtat(S360.t("anim.listeKo"), false); return; }
     const j = await r.json();
     const sel = $("#anim");
     sel.innerHTML = "";
@@ -356,30 +450,30 @@ async function chargeAnimations(){
     ajoute("GIF", j.gif);
     ajoute("Lottie", j.lottie);
     const n = (j.gif||[]).length + (j.lottie||[]).length;
-    animEtat(n ? n + " animation(s) sur le robot" : "aucune animation trouvée", !!n);
-  }catch(e){ animEtat("helper injoignable", false); }
+    animEtat(n ? n + S360.t("anim.compte") : S360.t("anim.aucune"), !!n);
+  }catch(e){ animEtat(S360.t("msg.injoignable"), false); }
 }
 $("#anim-recharge").onclick = chargeAnimations;
 $("#anim-jouer").onclick = async () => {
   const chemin = $("#anim").value;
-  if(!chemin){ animEtat("choisis d'abord une animation", false); return; }
-  animEtat("envoi…");
+  if(!chemin){ animEtat(S360.t("anim.choisis"), false); return; }
+  animEtat(S360.t("anim.envoi"));
   try{
     const r = await fetch(API + "/api/visage/jouer", {method:"POST",
       headers:{"Content-Type":"application/json"},
       body: JSON.stringify({chemin, boucle: $("#anim-boucle").checked,
                             masquer_calque: $("#anim-masque").checked})});
     const j = await r.json().catch(()=>({}));
-    if(r.ok && j.ok) animEtat("affiché sur le robot ✓", true);
-    else animEtat("refusé par le robot" + (j.detail ? " : " + j.detail : ""), false);
-  }catch(e){ animEtat("helper injoignable", false); }
+    if(r.ok && j.ok) animEtat(S360.t("anim.affiche"), true);
+    else animEtat(S360.t("anim.refuse") + (j.detail ? " : " + j.detail : ""), false);
+  }catch(e){ animEtat(S360.t("msg.injoignable"), false); }
 };
 $("#anim-stop").onclick = async () => {
-  animEtat("arrêt…");
+  animEtat(S360.t("anim.arret"));
   try{
     const r = await fetch(API + "/api/visage/stop", {method:"POST"});
-    animEtat(r.ok ? "écran rendu au robot ✓" : "échec de l'arrêt", r.ok);
-  }catch(e){ animEtat("helper injoignable", false); }
+    animEtat(r.ok ? S360.t("anim.rendu") : S360.t("anim.echecArret"), r.ok);
+  }catch(e){ animEtat(S360.t("msg.injoignable"), false); }
 };
 </script>
 </body>

@@ -89,7 +89,7 @@ Mesuré sur la machine :
 | **Auto-occultation** | Il voit ses **propres pattes avant** en bas du champ (une main passée devant ne fait chuter la rangée basse que de 18 %, contre 80 % pour les rangées hautes) et sa **propre mâchoire** en haut — obstacle fantôme à 191 mm, écart-type 5 mm sur dix sessions |
 | **Détection de vide, gratuite** | Les rangées basses voient le plancher à ~20 et ~30 cm. S'il disparaît — bord de table, marche — elles saturent à 2047. ⚠️ **Jamais éprouvée sur un vrai bord.** Ne pas la considérer comme une sécurité acquise |
 | **Commande de la tête** | `/kinematics/ik_subscriber/head_euler_follow` (`geometry_msgs/Point`), **radians** : `x` = tangage, `y` = lacet, `z` sans effet. Rester sous 0,35 rad. Aucun retour d'angle n'existe |
-| **Centrale inertielle** | `/state_sensor/imu_onbody/imu_publisher/imu_data` et `…/imu_angle` — lisible, et absente de la fiche technique |
+| **Centrale inertielle** | `/state_sensor/imu_onbody/imu_publisher/imu_data` et `…/imu_angle`, ou `GET /api/v1/sensor/imu` en REST — lisible, et absente de la fiche technique. Quaternion, accélération, vitesse angulaire, âge de la donnée 0–3 ms ; deux dérivations indépendantes de l'inclinaison concordent à un dixième de degré. **⚠️ Ne pas lire le roulis et le tangage sur le quaternion.** Sans magnétomètre, le lacet dérive librement et cette dérive entre dans la décomposition d'Euler : la même action rejouée vingt minutes plus tard rend la même amplitude et le même gain, avec une direction pivotée de 208°. Lire l'inclinaison sur l'**accéléromètre** — la gravité s'exprime dans le repère du corps et ignore le lacet — et seulement à l'arrêt, l'accélération propre s'ajoutant à la pesanteur dès que le robot bouge. Détail : `docs/VERIF_MACHINE_20260903_fidelite.md`. |
 | **Charge moteur** | `motor-load`, 14 moteurs, ±1000 ‰ de PWM. Pic normal ~540 ‰ à toute allure ; un moteur en butée tient 950–985 ‰. **Le discriminant est la durée, pas l'amplitude** |
 | **Caméra** | Fonctionne en WebRTC, signalisation sur le port **8766** (et non 8765) — alors que la doc de l'application annonce la transmission d'image « non disponible actuellement » |
 | **Trois vitesses maximales contradictoires** | Fiche technique 0,4 m/s · doc de l'API WebSocket 0,28 m/s · `ros2 param dump` sur la machine 0,24 m/s. C'est la dernière qui gouverne le comportement réel |
@@ -115,6 +115,38 @@ Le détail complet — le protocole à 59 commandes, l'inventaire ROS (29 nœuds
 distincts, ~130 topics) — est dans [`docs/`](docs/).
 
 ---
+
+### Les fichiers d'action s'écrivent, ils ne se contentent pas d'être joués
+
+Les 180 actions du robot sont de vrais conteneurs RIFF/AVI : des flux Y800 en
+niveaux de gris à 100 images par seconde, chaque « image » étant du JSON
+complété à taille fixe **avec des espaces**. Le format est entièrement décodé —
+et **le compilateur du constructeur ne distingue pas nos conteneurs des
+siens**, produisant un `.sact` identique octet pour octet. Mieux : son
+**lecteur ouvre notre `.avi` directement, sans aucune compilation**.
+
+Il en existe trois formes et non une : 56 des 103 actions lisibles portent une
+quatrième piste **binaire** — un flux RTP de parole en G.711 A-law, un paquet
+par image de mouvement, **à 16 kHz dans un type de charge qui en annonce 8**.
+
+Ce qui veut dire qu'un geste peut s'écrire à partir d'un humain debout devant le
+robot. Ça a été fait, et mesuré : corrélation de 0,78 à 0,84 entre la courbe
+écrite et l'orientation réelle du corps, contre 0,23 pour un témoin sans
+relation.
+
+`docs/PUBLICATION_FORMAT_ACTION.md` et `docs/PUBLICATION_MIROIR.md`.
+
+### Il n'y a pas de mode veille, et aucun moyen de surveiller ses moteurs
+
+Allumé, ce robot chauffe en permanence : ses quatorze servos sont alimentés
+quelle que soit sa posture, y compris celles qui portent le mot « repos » dans
+leur nom. Et on ne peut pas les surveiller — **aucune sonde de courant, aucune
+sonde de tension, aucune sonde de température moteur** ; le seul thermomètre de
+la machine est celui du processeur, et la « charge moteur » qu'expose l'API est
+une consigne de PWM, pas une mesure.
+
+Le kit fabrique le mode veille manquant avec le service du constructeur
+lui-même. `docs/PUBLICATION_REPOS_ET_CHALEUR.md`.
 
 ### Les yeux : ce qui ne marche pas, et ce qui marche
 

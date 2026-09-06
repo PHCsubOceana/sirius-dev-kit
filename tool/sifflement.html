@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonomètre — Studio 360</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+  :root {
+    color-scheme: dark;
+    --plane:#0b0d10; --surface-1:#141619; --surface-2:#1c2026; --surface-3:#232830;
+    --text-primary:#fff; --text-secondary:#b4bcc8; --text-muted:#7d8794;
+    --border:#ffffff17; --border-strong:#ffffff29;
+    --accent:#22d3ee; --accent-fill:#18a5c4; --accent-soft:#22d3ee1f;
+    --good:#0ca30c; --warning:#fab219; --critical:#d03b3b;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --plane:#f2f4f6; --surface-1:#fcfcfb; --surface-2:#f1f2f4; --surface-3:#e7e9ec;
+    --text-primary:#0b0b0b; --text-secondary:#52514e; --text-muted:#6b7280;
+    --border:#0b0b0b1c; --border-strong:#0b0b0b33;
+    --accent:#0891b2; --accent-fill:#0891b2; --accent-soft:#0891b21a;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--plane); color:var(--text-primary);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+           padding:14px 18px; background:var(--surface-1); border-bottom:1px solid var(--border); }
+  .logo { width:34px;height:34px;border-radius:9px;background:var(--accent-soft);
+          display:grid;place-items:center;color:var(--accent);flex:none;font-size:17px; }
+  h1 { font-size:17px; margin:0; font-weight:650; }
+  .sub { color:var(--text-muted); font-size:12px; }
+  .spacer { flex:1 1 auto; }
+  a.link { color:var(--accent); text-decoration:none; font-size:13px; font-weight:600; margin-left:4px; }
+  a.link:hover { text-decoration:underline; }
+  .chip { display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+          background:var(--surface-2);border:1px solid var(--border);font-size:13px;color:var(--text-secondary); }
+  .dot { width:8px;height:8px;border-radius:50%;background:var(--text-muted);flex:none; }
+  main { padding:16px; max-width:1000px; margin:0 auto; }
+  .banner { display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:11px;
+            background:var(--accent-soft);border:1px solid var(--border);margin-bottom:16px;font-size:13.5px;
+            color:var(--text-secondary); }
+  .banner .ico { color:var(--accent);flex:none;font-size:15px;line-height:1.4; }
+  .card { background:var(--surface-1);border:1px solid var(--border);border-radius:13px;
+          padding:15px 16px;margin-bottom:15px; }
+  .card h2 { font-size:14px;margin:0 0 11px;font-weight:650;display:flex;gap:9px;align-items:center;flex-wrap:wrap; }
+  .row { display:flex;gap:10px;flex-wrap:wrap;align-items:center; }
+  button { font:inherit;font-size:13.5px;font-weight:600;min-height:38px;padding:7px 14px;
+           border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-2);
+           color:var(--text-primary);cursor:pointer; }
+  button:hover { background:var(--surface-3); }
+  button.primary { background:var(--accent-fill);border-color:transparent;color:#00171d; }
+  button:disabled { opacity:.45;cursor:not-allowed; }
+  .hint { font-size:12.5px;color:var(--text-muted); }
+  code { background:var(--surface-2);padding:1px 5px;border-radius:5px;font-size:12.5px; }
+  canvas { width:100%;display:block;border-radius:10px;background:var(--surface-2);
+           border:1px solid var(--border); }
+  /* Sans hauteur CSS, un canvas garde le rapport de ses ATTRIBUTS : a 932 px de
+     large il s'afficherait sur 683 px de haut jusqu'au premier dessin. */
+  #spectre { height:220px; } #courbe { height:150px; }
+  .lecture { display:flex;gap:18px;flex-wrap:wrap;margin:12px 0 4px; }
+  .lecture div { min-width:110px; }
+  .lecture .etq { font-size:11.5px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em; }
+  .lecture .val { font-size:23px;font-weight:660;font-variant-numeric:tabular-nums;line-height:1.25; }
+  .verdict { font-size:15px;font-weight:650;padding:10px 13px;border-radius:10px;margin-top:11px;
+             border:1px solid var(--border); background:var(--surface-2); }
+  .verdict.oui { color:var(--warning); border-color:var(--warning); }
+  .verdict.non { color:var(--good); border-color:var(--good); }
+  label.reglage { display:flex;flex-direction:column;gap:4px;font-size:12.5px;
+                  color:var(--text-secondary);min-width:190px;flex:1 1 190px; }
+  label.reglage input[type=range] { width:100%; }
+  .v { color:var(--text-primary);font-variant-numeric:tabular-nums; }
+  footer { color:var(--text-muted);font-size:12px;padding:6px 2px 26px;line-height:1.6; }
+  body.embed header a.link[href="/"] { display:none; }
+</style>
+</head>
+<body>
+<script src="/i18n.js"></script>
+<header>
+  <div class="logo">〰</div>
+  <div><h1 data-i18n="titre">Sonomètre — le sifflement des servos</h1>
+       <div class="sub" data-i18n="soustitre">Studio 360 pour Sirius — projet indépendant</div></div>
+  <div class="spacer"></div>
+  <a class="link" href="/" target="_top" data-i18n="nav.principale">← Interface principale</a>
+  <a class="link" href="/accueil" target="_top" data-i18n="nav.outils">Tous les outils</a>
+  <button id="langue" title="Switch to English" style="min-height:34px;padding:6px 10px">EN</button>
+  <button id="theme" data-i18n-attr="title:aide.theme" title="Thème" style="min-height:34px;padding:6px 10px">◐</button>
+</header>
+
+<main>
+  <div class="banner">
+    <span class="ico">ⓘ</span>
+    <div data-i18n-html="bandeau"><b>Un servo qui siffle est un servo qu'on alimente.</b>
+      Le sifflement aigu d'une machine à servos est la signature du découpage de son étage de
+      puissance : il suit l'alimentation en temps réel, alors que la température retarde de
+      dizaines de minutes et que la « charge » affichée n'est qu'une consigne. Cette page en fait
+      une <b>mesure</b>, pour ne plus dépendre de l'âge des oreilles présentes.
+      Le son est analysé <b>dans le navigateur</b> : rien de ce que capte le micro ne quitte cette
+      machine. <b>Aucune commande n'est envoyée au robot.</b></div>
+  </div>
+
+  <section class="card">
+    <h2><span data-i18n="carte.source">L'écoute</span>
+      <span class="chip"><i class="dot" id="dot-etat"></i><span id="lbl-etat">à l'arrêt</span></span>
+      <span class="chip" id="chip-tech">—</span>
+      <span class="chip" id="chip-cadence">—</span></h2>
+    <div class="row">
+      <button id="ecouter" class="primary" type="button" data-i18n="bouton.ecouter">Écouter le micro</button>
+      <button id="reference" type="button" disabled data-i18n="bouton.reference">Prendre le silence de référence</button>
+      <span class="hint" id="etat-source"></span>
+    </div>
+    <div class="hint" id="alerte-cadence" style="color:var(--warning);display:none;margin-top:8px"></div>
+    <div class="hint" style="margin-top:9px" data-i18n-html="aide.micro">Le navigateur n'accorde le micro que
+      sur une adresse sûre : cette page fonctionne sur <code>127.0.0.1</code>, pas depuis le téléphone en
+      http. <b>Gardez cet onglet au premier plan</b> — un onglet caché est ralenti par le navigateur.
+      Posez le portable à trente centimètres du robot, dans une pièce calme.</div>
+  </section>
+
+  <section class="card">
+    <h2><span data-i18n="carte.spectre">Le spectre au-dessus de 2 kHz</span></h2>
+    <canvas id="spectre" height="220"></canvas>
+    <div class="row" style="margin-top:12px">
+      <label class="reglage"><span><span data-i18n="reg.bas">Bas de bande</span> <b class="v" id="v-bas">6,0 kHz</b></span>
+        <input type="range" id="bas" min="2000" max="16000" step="250" value="6000"></label>
+      <label class="reglage"><span><span data-i18n="reg.haut">Haut de bande</span> <b class="v" id="v-haut">20,0 kHz</b></span>
+        <input type="range" id="haut" min="8000" max="22000" step="250" value="20000"></label>
+    </div>
+    <div class="hint" data-i18n-html="aide.bande">La bande surveillée est tracée en clair. Par défaut
+      <b>6 à 20 kHz</b> : au-dessus de la voix et de la plupart des bruits de pièce, et là où tombe le
+      découpage d'un étage de puissance. La courbe grise est le silence de référence.
+      <b>Ce qu'on suit n'est pas le niveau mais la « saillance »</b> — de combien le pic dépasse la
+      médiane de la bande. Une pièce qui devient bruyante monte en bloc et ne change rien à la
+      saillance ; un sifflement, lui, est une raie étroite, et il la fait bondir.</div>
+  </section>
+
+  <section class="card">
+    <h2><span data-i18n="carte.suivi">Le relevé dans le temps</span>
+      <span class="chip" id="chip-duree">0 s</span></h2>
+    <div class="lecture">
+      <div><div class="etq" data-i18n="lec.pic">Pic dominant</div><div class="val" id="v-freq">—</div></div>
+      <div><div class="etq" data-i18n="lec.exces">Saillance de la raie</div><div class="val" id="v-exces">—</div></div>
+      <div><div class="etq" data-i18n="lec.large">Niveau de bande</div><div class="val" id="v-large">—</div></div>
+    </div>
+    <div class="verdict" id="verdict">En attente d'un silence de référence.</div>
+    <canvas id="courbe" height="150" style="margin-top:12px"></canvas>
+    <div class="row" style="margin-top:11px">
+      <button id="m-reveil" type="button" disabled data-i18n="bouton.mReveil">Marquer : réveil</button>
+      <button id="m-repos" type="button" disabled data-i18n="bouton.mRepos">Marquer : repos</button>
+      <button id="effacer" type="button" data-i18n="bouton.effacer">Effacer le relevé</button>
+    </div>
+    <div class="hint" style="margin-top:9px" data-i18n-html="aide.protocole"><b>Le protocole qui prouve
+      quelque chose n'est pas un silence, c'est un aller-retour.</b> Prenez le silence de référence
+      robot au repos, marquez <i>réveil</i> au moment où vous rendez le couple, puis <i>repos</i> quand
+      vous le coupez. Une marche qui monte et redescend au bon moment, sur la même pièce et le même
+      micro, ne s'obtient pas par hasard.</div>
+  </section>
+
+  <footer data-i18n-html="pied">Studio 360 pour Sirius — projet indépendant d'explorations360, sans lien
+    avec Hengbot. Cette page ne parle jamais au robot : elle écoute la pièce, et c'est tout. Le micro
+    ne sort pas de cette machine, et rien n'est enregistré sur le disque.</footer>
+</main>
+
+<script>
+"use strict";
+/* ══════════════════════════════════════════════════════════════════════════
+   Le sonometre — cote navigateur, et rien que le navigateur.
+
+   POURQUOI IL EXISTE. Le 06/09, Phil signale que le robot emet depuis toujours
+   un sifflement tres aigu, penible aux jeunes oreilles. C'est la signature du
+   decoupage PWM de l'etage de puissance : un servo qui siffle est un servo
+   qu'on alimente. Or nous cherchions justement un temoin INSTANTANE de la
+   consommation — la temperature retarde de dizaines de minutes, la « charge »
+   du WebSocket n'est qu'une consigne, et la machine n'a ni sonde de courant ni
+   sonde de temperature moteur (verifie : le noeud batterie publie `present:
+   false` et des zeros).
+
+   Le probleme d'un temoignage a l'oreille, c'est qu'il depend de l'age de
+   l'oreille. Cette page en fait une mesure reproductible.
+
+   DEUX LECONS DU 06/09 SONT CABLEES ICI.
+   1. On ne stocke JAMAIS le flux dans une propriete du noeud d'analyse :
+      `MediaStreamAudioSourceNode.mediaStream` est en lecture seule, et en mode
+      strict l'affectation leve. C'est ce defaut, silencieux, qui a fait croire
+      pendant des jours que le micro de l'orgue ne marchait pas.
+   2. La boucle est un `setInterval`, jamais un `requestAnimationFrame` : ce
+      dernier ne s'execute pas quand l'onglet n'est pas au premier plan, et
+      s'arrete donc sans le dire.
+   ══════════════════════════════════════════════════════════════════════════ */
+if (window.self !== window.top) document.body.classList.add("embed");
+
+const $ = (s) => document.querySelector(s);
+
+const DICO = {
+  /* Les cles « js.* » sont fabriquees par le script : sans repli dans le HTML,
+     elles doivent donc exister dans les DEUX langues. */
+  fr: {
+    "js.arret": "à l'arrêt", "js.ecoute": "en écoute — rien n'est enregistré",
+    "js.mesure": "mesure du silence…", "js.refuse": "micro refusé",
+    "js.pasDeMicro": "le navigateur n'accorde pas le micro sur cette adresse — il faut 127.0.0.1 ou https",
+    "js.arreter": "Arrêter", "js.ecouter": "Écouter le micro",
+    "js.tech": "%1 kHz d'échantillonnage · %2 Hz par raie · jusqu'à %3 kHz",
+    "js.secondes": "%1 s",
+    "js.refaire": "Refaire le silence de référence",
+    "js.verdictAttente": "En attente d'un silence de référence.",
+    "js.verdictRien": "Aucune raie ne se détache dans cette bande.",
+    "js.verdictFaible": "Une raie se dessine à %1 kHz, mais faiblement (%2 dB de saillance).",
+    "js.verdictNet": "Une raie NETTE à %1 kHz, %2 dB au-dessus de ses voisines.",
+    "js.reveil": "réveil", "js.repos": "repos",
+    "js.reference": "Prendre le silence de référence",
+    "js.cadence": "%1 mesures/s",
+    "js.refPrise": "silence de référence pris sur %1 mesures",
+    "js.bride": "Le navigateur ralentit cette page (%1 mesures par seconde au lieu de 10) : "
+      + "c'est ce qu'il fait d'un onglet qui n'est pas au premier plan. Le relevé reste juste, "
+      + "mais il est grossier. Remettez cet onglet devant."
+  },
+  en: {
+    "titre": "Sound meter — the servo whine",
+    "soustitre": "Studio 360 for Sirius — an independent project",
+    "nav.principale": "← Main interface", "nav.outils": "All tools", "aide.theme": "Theme",
+    "bandeau": "<b>A servo that whines is a servo being powered.</b> The high-pitched whine of a "
+      + "servo machine is the signature of its power stage switching: it follows the supply in real "
+      + "time, where temperature lags by tens of minutes and the displayed « load » is only a "
+      + "setpoint. This page turns it into a <b>measurement</b>, so it no longer depends on the age of "
+      + "the ears in the room. The sound is analysed <b>in the browser</b>: nothing the microphone "
+      + "picks up leaves this machine. <b>No command is sent to the robot.</b>",
+    "carte.source": "Listening",
+    "bouton.ecouter": "Listen to the microphone",
+    "bouton.reference": "Capture the reference silence",
+    "aide.micro": "The browser only grants the microphone on a secure address: this page works on "
+      + "<code>127.0.0.1</code>, not from a phone over http. <b>Keep this tab in the foreground</b> — "
+      + "a hidden tab is throttled by the browser. Put the laptop thirty centimetres from the robot, "
+      + "in a quiet room.",
+    "carte.spectre": "The spectrum above 2 kHz",
+    "reg.bas": "Band low end", "reg.haut": "Band high end",
+    "aide.bande": "The watched band is drawn light. By default <b>6 to 20 kHz</b>: above speech and "
+      + "most room noise, and where a power stage's switching falls. The grey curve is the reference "
+      + "silence. <b>What is tracked is not the level but the « prominence »</b> \u2014 how far the peak "
+      + "stands above the band's median. A room that gets noisier rises as a block and leaves the "
+      + "prominence unchanged; a whine is a narrow line, and it makes it jump.",
+    "carte.suivi": "The trace over time",
+    "lec.pic": "Dominant peak", "lec.exces": "Line prominence", "lec.large": "Band level",
+    "bouton.mReveil": "Mark: wake", "bouton.mRepos": "Mark: rest", "bouton.effacer": "Clear the trace",
+    "aide.protocole": "<b>What proves something is not a silence, it is a round trip.</b> Capture the "
+      + "reference silence with the robot at rest, mark <i>wake</i> as you give the torque back, then "
+      + "<i>rest</i> when you cut it. A step that rises and falls at the right moments, in the same "
+      + "room on the same microphone, does not happen by chance.",
+    "pied": "Studio 360 for Sirius — an independent explorations360 project, unaffiliated with "
+      + "Hengbot. This page never talks to the robot: it listens to the room, and that is all. The "
+      + "microphone does not leave this machine, and nothing is written to disk.",
+    "js.arret": "stopped", "js.ecoute": "listening — nothing is recorded",
+    "js.mesure": "measuring the silence…", "js.refuse": "microphone refused",
+    "js.pasDeMicro": "the browser will not grant the microphone on this address — 127.0.0.1 or https is needed",
+    "js.arreter": "Stop", "js.ecouter": "Listen to the microphone",
+    "js.tech": "%1 kHz sampling · %2 Hz per bin · up to %3 kHz",
+    "js.secondes": "%1 s",
+    "js.refaire": "Capture the reference silence again",
+    "js.verdictAttente": "Waiting for a reference silence.",
+    "js.verdictRien": "No line stands out in this band.",
+    "js.verdictFaible": "A line is forming at %1 kHz, but faintly (%2 dB of prominence).",
+    "js.verdictNet": "A CLEAR line at %1 kHz, %2 dB above its neighbours.",
+    "js.reveil": "wake", "js.repos": "rest",
+    "js.reference": "Capture the reference silence",
+    "js.cadence": "%1 readings/s",
+    "js.refPrise": "reference silence captured over %1 readings",
+    "js.bride": "The browser is slowing this page down (%1 readings per second instead of 10): "
+      + "that is what it does to a tab that is not in the foreground. The trace stays correct, "
+      + "but it is coarse. Bring this tab back to the front."
+  }
+};
+
+/* La virgule en francais, le point en anglais : un « 7,38 kHz » dans une phrase
+   anglaise se lit comme une erreur. Defini ICI, au niveau du script : place au
+   milieu d'une fonction, `var` hisse la declaration mais pas l'affectation, et
+   les lignes du dessus recevaient « vir is not a function ». Mesure du 06/09,
+   dans la console de Chrome. */
+function vir(x, d) {
+  var s = x.toFixed(d);
+  return S360.langue === "fr" ? s.replace(".", ",") : s;
+}
+
+function T(cle, a, b, c) {
+  var s = S360.t(cle) || cle;
+  if (a !== undefined) s = s.replace("%1", a);
+  if (b !== undefined) s = s.replace("%2", b);
+  if (c !== undefined) s = s.replace("%3", c);
+  return s;
+}
+
+/* ── etat ────────────────────────────────────────────────────────────────── */
+var ctxAudio = null, analyseur = null, fluxMicro = null, source = null;
+var boucle = null, spectre = null;      // Float32Array, en dB
+var reference = null;                   // le silence de reference, meme longueur
+var mesureRef = null;                   // accumulateur pendant la prise
+var histo = [];                         // { t, exces, freq, large }
+var cadence = [];                       // horodatages des derniers tours
+var marques = [];                       // { t, quoi }
+var t0 = 0;
+var BAS = 6000, HAUT = 20000;
+var PLANCHER_DB = -140;
+
+/* ── le micro ────────────────────────────────────────────────────────────── */
+async function demarrer() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $("#etat-source").textContent = T("js.pasDeMicro");
+    return;
+  }
+  try {
+    /* Pas de traitement : l'annulation d'echo et la reduction de bruit
+       DETRUIRAIENT precisement ce qu'on cherche — une raie fine et stable. */
+    fluxMicro = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false,
+               autoGainControl: false, channelCount: 1 }
+    });
+  } catch (e) {
+    $("#etat-source").textContent = T("js.pasDeMicro");
+    $("#lbl-etat").textContent = T("js.refuse");
+    return;
+  }
+  ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
+  /* ⚠ le flux se garde dans SA PROPRE variable — voir l'en-tete. */
+  source = ctxAudio.createMediaStreamSource(fluxMicro);
+  analyseur = ctxAudio.createAnalyser();
+  analyseur.fftSize = 8192;
+  analyseur.smoothingTimeConstant = 0.55;
+  analyseur.minDecibels = PLANCHER_DB;
+  analyseur.maxDecibels = -10;
+  source.connect(analyseur);
+  spectre = new Float32Array(analyseur.frequencyBinCount);
+
+  var fe = ctxAudio.sampleRate;
+  $("#chip-tech").textContent = T("js.tech", vir(fe / 1000, 1),
+      vir(fe / analyseur.fftSize, 1), vir(fe / 2000, 1));
+  $("#lbl-etat").textContent = T("js.ecoute");
+  $("#dot-etat").style.background = "var(--good)";
+  $("#ecouter").textContent = T("js.arreter");
+  $("#reference").disabled = false;
+  $("#m-reveil").disabled = false;
+  $("#m-repos").disabled = false;
+  t0 = Date.now();
+  boucle = setInterval(tour, 100);      /* jamais requestAnimationFrame */
+}
+
+function arreter() {
+  if (boucle) { clearInterval(boucle); boucle = null; }
+  if (fluxMicro) { fluxMicro.getTracks().forEach(function (p) { p.stop(); }); fluxMicro = null; }
+  if (ctxAudio) { ctxAudio.close(); ctxAudio = null; }
+  analyseur = null; source = null;
+  $("#lbl-etat").textContent = T("js.arret");
+  $("#dot-etat").style.background = "var(--text-muted)";
+  $("#ecouter").textContent = T("js.ecouter");
+  $("#reference").disabled = true;
+  $("#m-reveil").disabled = true;
+  $("#m-repos").disabled = true;
+}
+
+/* ── un tour de mesure ───────────────────────────────────────────────────── */
+function bande() {
+  if (!ctxAudio) return [0, 0];
+  var pas = ctxAudio.sampleRate / analyseur.fftSize;
+  return [Math.max(1, Math.floor(BAS / pas)),
+          Math.min(spectre.length - 1, Math.ceil(HAUT / pas))];
+}
+
+function tour() {
+  if (!analyseur) return;
+  analyseur.getFloatFrequencyData(spectre);
+
+  if (mesureRef) {
+    for (var k = 0; k < spectre.length; k++) {
+      mesureRef.somme[k] += Math.max(spectre[k], PLANCHER_DB);
+    }
+    mesureRef.n++;
+    /* ★ La prise se compte en TEMPS ECOULE, jamais en nombre de tours. Mesure
+       du 06/09 dans Chrome : onglet en arriere-plan, `setInterval(…, 100)` ne
+       delivre que 1,14 tour par seconde — le navigateur bride, il ne s'arrete
+       pas. Compter « trente tours » donnait donc trois secondes au premier
+       plan et VINGT-SIX en fond, sans que rien ne le dise. Le temps, lui, ne
+       depend pas du navigateur. */
+    /* Et une DUREE ne suffit pas non plus : bridee a 1 Hz, la page bouclait
+       ses trois secondes sur TROIS mesures, dont la moyenne ne vaut rien face
+       au bruit d'une piece. On exige donc les deux — trois secondes ET dix
+       mesures. Un onglet en fond met simplement plus longtemps, et il le dit. */
+    if (Date.now() - mesureRef.debut >= 3000 && mesureRef.n >= 10) {
+      reference = new Float32Array(spectre.length);
+      for (var j = 0; j < spectre.length; j++) reference[j] = mesureRef.somme[j] / mesureRef.n;
+      $("#etat-source").textContent = T("js.refPrise", mesureRef.n);
+      mesureRef = null;
+      $("#reference").textContent = T("js.refaire");
+    }
+  }
+
+  var b = bande(), i0 = b[0], i1 = b[1];
+  var pas = ctxAudio.sampleRate / analyseur.fftSize;
+  var meilleur = -1, excesMax = -999, somme = 0, n = 0;
+  for (var i = i0; i <= i1; i++) {
+    var v = Math.max(spectre[i], PLANCHER_DB);
+    var e = reference ? (v - reference[i]) : 0;
+    somme += v; n++;
+    if (reference && e > excesMax) { excesMax = e; meilleur = i; }
+    if (!reference && (meilleur < 0 || v > spectre[meilleur])) meilleur = i;
+  }
+  var large = n ? somme / n : PLANCHER_DB;
+  var freq = meilleur > 0 ? meilleur * pas : 0;
+
+  /* ★ « Plus fort » n'est pas « une raie ». Si la pièce devient bruyante, TOUTES
+     les raies montent d'autant, et un simple maximum crie au sifflement. Un
+     sifflement de découpage, lui, est ÉTROIT : il dépasse ses voisines. On
+     mesure donc la SAILLANCE — le pic moins la médiane de la bande — qui ne
+     bouge pas quand le bruit de fond monte en bloc. C'est elle qui décide. */
+  var saillance = 0;
+  if (reference && n > 8) {
+    var tous = [];
+    for (var q = i0; q <= i1; q++) tous.push(Math.max(spectre[q], PLANCHER_DB) - reference[q]);
+    tous.sort(function (x, y) { return x - y; });
+    saillance = excesMax - tous[Math.floor(tous.length / 2)];
+  }
+
+  $("#v-freq").textContent = freq ? vir(freq / 1000, 2) + " kHz" : "\u2014";
+  $("#v-large").textContent = vir(large, 0) + " dB";
+  $("#v-exces").textContent = reference ? (saillance >= 0 ? "+" : "") + vir(saillance, 1) + " dB" : "—";
+
+  var verdict = $("#verdict");
+  if (!reference) {
+    verdict.className = "verdict"; verdict.textContent = T("js.verdictAttente");
+  } else if (saillance < 4) {
+    verdict.className = "verdict non"; verdict.textContent = T("js.verdictRien");
+  } else if (saillance < 10) {
+    verdict.className = "verdict";
+    verdict.textContent = T("js.verdictFaible", vir(freq / 1000, 2), vir(saillance, 1));
+  } else {
+    verdict.className = "verdict oui";
+    verdict.textContent = T("js.verdictNet", vir(freq / 1000, 2), vir(saillance, 1));
+  }
+
+  var t = (Date.now() - t0) / 1000;
+  histo.push({ t: t, exces: reference ? saillance : null, freq: freq, large: large });
+  while (histo.length > 1 && t - histo[0].t > 300) histo.shift();   /* cinq minutes */
+  $("#chip-duree").textContent = T("js.secondes", Math.round(t));
+
+  /* ★ Une boucle qui tourne au ralenti doit LE DIRE. Le defaut jumeau du
+     06/09 : l'orgue s'arretait en onglet cache, sans un mot. Ici elle ne
+     s'arrete pas, elle ralentit — ce qui est pire, parce que la page continue
+     de tout afficher comme si de rien n'etait. */
+  cadence.push(Date.now());
+  while (cadence.length > 1 && Date.now() - cadence[0] > 3000) cadence.shift();
+  if (cadence.length > 2) {
+    var hz = (cadence.length - 1) * 1000 / (cadence[cadence.length - 1] - cadence[0]);
+    $("#chip-cadence").textContent = T("js.cadence", vir(hz, 1));
+    var bride = hz < 4;
+    $("#alerte-cadence").style.display = bride ? "" : "none";
+    if (bride) $("#alerte-cadence").textContent = T("js.bride", vir(hz, 1));
+  }
+
+  dessineSpectre();
+  dessineCourbe();
+}
+
+/* ── les deux dessins ────────────────────────────────────────────────────── */
+function prepare(c) {
+  var r = window.devicePixelRatio || 1;
+  var l = c.clientWidth || 800;
+  if (c.width !== Math.round(l * r)) {
+    c.width = Math.round(l * r);
+    c.height = Math.round(parseInt(c.getAttribute("height"), 10) * r);
+  }
+  var g = c.getContext("2d");
+  g.setTransform(r, 0, 0, r, 0, 0);
+  g.clearRect(0, 0, l, c.height / r);
+  return [g, l, c.height / r];
+}
+
+function couleur(nom) {
+  return getComputedStyle(document.documentElement).getPropertyValue(nom).trim();
+}
+
+function dessineSpectre() {
+  var p = prepare($("#spectre")), g = p[0], L = p[1], H = p[2];
+  if (!analyseur) return;
+  var pas = ctxAudio.sampleRate / analyseur.fftSize;
+  var fMin = 2000, fMax = ctxAudio.sampleRate / 2;
+  var x = function (f) { return (f - fMin) / (fMax - fMin) * L; };
+  var y = function (db) { return H - (Math.max(db, PLANCHER_DB) - PLANCHER_DB) / (-10 - PLANCHER_DB) * H; };
+
+  g.fillStyle = couleur("--accent-soft");
+  g.fillRect(x(BAS), 0, x(HAUT) - x(BAS), H);
+
+  g.strokeStyle = couleur("--border"); g.lineWidth = 1;
+  g.fillStyle = couleur("--text-muted"); g.font = "10px system-ui";
+  for (var f = 4000; f < fMax; f += 4000) {
+    g.beginPath(); g.moveTo(x(f), 0); g.lineTo(x(f), H); g.stroke();
+    g.fillText((f / 1000) + " kHz", x(f) + 3, H - 4);
+  }
+
+  if (reference) {
+    g.strokeStyle = couleur("--text-muted"); g.lineWidth = 1; g.beginPath();
+    for (var i = Math.floor(fMin / pas); i < reference.length; i++) {
+      var xa = x(i * pas), ya = y(reference[i]);
+      if (i === Math.floor(fMin / pas)) g.moveTo(xa, ya); else g.lineTo(xa, ya);
+    }
+    g.stroke();
+  }
+
+  g.strokeStyle = couleur("--accent"); g.lineWidth = 1.5; g.beginPath();
+  for (var k = Math.floor(fMin / pas); k < spectre.length; k++) {
+    var xb = x(k * pas), yb = y(spectre[k]);
+    if (k === Math.floor(fMin / pas)) g.moveTo(xb, yb); else g.lineTo(xb, yb);
+  }
+  g.stroke();
+}
+
+function dessineCourbe() {
+  var p = prepare($("#courbe")), g = p[0], L = p[1], H = p[2];
+  if (!histo.length) return;
+  var fin = histo[histo.length - 1].t, deb = Math.max(0, fin - 90);
+  var x = function (t) { return (t - deb) / Math.max(1, fin - deb) * L; };
+  var lo = -3, hi = 3;
+  for (var i = 0; i < histo.length; i++) {
+    if (histo[i].t < deb || histo[i].exces === null) continue;
+    if (histo[i].exces > hi) hi = histo[i].exces;
+    if (histo[i].exces < lo) lo = histo[i].exces;
+  }
+  hi = Math.ceil(hi + 2); lo = Math.floor(lo - 1);
+  var y = function (v) { return H - (v - lo) / (hi - lo) * H; };
+
+  g.strokeStyle = couleur("--border"); g.lineWidth = 1;
+  g.fillStyle = couleur("--text-muted"); g.font = "10px system-ui";
+  [0, 8].forEach(function (seuil) {
+    if (seuil < lo || seuil > hi) return;
+    g.beginPath(); g.moveTo(0, y(seuil)); g.lineTo(L, y(seuil)); g.stroke();
+    g.fillText(seuil + " dB", 3, y(seuil) - 3);
+  });
+
+  marques.forEach(function (m) {
+    if (m.t < deb) return;
+    g.strokeStyle = m.quoi === "reveil" ? couleur("--warning") : couleur("--good");
+    g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(x(m.t), 0); g.lineTo(x(m.t), H); g.stroke();
+    g.fillStyle = m.quoi === "reveil" ? couleur("--warning") : couleur("--good");
+    g.fillText(T(m.quoi === "reveil" ? "js.reveil" : "js.repos"), x(m.t) + 3, 12);
+  });
+
+  g.strokeStyle = couleur("--accent"); g.lineWidth = 2; g.beginPath();
+  var premier = true;
+  for (var k = 0; k < histo.length; k++) {
+    if (histo[k].t < deb) continue;
+    if (histo[k].exces === null) { premier = true; continue; }   /* trou, pas zéro */
+    var xa = x(histo[k].t), ya = y(histo[k].exces);
+    if (premier) { g.moveTo(xa, ya); premier = false; } else g.lineTo(xa, ya);
+  }
+  g.stroke();
+}
+
+/* ── commandes ───────────────────────────────────────────────────────────── */
+$("#ecouter").addEventListener("click", function () {
+  if (boucle) arreter(); else demarrer();
+});
+$("#reference").addEventListener("click", function () {
+  if (!analyseur) return;
+  mesureRef = { somme: new Float64Array(spectre.length), n: 0, debut: Date.now() };
+  reference = null;
+  $("#etat-source").textContent = T("js.mesure");
+});
+$("#m-reveil").addEventListener("click", function () {
+  marques.push({ t: (Date.now() - t0) / 1000, quoi: "reveil" });
+});
+$("#m-repos").addEventListener("click", function () {
+  marques.push({ t: (Date.now() - t0) / 1000, quoi: "repos" });
+});
+$("#effacer").addEventListener("click", function () {
+  histo = []; marques = []; cadence = []; t0 = Date.now();
+  reference = null; mesureRef = null;
+  $("#reference").textContent = T("js.reference");
+  $("#etat-source").textContent = "";
+});
+function reglage(id) {
+  var e = $("#" + id);
+  e.addEventListener("input", function () {
+    var v = parseInt(e.value, 10);
+    if (id === "bas") BAS = Math.min(v, HAUT - 1000); else HAUT = Math.max(v, BAS + 1000);
+    $("#v-" + id).textContent = vir((id === "bas" ? BAS : HAUT) / 1000, 1) + " kHz";
+  });
+}
+reglage("bas"); reglage("haut");
+
+$("#theme").addEventListener("click", function () {
+  var a = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", a);
+  try { localStorage.setItem("sirius.theme", a); } catch (e) {}
+});
+try {
+  var th = localStorage.getItem("sirius.theme");
+  if (th) document.documentElement.setAttribute("data-theme", th);
+} catch (e) {}
+
+window.addEventListener("beforeunload", arreter);
+
+S360.init(DICO, function () {
+  $("#langue").textContent = S360.langue === "fr" ? "EN" : "FR";
+  if (!boucle) {
+    $("#lbl-etat").textContent = T("js.arret");
+    $("#ecouter").textContent = T("js.ecouter");
+  }
+  if (!reference) $("#verdict").textContent = T("js.verdictAttente");
+  if (analyseur) tour();          /* reecrit sur-le-champ les textes du script */
+});
+/* Le bouton #langue est câblé par S360.init lui-même : ne pas en rajouter un,
+   il basculerait deux fois et la page ne changerait jamais de langue. */
+</script>
+</body>
+</html>

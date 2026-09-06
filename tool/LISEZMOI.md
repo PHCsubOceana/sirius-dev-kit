@@ -270,6 +270,18 @@ demarrer_simulateur.bat      lancement sans robot
 demarrer_telephone.bat       lancement en mode réseau (accès téléphone)
 sirius_helper.py             le pont robot ↔ navigateur (+ sécurité)
 deambulation.html            la page Déambulation, servie sur /deambulation
+perception.html              la page Perception, servie sur /perception
+boite_noire.html             la page Boîte noire, servie sur /boite
+boite_noire.py               l'enregistreur et le rejeu des flux du robot
+orgue.html                   l'orgue à LED audio-réactif, servi sur /orgue
+sifflement.html              le sonomètre, servi sur /sifflement
+tableau.html                 la page Vie du robot, servie sur /tableau
+enchainements.html           la page Enchaînements, servie sur /enchainements
+accueil.html                 la page « Tous les outils », servie sur /accueil
+yeux.html                    la page Yeux, servie sur /yeux
+i18n.js                      le moteur de traduction partagé par ces pages
+pont_ros.py                  le pont HTTP → ROS — à DÉPOSER SUR LE ROBOT
+                             (facultatif : sans lui, tout passe par SSH)
 deambulation.py              l'évitement d'obstacles — à DÉPOSER SUR LE ROBOT
                              (voir « Déambulation » plus haut · sol plat)
 mock_robot.py                le robot simulé
@@ -280,6 +292,295 @@ ecran_tete.sh                diagnostic de l'écran de la tête (avancé, SSH)
 
 ---
 
+## Nouveautés de la v2.9.2
+
+**Les outils s'ouvrent enfin par-dessus l'interface.** Six pages du kit étaient
+servies sans qu'aucun lien de l'interface principale n'y mène : elles existaient,
+elles étaient traduites, et il fallait connaître leur adresse. Un bouton
+**Outils** ouvre désormais chacune d'elles dans un cadre posé sur l'interface,
+avec un bouton pour fermer et un lien « Pleine page » — **rien ne navigue, le
+menu principal reste derrière**. La première tentative envoyait l'utilisateur
+ailleurs et lui faisait perdre ses repères ; celle-ci ne déplace rien.
+
+> C'est la troisième fois qu'une page part sans point d'entrée. Un contrôle
+> l'interdit maintenant : `verif_coherence.py` compare les routes de page du
+> helper à ce qui les cite, et **refuse la livraison** si l'une d'elles est
+> inatteignable. Il a été éprouvé sur un kit truqué avant d'être cru.
+
+**Repos — couper le couple.** Un Sirius allumé chauffe en permanence : couché,
+ses quatorze servos travaillent toujours — 307 ‰ de charge commandée, et
+l'arrière du robot chaud au toucher, parce que ce sont les épaules qui portent.
+`lie_default_idle` n'est pas une position de repos, c'est une pose
+**activement tenue**, pattes avant en l'air.
+
+Une carte de l'onglet *Vie du robot* couche le robot et coupe le couple des
+quatorze moteurs. La charge tombe à **5 ‰** et la gravité décide de la posture.
+Trois précautions y sont câblées :
+
+- **le réveil est éprouvé avant l'endormissement** — le couple maximal est
+  renvoyé d'abord, et rien n'est coupé si le service ne répond pas ;
+- **le robot est toujours couché avant** — couper le couple debout le fait
+  s'effondrer ;
+- **l'autonomie est coupée d'abord**, et rendue au réveil. Sans cela le robot
+  redécide sa posture pendant qu'on la lui impose : chaque animation d'attente
+  renvoie le couple maximal, et la mise au repos part en boucle couché/debout.
+
+Le robot reste **raide** au toucher : au couple zéro les enroulements sont
+court-circuités, ce qui freine sans rien dépenser. Éteint, les pattes pendent —
+c'est ainsi qu'on l'a su.
+
+**L'orgue à 18 LED marche vraiment.** Il était livré cassé, et de deux façons
+qui ne disaient rien : le flux du micro était rangé dans une propriété en
+lecture seule — l'exception était avalée, et **le mode micro n'avait jamais
+démarré** — et la boucle d'analyse tournait en `requestAnimationFrame`, qui ne
+s'exécute pas quand l'onglet passe en arrière-plan. La page dit maintenant
+quand son canal ne s'ouvre pas, distingue « aucun son entendu » de « son
+entendu, sortie éteinte », et part avec des réglages qui allument quelque chose
+sur un micro d'ordinateur. Chaîne complète vérifiée sur le robot : les **12 LED
+de tête et 6 de corps sont adressables une par une**.
+
+**Un sonomètre, pour mesurer au lieu d'écouter.** Un servo qui siffle est un
+servo qu'on alimente : ce sifflement suit l'alimentation en temps réel, quand la
+température retarde de dizaines de minutes et que la « charge » affichée n'est
+qu'une consigne. Une page écoute le micro, affiche le spectre au-dessus de
+2 kHz et suit la **saillance** d'une raie — de combien le pic dépasse la médiane
+de sa bande, ce qui distingue « une raie est apparue » de « tout est monté ».
+Avec un silence de référence, des marques *réveil* / *repos* et un relevé qui
+défile. Elle ne parle jamais au robot : le micro ne quitte pas la machine.
+
+**La posture du corps se commande en temps réel — et le kit ne prévient plus à
+tort.** Depuis juillet, `POST /api/head` accompagnait chacune de ses réponses
+d'un avertissement : « commande déduite du firmware, non encore vérifiée sur le
+robot réel ». Elle l'est désormais. `attitude_control` a été éprouvée sur la
+machine, et sa variante **corps** incline bien le robot : dans une série en
+aveugle, **quatre essais détectés sur quatre, aucun faux positif** sur quatre
+essais nuls. Il existe donc un canal de posture qui ne passe ni par un fichier
+d'action ni par la marche.
+
+Les signes sont établis, dans le repère du robot — sa gauche est à la droite de
+qui lui fait face :
+
+| consigne | effet sur le corps |
+|---|---|
+| `yaw` positif | le robot tourne vers **sa gauche** |
+| `pitch` positif | il se penche vers l'**avant** |
+
+**Et un seuil qui explique une fausse panne.** Sous une certaine amplitude, la
+commande part et ne se voit pas : **0,20 rad pour le corps, 0,30 pour la tête**.
+Une consigne plus petite donne l'impression que rien ne répond. Le helper
+expose maintenant ces seuils dans `/api/limits`, et signale dans sa réponse
+qu'une consigne est passée en dessous.
+
+Ce qui n'est **pas** établi, et que le kit ne prétend pas : le signe de la tête
+— les deux essais se sont contredits — son tangage, jamais essayé, et la tenue
+de la posture quand on cesse d'émettre. Relevés, chiffres et réserves dans
+`docs/VERIF_MACHINE_20260902_attitude.md`.
+
+**Une action écrite hors du robot s'y joue telle quelle.** Le format `.avi` des
+actions était décodé ; il est maintenant écrit, compilé et **joué**. Le
+compilateur du constructeur ne distingue pas notre conteneur du sien, et son
+lecteur joue le nôtre **sans compilation du tout** : déposé seul, sans son
+`.sact`, le fichier est lu, démultiplexé et joué. Écrire une action native,
+c'est écrire un fichier.
+
+Ce n'est pas encore un outil de l'interface — la Forge vit à côté du kit — mais
+c'est ce qui ouvre la suite : mouvement, lumière et son à cent hertz, dans le
+format que le robot considère comme le sien. Détail dans
+`docs/VERIF_MACHINE_20260902_lecture_action.md`, et dans les deux publications
+FR et EN.
+
+**La Boîte noire — les douze flux du robot, enregistrés et rejouables.** Le robot
+pousse son état sur un seul canal temps réel : humeur, charge des moteurs,
+batterie, comportement, réseau, vision… Un nouvel onglet les note au vol dans un
+fichier daté, et sait les **rejouer** ensuite, avec une table de montage : une
+bande par flux, un point d'entrée, un point de sortie, la vitesse, et
+« enregistrer la coupe » qui écrit un **nouveau** fichier — l'original ne se
+réécrit jamais.
+
+> **Le rejeu ne parle jamais au robot.** Il réémet vers le navigateur des trames
+> déjà écrites, marquées comme telles, et un bandeau orange le dit tant qu'il
+> tourne : ce qui s'affiche alors dans les autres onglets est un souvenir, pas
+> l'instant présent. Aucune route de la Boîte noire ne commande quoi que ce soit.
+
+À quoi ça sert, concrètement : revoir au ralenti la seconde où le robot a
+trébuché ; comparer deux réglages sur la même séquence ; mesurer une cadence
+réelle plutôt que de la supposer ; et fournir la matière des analyses hors ligne
+— le premier outil qui s'en sert, `analyse_squelette.py`, répond à la question
+« ce squelette est-il assez stable pour piloter une posture ? ».
+
+Le format est du JSON par lignes, une ligne par événement, dans le dossier
+`enregistrements/` du kit. Il se lit avec n'importe quoi.
+
+**L'orgue à 18 LED — le son fait la lumière.** Douze LED de tête et six de corps
+réagissent à la musique ou au micro, en trois modes : spectre sur dix-huit
+bandes, graves au dos et aigus aux oreilles, ou VU-mètre. L'éditeur officiel du
+constructeur n'adresse que deux LED de tête sur douze ; la cartographie des
+douze mini-LED d'oreilles a été relevée sur le robot, et l'API interne de
+l'agent embarqué la confirme.
+
+> **Le son est analysé dans le navigateur** : rien de ce que capte le micro ne
+> quitte la machine, seules dix-huit couleurs partent vers le robot. Le canal
+> dédié n'accepte que des couleurs — **aucun moteur n'est joignable par là** —
+> et le helper écrête à 40 images par seconde. À la fermeture, les LED
+> reviennent à la couleur d'origine du constructeur.
+
+Un détail que seule une cartographie mesurée permet : l'oreille gauche est
+câblée à l'envers de la droite. La case « oreilles symétriques » écrit donc le
+miroir, pour que les deux montrent la même chose. Et un bouton « essai sans
+son » balaie les dix-huit LED une par une — de quoi vérifier le câblage en dix
+secondes.
+
+> Le micro n'est accordé par le navigateur que sur une adresse sûre : il
+> fonctionne sur `127.0.0.1`, pas depuis le téléphone en http. Un fichier audio,
+> lui, marche partout.
+
+**Les huit pages autonomes parlent enfin anglais.** L'interface principale était
+bilingue depuis longtemps ; Déambulation, Enchaînements, Vie du robot, Yeux,
+Perception et la page « Tous les outils » étaient restées en français seul — et
+la Boîte noire et l'orgue à LED sont nés bilingues. Un
+bouton **EN / FR** apparaît en haut à droite de chacune, et la langue suit celle
+choisie dans l'interface principale — c'est la même clé. Le changement se
+propage d'un onglet à l'autre, cadres compris.
+
+> Le français reste écrit dans le HTML et sert de **repli** : si une traduction
+> manque, la phrase française s'affiche telle quelle plutôt que de disparaître.
+> Une traduction oubliée doit se voir.
+
+**Deux outils manquaient dans la page « Tous les outils »** : Yeux et
+Perception. Ils y sont, et avec la Boîte noire et l'orgue à LED décrits
+ci-dessus, la page compte désormais sept onglets.
+
+**Un onglet « Perception » : ce que le robot voit, en direct.** Une vignette par
+classe détectée — corps, têtes, visages, mains — alimentée par le canal temps
+réel du robot, celui-là même qui trace les suivis sur la page Pilotage. Les
+vignettes restent **toujours affichées** : à zéro quand le flux tourne et que
+rien n'est vu, au tiret quand le flux est arrêté, car alors on ne sait pas et un
+zéro serait une affirmation. Ce n'est pas une liste blanche pour autant : toute
+classe inconnue rapportée par le modèle s'ajoute à la suite, signalée comme
+nouvelle. Un interrupteur lance et arrête la détection, et son libellé suit
+l'état **réel** renvoyé par le robot, jamais le fait qu'on ait cliqué. La page
+lit aussi, à la demande, la mémoire de travail du robot — les faits perçus avec
+leur date de dernier changement.
+
+**Un piège du firmware, neutralisé.** La route de détection des visages du robot
+répond `503 Service Unavailable` quand elle ne voit **personne**, et `200` dès
+qu'un visage entre dans le champ. Ce n'est pas une panne : c'est un résultat vide
+mal codé, et sa route sœur pour les gestes répond `200 count: 0` correctement
+dans la même situation. Le kit traduit ce 503 en « aucun visage » — sans quoi un
+outil honnête grise une fonction qui marche. Vérifié le 02/09/2026 par une
+expérience en trois phases : 503 sans personne, `count: 1` dès qu'on se place
+devant, cinq et huit relevés sans exception.
+
+**Gestes maison — la classification que le firmware n'a pas livrée.** Les notes
+de version 2.5.5 annonçaient les gestes ; la route `/vision/gestures` du robot
+répond vide. Le kit fait donc la reconnaissance lui-même, dans l'onglet
+*Perception*, à partir de la **trajectoire du cadre de la main** relevée à
+31 images par seconde sur le canal temps réel. Quatre gestes : **coucou**
+(oscillation horizontale), **main levée** (haute et tenue), **balayage**
+(traversée franche et sans retour), **main qui approche** (le cadre grossit).
+
+> **Ce que le kit ne promet pas.** Le squelette du robot s'arrête aux poignets :
+> pas de pouce levé, pas de doigts. Et les détections ne portent **aucun
+> identifiant de suivi** — vérifié le 02/09, elles n'ont que `class_id`,
+> `class_name`, `confidence` et `rect`. Le kit suit donc **une seule main**, par
+> continuité de position ; à deux personnes dans le champ, les gestes deviennent
+> douteux. C'est écrit dans la page, sous les vignettes.
+
+Au passage, une classe non documentée : le modèle rapporte bien `hand`
+(`class_id` 3), là où la documentation ne mentionne que `body`, `head` et
+`face`.
+
+**Le pont ROS — de treize secondes à un demi-tour de main.** Chaque commande
+passant par ROS coûtait **13 secondes**, mesurées sur le robot. Ce n'était ni le
+robot ni le réseau : `ros2 service call` lance un processus Python complet qui
+refait la découverte DDS à chaque appel, pour oublier aussitôt ce qu'il a
+trouvé. Un client gardé en vie répond, lui, en **5 millisecondes**.
+
+D'où **`pont_ros.py`**, un petit serveur à déposer sur le robot, qui garde ses
+clients ROS vivants et répond en HTTP. Mesuré de bout en bout depuis le
+navigateur :
+
+| | avant | avec le pont |
+|---|---|---|
+| ajuster l'humeur | 13 000 ms | **300 – 480 ms** |
+| afficher une animation | ~13 000 ms | **680 ms** |
+| rendre l'écran au robot | ~13 000 ms | **760 ms** |
+
+**Le kit n'exige pas le pont.** S'il n'est pas lancé, tout continue par SSH,
+plus lentement, et l'interface le dit avec la marche à suivre. Chaque réponse
+porte sa `voie` : `pont` ou `ssh`.
+
+> **Sécurité.** Le pont écoute sans authentification, comme `deambulation.py`.
+> Il n'accepte que **sept services nommés**, avec leurs champs déclarés — un
+> champ inconnu est refusé. **Aucun service de mouvement n'y figure** : il ne
+> peut ni faire marcher le robot, ni jouer un son. Réseau de confiance
+> uniquement, et on l'arrête quand on n'en a plus besoin.
+
+**Un gel corrigé, plus ancien que la fonction qui l'a révélé.** Toutes les
+routes qui passent par SSH — le visage, le suivi, et maintenant l'humeur —
+appelaient le sous-processus **directement dans la boucle d'événements**. Le
+helper se figeait donc entièrement pendant l'aller-retour, jusqu'à 25 secondes :
+plus de relais WebSocket, plus d'états poussés, interface bloquée. Le défaut
+existait depuis la v2.9.0 ; les boutons d'humeur, qu'on clique plusieurs fois de
+suite, l'ont rendu évident. Le SSH part désormais dans un fil séparé — mesuré :
+la boucle passe de **0 à 20 battements** pendant deux secondes de SSH. Les
+boutons se désarment aussi pendant l'appel, pour que trois clics impatients
+n'empilent pas trois connexions.
+
+**Le pont d'humeur — le robot devient réglable.** Le modèle émotionnel du
+Sirius est adressable de l'extérieur : vérifié sur la machine le 02/09, une
+écriture de plaisir ou d'éveil est acceptée, appliquée au delta près, et **l'état
+symbolique du robot bascule tout seul** — nous l'avons vu passer de `calm` à
+`sad` puis à `curled_up`. L'onglet *Vie du robot* permet d'agir sur le plaisir,
+l'éveil et la satiété, et de **rendre l'humeur relevée à la connexion**.
+
+Le kit passe par `/character/adjust`, la porte que le firmware désigne lui-même
+comme sa source d'autorité, et qui **borne chaque appel à 50 en le disant**. Le
+kit ne borne rien de son côté : il rapporte ce que le robot répond. C'est plus
+sûr — le jour où le constructeur changera sa borne, l'outil suivra sans rien
+inventer. Détails et preuves : `docs/VERIF_MACHINE_20260902_humeur.md`.
+
+**« Plateau » — le mode scène.** Toute séance sérieuse commence par les mêmes
+gestes : mettre le comportement autonome en pause, couper les actions
+aléatoires, le dialogue et le mot de réveil, allumer la détection. L'onglet
+*Vie du robot* les applique désormais d'un seul bouton — et **restitue l'état
+d'avant** quand tu en sors.
+
+C'est la partie qui compte : un outil qui change l'état du robot doit savoir le
+lui rendre. Le kit **capture avant de toucher à quoi que ce soit**, affiche ce
+qu'il rendra, et — s'il ignorait la valeur d'un réglage parce que le robot ne
+l'avait jamais annoncée — **le dit** au lieu de le remettre arbitrairement à
+« coupé ». La posture de référence n'est pas incluse par défaut : elle fait
+bouger le robot, et une bascule d'interface ne doit pas surprendre celui qui la
+clique. Elle se coche explicitement.
+
+**Une table de disponibilité réelle, dans l'outil.** L'onglet *Vie du robot*
+gagne une carte **« Ce qui répond vraiment »** : un bouton éprouve les routes de
+lecture du robot une par une et affiche, pour chacune, son code, son temps de
+réponse et un verdict — *répond*, *répond à vide*, *en erreur*, *muette*. Que des
+lectures : aucun moteur, aucun son.
+
+> Trois routes sont **écartées d'office** et affichées comme telles :
+> `/ota/check` contacterait le serveur du constructeur, `/network/scan`
+> déclencherait un balayage Wi-Fi, `/action-file/download` téléchargerait un
+> fichier. Une sonde de diagnostic ne doit pas avoir d'effet hors du robot.
+
+Le verdict décrit la **santé de la route**, pas le contenu : un `503` sur une
+route de vision veut dire « rien à voir en ce moment », il compte donc comme
+*répond*, avec la mention en clair. C'est tout l'intérêt — ne jamais compter
+comme panne une fonction qui marche.
+
+**Le relevé qui a motivé tout ça.** Les 51 routes de lecture ont été
+éprouvées une à une : 41 répondent, 3 répondent à vide, 4 échouent — alors que la
+carte des capacités du constructeur les déclare **toutes** prêtes, son champ
+`availability` n'étant jamais renseigné. Détail, preuves et causes dans
+`docs/VERIF_MACHINE_20260902_disponibilite_reelle.md`. Deux défauts francs y sont
+signalés : deux routes d'enregistrement audio renvoient la même réponse, et son
+drapeau `is_recording` contredit son propre message.
+
+> Sans robot connecté, l'onglet Perception affiche les vignettes au tiret et le
+> bouton désactivé : c'est le comportement attendu, pas une panne.
+
 ## Nouveautés de la v2.9.1
 
 **L'onglet Yeux était introuvable.** Sa page existait, sa route aussi, son
@@ -289,8 +590,9 @@ yeux n'étaient pas pilotables. La nouvelle section « Visage — animations » 
 v2.9.0 était donc livrée dans une page que rien ne permettait d'atteindre.
 L'onglet est rétabli, en huitième position, après Déambulation.
 
-> Le fichier d'interface garde son nom : après mise à jour, forcer le
-> rechargement du navigateur (**Ctrl+F5**) pour ne pas rester sur l'ancien.
+> Le fichier d'interface porte une **empreinte de contenu** dans son nom : il est
+> renommé à chaque changement, ce qui casse proprement le cache du navigateur.
+> En cas de doute, **Ctrl+F5** reste sans effet de bord.
 
 ## Nouveautés de la v2.9.0
 

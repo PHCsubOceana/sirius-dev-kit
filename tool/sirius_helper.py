@@ -61,6 +61,18 @@ from fastapi.responses import JSONResponse, FileResponse
 from pydantic import BaseModel
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
+# La Boîte noire vit dans son propre fichier. Import protégé : un kit dont
+# `boite_noire.py` manquerait doit démarrer quand même, avec la fonction en
+# moins et une raison affichée, plutôt que refuser de se lancer.
+try:
+    import boite_noire
+except Exception as _e_bn:          # pragma: no cover
+    boite_noire = None
+    _BOITE_ERREUR = str(_e_bn)
+else:
+    _BOITE_ERREUR = ""
+
+
 # ───────────────────────────── réglages ─────────────────────────────
 # ── Identité du produit ─────────────────────────────────────────────────────
 # Décision client (26/07) : l'outil s'appelle « Studio 360 pour
@@ -188,7 +200,36 @@ CMD_GAIT = "gait_control"       # ✅ {linear_x, linear_y, angular_z}
 CMD_STEP = "gait_step_move"     # ✅ {linear_x, linear_y, angular_z, steps}
 CMD_STOP_ALL = "stop_all_motions"  # ✅ {} → {"status":"canceled"}
 CMD_RECOVER = "self_recover"    # signature {} confirmée dans le code de l'app
-CMD_ATTITUDE = "attitude_control"  # {body_pitch, body_yaw, head_pitch, …}
+CMD_ATTITUDE = "attitude_control"  # ✅ {body_pitch, body_yaw, head_pitch, …}
+# VÉRIFIÉE SUR LA MACHINE le 02/09/2026 (firmware 2.5.5), après avoir été
+# « déduite du firmware, jamais éprouvée » depuis juillet.
+# Ce qui est établi, et comment (docs/VERIF_MACHINE_20260902_attitude.md) :
+#   · la variante CORPS bouge le corps — série en aveugle, 4 vrais détectés
+#     sur 4, 0 faux positif sur 4 nuls ;
+#   · les SIGNES du corps, sur six essais mélangés tous justes :
+#         body_yaw   > 0  →  le robot tourne vers SA gauche
+#         body_pitch > 0  →  il se penche vers L'AVANT
+#     (repère du robot, comme un pilote : sa gauche est à la droite de qui lui
+#      fait face) ;
+#   · la variante TÊTE répond aussi, mais son lacet n'est visible qu'à partir
+#     de ~0,30 rad — voir HEAD_SEUIL.
+# Ce qui NE l'est PAS, et qu'il ne faut pas écrire comme acquis :
+#   · le SIGNE de la tête (les deux essais se sont contredits) et son tangage,
+#     jamais essayé ;
+#   · la TENUE : la consigne était réémise en continu, on ne sait pas si la
+#     posture reste quand on cesse d'émettre ;
+#   · ce qui l'emporte quand une action joue en même temps.
+# ⚠️ La réponse du firmware ne porte AUCUNE information : `ok` avec un écho de
+# la requête, identique qu'il agisse ou non. C'est l'œil qui tranche.
+
+# Seuils de VISIBILITÉ relevés à l'œil le 02/09 — ce ne sont pas des butées,
+# mais le point en dessous duquel l'utilisateur ne voit rien et croit que la
+# commande est morte. L'interface s'en sert pour prévenir plutôt que laisser
+# croire à une panne.
+HEAD_SEUIL = {
+    "body": 0.20,   # imperceptible à 0,10 ; net à 0,20
+    "head": 0.30,   # imperceptible à 0,20 ; net à 0,30
+}
 
 # ── Commandes de MODE, vérifiées le 25/07 ───────────────────────────────────
 # Découverte importante : le protocole réseau utilise les clés en MAJUSCULES.
@@ -232,7 +273,9 @@ CMD_FACE_TRACK = "VISION_SET_FACE_TRACKING"
 # Un robot qui « piétine sans avancer » est presque toujours en mode desktop.
 ROBOT_MODES = ("ground", "desktop")
 
-UNVERIFIED = {CMD_RECOVER, CMD_ATTITUDE, CMD_THERMAL, CMD_FACE_TRACK}
+# CMD_ATTITUDE est sortie de cette liste le 02/09/2026 : elle est vérifiée
+# sur la machine. L'avertissement qu'attachait `_wrap` était devenu faux.
+UNVERIFIED = {CMD_RECOVER, CMD_THERMAL, CMD_FACE_TRACK}
 
 # ── TEMPÉRATURE CPU / SoC : la vérité, écrite en dur ────────────────────────
 # ── TEMPÉRATURE CPU / SoC : corrigé le 31/08/2026 ──────────────────────────
@@ -264,6 +307,9 @@ class State:
     def __init__(self):
         self.connected = False
         self.robot_ip: Optional[str] = None
+        # Repos des servos : couple coupé sur les quatorze moteurs (§ Le repos).
+        self.repos: dict = {"actif": False, "depuis": None,
+                            "avant": {}, "inconnus": []}
         self.server_info: dict = {}
         self.last_event_at: Optional[float] = None
 
@@ -292,6 +338,17 @@ class State:
         # de la lecture (voir rafraichir_vision) et non à la réception : sinon
         # ils resteraient figés sur leur dernière valeur quand le flux s'arrête,
         # et l'interface afficherait « 30 Hz » devant un flux mort.
+        # ── plateau (mode scene) : ce qu'on a capture avant d'y entrer ─────
+        # Tant que ce dictionnaire porte "avant", on SAIT quoi rendre au robot.
+        self.plateau: dict = {"actif": False, "depuis": None,
+                              "avant": {}, "inconnus": []}
+        # Humeur de reference : la premiere vue pour CE robot. Elle survit aux
+        # reconnexions du WebSocket — sinon la moindre coupure ferait passer
+        # l'humeur du moment pour l'humeur d'origine, et le bouton « rendre »
+        # ne rendrait plus rien. Vu le 02/09 : un helper fige a fait tomber la
+        # liaison, et la reference s'est recalee sur la valeur deja modifiee.
+        self.humeur_depart: dict = {}
+        self.humeur_depart_ip: Optional[str] = None
         self.vision = {"active": False, "hz": 0.0, "counts": {}, "total": 0,
                        "skeletons": 0, "frames": 0, "last_s": None,
                        "image": dict(VISION_IMAGE_DEFAUT)}
@@ -469,6 +526,11 @@ class RobotLink:
         state.posture = None
         state.posture_source = None
         state.reset_vision()      # `frames` compte depuis CETTE connexion
+        # L'humeur de reference n'est effacee que si l'on change de ROBOT :
+        # une reconnexion au meme robot doit la conserver.
+        if state.humeur_depart_ip and state.humeur_depart_ip != state.robot_ip:
+            state.humeur_depart = {}
+            state.humeur_depart_ip = None
         await broadcast({"type": "posture", "posture": None, "source": None})
         for rt, apply in (("get_lifecycle_states", None), ("get_status", None),
                           (CMD_GET_ROBOT_MODE, None)):
@@ -679,6 +741,11 @@ async def apply_event(msg: dict):
         state.emotion = {"state": d.get("emotion_state"), "valence": d.get("valence_value"),
                          "arousal": d.get("arousal_value"), "satiety": d.get("satiety_value"),
                          "fatigue": d.get("fatigue_status")}
+        # La PREMIERE humeur recue fait foi : c'est l'etat d'avant nos
+        # interventions, le seul qu'on puisse honnetement proposer de rendre.
+        if not state.humeur_depart and state.emotion.get("valence") is not None:
+            state.humeur_depart = dict(state.emotion)
+            state.humeur_depart_ip = state.robot_ip
 
     elif et == "behavior-status":
         eng = d.get("engine", {})
@@ -747,6 +814,14 @@ async def apply_event(msg: dict):
         while (state._vision_stamps
                and maintenant - state._vision_stamps[0] > VISION_HZ_FENETRE_S):
             state._vision_stamps.popleft()
+
+    # La Boîte noire note ce qui passe, ici et nulle part ailleurs : un seul
+    # point de captation, en aval du traitement et en amont du relais, donc
+    # exactement ce que le navigateur reçoit. L'appel ne lève jamais (cf.
+    # boite_noire.Enregistreur.noter) — la boucle de lecture du robot ne doit
+    # pas pouvoir tomber à cause d'un enregistrement.
+    if boite_noire is not None:
+        boite_noire.enregistreur.noter(et, d)
 
     # relais normalisé vers le front
     await broadcast({"type": "event", "event_type": et, "data": d, "timestamp": msg.get("timestamp")})
@@ -958,6 +1033,8 @@ async def limits():
             "geometry": GEOM,
             "robot_side_guards": {"joint_clamp_enabled": True, "ws_clamp_enabled": True,
                                   "joint_jump_thresh_rad": 0.5, "joint_max_rpm": 200},
+            "attitude": {"bridage": HEAD_LIMITS, "seuil_visible": HEAD_SEUIL,
+                         "verifie": "2026-09-02"},
             "source": "ros2 param dump /sirius_motion_control_node"}
 
 
@@ -1131,19 +1208,28 @@ async def set_posture(p: PostureIn):
 
 # ═══════════════════════════════ tête ═══════════════════════════════
 #
-# `attitude_control` prend {body_pitch, body_yaw, head_pitch, …} d'après le
-# firmware — les noms de champs ne sont PAS encore vérifiés sur le robot. D'où
-# deux précautions : une amplitude volontairement plus étroite que le domaine
-# déclaré (±0,524 rad), et un paramètre `cible` qui permet d'essayer la variante
-# « corps » sans rebuild si « tête » ne bouge rien.
+# `attitude_control` prend {body_pitch, body_yaw, head_pitch, …}. Les noms de
+# champs sont désormais VÉRIFIÉS sur le robot (02/09/2026) : la variante corps
+# bouge le corps, la variante tête bouge la tête. Voir le bloc de commentaire de
+# CMD_ATTITUDE pour ce qui est établi et ce qui ne l'est pas.
+#
+# Le bridage reste volontairement plus étroit que le domaine déclaré
+# (±0,524 rad) : les butées réelles de la machine ne sont pas connues, et on
+# reste dans l'enveloppe relevée sur les actions du constructeur (tangage
+# −0,335 à +0,261).
 HEAD_LIMITS = {"yaw": 0.45, "pitch": 0.35}   # rad — ~26° et ~20°
 HEAD_CHAMPS = {"head": ("head_yaw", "head_pitch"),
                "body": ("body_yaw", "body_pitch")}
 
 
 class HeadIn(BaseModel):
-    yaw: float = 0.0        # rad, + = vers la gauche
-    pitch: float = 0.0      # rad, + = vers le haut
+    # Signes VÉRIFIÉS pour la cible « body » (02/09/2026, repère du robot) :
+    #   yaw   > 0  →  le robot tourne vers SA gauche
+    #   pitch > 0  →  il se penche vers L'AVANT
+    # Pour la cible « head », le signe n'est PAS établi : les deux essais se
+    # sont contredits, et le tangage de tête n'a jamais été essayé.
+    yaw: float = 0.0        # rad
+    pitch: float = 0.0      # rad
     cible: str = "head"     # "head" | "body"
 
 
@@ -1161,7 +1247,12 @@ async def head(p: HeadIn):
     r = await link.request(CMD_ATTITUDE, charge)
     out = _wrap(r, CMD_ATTITUDE)
     state.head = {"yaw": yaw, "pitch": pitch, "cible": cible}
-    out.update(envoye=charge, head=state.head)
+    out.update(envoye=charge, head=state.head, seuil_visible=HEAD_SEUIL[cible])
+    # Sous le seuil relevé à l'œil, la commande PART mais ne se voit pas. On le
+    # dit par un code que la page traduit, plutôt qu'une phrase française à
+    # reconnaître : l'interface française lit le dictionnaire, jamais le HTML.
+    if max(abs(yaw), abs(pitch)) > 0 and max(abs(yaw), abs(pitch)) < HEAD_SEUIL[cible]:
+        out["avis_code"] = "sous_seuil_visible"
     return out
 
 
@@ -1533,7 +1624,14 @@ async def tof_etat():
 # Verifie par essai reussi le 01/09/2026 — voir docs/CONTROLE_VISAGE_20260901.md
 
 def _ssh_once(ip: str, commande: str, secondes: int = 25) -> str:
-    """Execute une commande sur le robot en SSH et rend sa sortie."""
+    """Execute une commande sur le robot en SSH et rend sa sortie.
+
+    BLOQUANT. Ne JAMAIS appeler directement depuis une route `async def` :
+    subprocess.run gele la boucle d'evenements pendant toute la duree du SSH
+    (jusqu'a 25 s), et avec elle le relais WebSocket, les etats poussés et
+    l'interface entiere. Symptome vu le 02/09 : le Studio se fige au clic.
+    Depuis une route asynchrone, passer par `_ssh` ci-dessous.
+    """
     if not os.path.exists(SSH_KEY):
         raise HTTPException(500, f"Cle SSH introuvable : {SSH_KEY} (voir README_suivi_cible.md).")
     args = ["ssh", "-i", SSH_KEY, "-o", "BatchMode=yes", "-o", "ConnectTimeout=6",
@@ -1544,6 +1642,23 @@ def _ssh_once(ip: str, commande: str, secondes: int = 25) -> str:
         raise HTTPException(504, "Le robot n'a pas repondu (SSH).")
     return (r.stdout or "") + (r.stderr or "")
 
+
+async def _ssh(ip: str, commande: str, secondes: int = 25) -> str:
+    """La meme chose, sans geler la boucle : le SSH part dans un fil.
+
+    C'est la forme a utiliser dans toute route `async def`. Le cout est le meme
+    pour l'appelant ; ce qui change, c'est que le reste du helper continue de
+    vivre pendant l'aller-retour.
+    """
+    return await asyncio.to_thread(_ssh_once, ip, commande, secondes)
+
+
+# `ros2 service call` IMPRIME sa reponse puis reste en vie plusieurs secondes
+# avant de rendre la main (mesure du 02/09 : 13,5 s pour un appel dont la
+# reponse etait la en une seconde). En sortant par `grep -m1`, le tube se ferme
+# des la ligne utile et le processus est coupe net : l'appel passe de ~13 s a
+# ~2 s. Le `timeout` reste en filet de securite.
+_ROS_FIN = " 2>&1 | grep -m1 -E 'success=(True|False)|success: (true|false)'"
 
 class VisageIn(BaseModel):
     chemin: str                      # chemin ABSOLU sur le robot
@@ -1557,7 +1672,7 @@ async def visage_animations():
     ip = (state.robot_ip or "").strip()
     if not ip:
         raise HTTPException(409, "IP du robot inconnue : connecte-toi d'abord.")
-    sortie = _ssh_once(ip, "ls -1 /root/material/gif/*.gif /root/material/lottie/*.json "
+    sortie = await _ssh(ip, "ls -1 /root/material/gif/*.gif /root/material/lottie/*.json "
                            "/userdata/gif/*.gif /userdata/lottie/*.json 2>/dev/null")
     gifs, lotties = [], []
     for l in sortie.splitlines():
@@ -1583,24 +1698,42 @@ async def visage_jouer(p: VisageIn):
     if not chemin.startswith("/") or "'" in chemin or '"' in chemin or "$" in chemin:
         raise HTTPException(422, "Chemin absolu attendu, sans guillemet ni $.")
     masque = "true" if p.masquer_calque else "false"
+    # Par le pont d'abord : 5 ms au lieu de 13 s (mesure du 02/09).
+    if chemin.endswith(".gif"):
+        par_pont = await _pont_appel(ip, "visage.gif", {
+            "file_name": "", "absolute_path": chemin, "x": -1, "y": -1,
+            "width": 0, "height": 0, "loop_count": 0 if p.boucle else 1,
+            "hide_eye_layer": bool(p.masquer_calque)})
+    elif chemin.endswith(".json"):
+        par_pont = await _pont_appel(ip, "visage.lottie", {
+            "file_path": chemin, "x": -1, "y": -1, "width": 0, "height": 0,
+            "loop": bool(p.boucle), "bg_color": 0, "bg_opacity": 0,
+            "hide_eye_layer": bool(p.masquer_calque)})
+    else:
+        par_pont = None
+    if par_pont is not None:
+        return {"ok": bool(par_pont.get("success")), "chemin": chemin,
+                "voie": "pont", "sortie": json.dumps(par_pont, ensure_ascii=False)}
+
     guillemet = chr(34)
     if chemin.endswith(".gif"):
         req = ("{file_name: '', absolute_path: '" + chemin + "', x: -1, y: -1, "
                "width: 0, height: 0, loop_count: " + ("0" if p.boucle else "1")
                + ", hide_eye_layer: " + masque + "}")
-        cmd = (_ROS_ENV + "; ros2 service call /lvgl_gui_node/play_gif "
-               "lvgl_ros2_gui/srv/PlayGif " + guillemet + req + guillemet + " 2>&1 | tail -4")
+        cmd = (_ROS_ENV + "; timeout 12 ros2 service call /lvgl_gui_node/play_gif "
+               "lvgl_ros2_gui/srv/PlayGif " + guillemet + req + guillemet + _ROS_FIN)
     elif chemin.endswith(".json"):
         req = ("{file_path: '" + chemin + "', x: -1, y: -1, width: 0, height: 0, "
                "loop: " + ("true" if p.boucle else "false")
                + ", bg_color: 0, bg_opacity: 0, hide_eye_layer: " + masque + "}")
-        cmd = (_ROS_ENV + "; ros2 service call /lvgl_gui_node/play_lottie "
-               "lvgl_ros2_gui/srv/PlayLottie " + guillemet + req + guillemet + " 2>&1 | tail -4")
+        cmd = (_ROS_ENV + "; timeout 12 ros2 service call /lvgl_gui_node/play_lottie "
+               "lvgl_ros2_gui/srv/PlayLottie " + guillemet + req + guillemet + _ROS_FIN)
     else:
         raise HTTPException(422, "Seuls les fichiers .gif et .json (Lottie) sont acceptes.")
-    sortie = _ssh_once(ip, cmd)
+    sortie = await _ssh(ip, cmd)
     ok = "success=True" in sortie
-    return {"ok": ok, "chemin": chemin, "sortie": sortie.strip()[-600:]}
+    return {"ok": ok, "chemin": chemin, "voie": "ssh",
+            "sortie": sortie.strip()[-600:]}
 
 
 @app.post("/api/visage/stop")
@@ -1609,14 +1742,592 @@ async def visage_stop():
     ip = (state.robot_ip or "").strip()
     if not ip:
         raise HTTPException(409, "IP du robot inconnue : connecte-toi d'abord.")
+    a = await _pont_appel(ip, "visage.stop_gif", {"gif_id": ""})
+    b = await _pont_appel(ip, "visage.stop_lottie", {})
+    if a is not None or b is not None:
+        return {"ok": True, "voie": "pont",
+                "sortie": json.dumps({"gif": a, "lottie": b}, ensure_ascii=False)}
     g = chr(34)
     cmd = (_ROS_ENV
-           + "; ros2 service call /lvgl_gui_node/stop_gif lvgl_ros2_gui/srv/StopGif "
-           + g + "{gif_id: ''}" + g + " 2>&1 | tail -2"
-           + "; ros2 service call /lvgl_gui_node/stop_lottie lvgl_ros2_gui/srv/StopLottie "
-           + g + "{}" + g + " 2>&1 | tail -2")
-    sortie = _ssh_once(ip, cmd)
-    return {"ok": True, "sortie": sortie.strip()[-400:]}
+           + "; timeout 12 ros2 service call /lvgl_gui_node/stop_gif lvgl_ros2_gui/srv/StopGif "
+           + g + "{gif_id: ''}" + g + _ROS_FIN
+           + "; timeout 12 ros2 service call /lvgl_gui_node/stop_lottie lvgl_ros2_gui/srv/StopLottie "
+           + g + "{}" + g + _ROS_FIN)
+    sortie = await _ssh(ip, cmd)
+    return {"ok": True, "voie": "ssh", "sortie": sortie.strip()[-400:]}
+
+
+# ── v2.9.2 ── perception : ce que le robot croit percevoir ───────────────────
+# PIEGE VERIFIE LE 02/09/2026 : GET /api/v1/vision/faces rend 503 quand elle ne
+# voit AUCUN visage, et 200 avec count:1 des qu'un visage entre dans le champ.
+# Le 503 n'est donc PAS une indisponibilite de service : c'est un resultat vide
+# mal code. Sa route soeur /vision/gestures rend, elle, 200 count:0 correctement.
+# Le service s'abonne au topic a la demande, attend une trame, et rend
+# l'expiration de l'attente en 503 (journal : "abonnement cree" / "libere").
+# On neutralise ce defaut ici : le Studio ne doit jamais griser une fonction qui
+# marche. Voir docs/VERIF_MACHINE_20260902_disponibilite_reelle.md
+
+_VISION_ROUTES = (
+    ("visages", "faces"),
+    ("gestes", "gestures"),
+    ("objets", "objects"),
+)
+
+
+async def _vision_une(c, ip: str, chemin: str) -> dict:
+    """Lit une route de vision du robot. Rend toujours un dict, jamais d'exception.
+
+    Le 503 est traduit en 'zero resultat' avec une note explicite : c'est le
+    defaut du firmware, pas une panne.
+    """
+    url = f"http://{ip}:{ROBOT_REST_PORT}/api/v1/vision/{chemin}"
+    try:
+        r = await c.get(url)
+    except Exception as e:
+        return {"nombre": None, "etat": "injoignable", "note": str(e)[:160]}
+    if r.status_code == 503:
+        return {"nombre": 0, "etat": "vide",
+                "note": ("503 renvoye alors que la route fonctionne : sur ce firmware "
+                         "elle code ainsi l'absence de resultat. Verifie le 02/09/2026.")}
+    if r.status_code != 200:
+        return {"nombre": None, "etat": "erreur", "note": f"HTTP {r.status_code}"}
+    d = _json_or_text(r)
+    data = d.get("data") if isinstance(d, dict) else None
+    data = data if isinstance(data, dict) else {}
+    n = data.get("count")
+    if not isinstance(n, int):
+        for cle in ("faces", "gestures", "objects"):
+            v = data.get(cle)
+            if isinstance(v, list):
+                n = len(v)
+                break
+    return {"nombre": n, "etat": ("vu" if (n or 0) > 0 else "vide"),
+            "note": "", "brut": data}
+
+
+# ── v2.9.2 ── le pont HTTP vers ROS ─────────────────────────────────────────
+# Mesure du 02/09 sur le robot : `ros2 service call` coute 13 000 ms par appel
+# (un processus Python complet qui refait la decouverte DDS), un client rclpy
+# garde en vie coute 5 ms. D'ou `pont_ros.py`, a deposer sur le robot.
+#
+# Le kit N'EXIGE PAS le pont : s'il n'est pas la, on retombe sur le SSH, plus
+# lent mais fonctionnel. C'est la meme politique que pour la Deambulation —
+# une fonction qui demande un depot sur le robot doit le dire, pas le supposer.
+
+PONT_PORT = 8791
+_pont_vu: dict = {"ip": None, "present": False, "verifie_a": 0.0}
+
+
+async def _pont_dispo(ip: str) -> bool:
+    """Le pont tourne-t-il sur ce robot ? Reponse mise en cache 20 s."""
+    maintenant = time.monotonic()
+    if (_pont_vu["ip"] == ip and _pont_vu["verifie_a"]
+            and maintenant - _pont_vu["verifie_a"] < 20):
+        return bool(_pont_vu["present"])
+    present = False
+    try:
+        async with httpx.AsyncClient(timeout=1.5) as c:
+            r = await c.get(f"http://{ip}:{PONT_PORT}/sante")
+            present = r.status_code == 200
+    except Exception:
+        present = False
+    _pont_vu.update({"ip": ip, "present": present, "verifie_a": maintenant})
+    return present
+
+
+async def _pont_appel(ip: str, service: str, champs: dict) -> Optional[dict]:
+    """Appelle un service ROS par le pont. Rend None si le pont n'est pas la."""
+    if not await _pont_dispo(ip):
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=12) as c:
+            r = await c.post(f"http://{ip}:{PONT_PORT}/appel",
+                             json={"service": service, "champs": champs})
+        return r.json()
+    except Exception:
+        # Le pont a repondu il y a moins de 20 s puis a disparu : on oublie ce
+        # qu'on croyait savoir, et l'appelant retombera sur le SSH.
+        _pont_vu.update({"present": False, "verifie_a": 0.0})
+        return None
+
+
+@app.get("/api/pont")
+async def pont_etat():
+    """Le pont ROS tourne-t-il sur le robot ? Renvoie toujours 200."""
+    ip = (state.robot_ip or "").strip()
+    if not ip:
+        return {"present": False, "motif": "robot_non_connecte", "sante": None}
+    try:
+        async with httpx.AsyncClient(timeout=2) as c:
+            r = await c.get(f"http://{ip}:{PONT_PORT}/sante")
+        if r.status_code == 200:
+            _pont_vu.update({"ip": ip, "present": True, "verifie_a": time.monotonic()})
+            return {"present": True, "motif": "ok", "sante": r.json()}
+    except Exception:
+        pass
+    _pont_vu.update({"ip": ip, "present": False, "verifie_a": time.monotonic()})
+    return {"present": False, "motif": "absent",
+            "explication": ("Le pont n'est pas lance sur le robot. Le kit fonctionne "
+                            "quand meme, en passant par SSH — comptez une dizaine de "
+                            "secondes par appel au lieu de quelques millisecondes. "
+                            "Depot : scp pont_ros.py root@<IP>:/root/  puis  "
+                            "python3 /root/pont_ros.py"),
+            "sante": None}
+
+
+# ── v2.9.2 ── le pont d'humeur ───────────────────────────────────────────────
+# Le modele emotionnel du Sirius est adressable de l'exterieur : verifie le
+# 02/09/2026 (voir docs/VERIF_MACHINE_20260902_humeur.md). On passe par la porte
+# que le constructeur designe lui-meme comme la bonne, dans le commentaire de
+# son propre service :
+#
+#   /character/adjust  (sirius_msg/srv/AdjustState)
+#   « CharacterState est la source unique de verite ; le bornage, la semantique
+#     de gel et les chaines de conversion sont entre les mains de
+#     character_state. L'arbre ne fait que proposer ; c'est la source d'autorite
+#     qui decide comment la valeur change. »
+#
+# Pourquoi celle-la et pas /emotion_manager/adjust_emotion, qui marche aussi :
+# elle est BORNEE PAR LE FIRMWARE (50 par appel, mesure) et elle DIT quand elle
+# borne. Un outil exterieur ne peut donc pas mettre le robot dans un etat
+# aberrant, meme en cas de bug de notre cote.
+#
+# La lecture ne passe PAS par SSH : l'humeur arrive deja sur le WebSocket
+# (evenement emotion-update) et vit dans state.emotion.
+
+_HUMEUR_CLES = ("valence", "arousal", "satiety", "hunger", "thirst",
+                "pee_desire", "poop_desire")
+
+# Messages du firmware, en chinois. On traduit ce qu'on a RELEVE, et on laisse
+# passer le reste tel quel plutot que d'inventer une traduction.
+_HUMEUR_MSG = {
+    "ok": "ok",
+    "未知状态量": "clé inconnue",
+    "已钳制到": "borné à",
+    "单次上限": "plafond par appel",
+}
+
+
+def _humeur_traduit(msg: str) -> str:
+    """Rend le message du robot lisible sans en perdre les chiffres."""
+    if not msg:
+        return ""
+    sortie = msg
+    for zh, fr in _HUMEUR_MSG.items():
+        sortie = sortie.replace(zh, fr)
+    return sortie.replace("（", " (").replace("）", ")")
+
+
+class HumeurIn(BaseModel):
+    cle: str                       # valence / arousal / satiety / ...
+    delta: float                   # borné par le firmware, pas par nous
+
+
+@app.get("/api/humeur")
+async def humeur_etat():
+    """L'humeur courante, telle que le robot la pousse — aucune lecture SSH.
+
+    `depart` est la valeur relevée à la connexion : c'est elle qu'on propose de
+    rendre. Tant qu'elle est absente, le kit ne propose aucune restitution : il
+    ne rend que ce qu'il a vraiment vu.
+    """
+    return {"courante": state.emotion or {},
+            "depart": state.humeur_depart or {},
+            "cles": list(_HUMEUR_CLES)}
+
+
+@app.post("/api/humeur/depart")
+async def humeur_depart_redefinir():
+    """Prend l'humeur courante comme nouvelle référence à rendre.
+
+    Utile quand on veut repartir d'un état choisi plutôt que de celui qui se
+    trouvait là au premier contact.
+    """
+    if not state.emotion or state.emotion.get("valence") is None:
+        raise HTTPException(409, "Aucune humeur reçue du robot pour l'instant.")
+    state.humeur_depart = dict(state.emotion)
+    state.humeur_depart_ip = state.robot_ip
+    return {"ok": True, "depart": state.humeur_depart}
+
+
+@app.post("/api/humeur")
+async def humeur_ajuste(p: HumeurIn):
+    """Ajuste une grandeur de l'état du personnage, par la porte du firmware.
+
+    Aucun moteur, aucun son : que des valeurs internes. Le bornage est fait par
+    le robot, et son message est rendu tel quel (traduit, chiffres intacts).
+    """
+    ip = (state.robot_ip or "").strip()
+    if not ip:
+        raise HTTPException(409, "IP du robot inconnue : connecte-toi d'abord.")
+    cle = (p.cle or "").strip()
+    if cle not in _HUMEUR_CLES:
+        raise HTTPException(422, f"Clé inconnue : {cle}. Attendu : {', '.join(_HUMEUR_CLES)}")
+    try:
+        delta = float(p.delta)
+    except (TypeError, ValueError):
+        raise HTTPException(422, "Delta numérique attendu.")
+    if not (-100.0 <= delta <= 100.0):
+        raise HTTPException(422, "Delta hors de [-100, 100].")
+
+    # Par le pont si le robot le fait tourner (quelques ms), par SSH sinon
+    # (une dizaine de secondes). Le resultat est le meme ; seul le delai change.
+    voie, ok, msg, valeur = "pont", False, "", None
+    par_pont = await _pont_appel(ip, "character.adjust", {"key": cle, "delta": delta})
+    if par_pont is not None:
+        ok = bool(par_pont.get("success"))
+        msg = _humeur_traduit(str(par_pont.get("message") or ""))
+        v = par_pont.get("new_value")
+        valeur = float(v) if isinstance(v, (int, float)) else None
+        sortie = json.dumps(par_pont, ensure_ascii=False)
+    else:
+        voie = "ssh"
+        g = chr(34)
+        requete = "{key: '" + cle + "', delta: " + repr(delta) + "}"
+        cmd = (_ROS_ENV + "; timeout 12 ros2 service call /character/adjust "
+               "sirius_msg/srv/AdjustState " + g + requete + g + _ROS_FIN)
+        sortie = await _ssh(ip, cmd, secondes=25)
+        ok = "success=True" in sortie
+        m = re.search(r"message='([^']*)'", sortie)
+        if m:
+            msg = _humeur_traduit(m.group(1))
+        m = re.search(r"new_value=(-?\d+(?:\.\d+)?)", sortie)
+        if m:
+            valeur = float(m.group(1))
+    borne = "borné à" in msg
+    return {"ok": ok, "cle": cle, "delta": delta, "valeur": valeur,
+            "message": msg, "borne": borne, "voie": voie,
+            "explication": ("Le firmware borne chaque appel (50 mesuré le 02/09) : "
+                            "répète l'ajustement pour aller plus loin.") if borne else "",
+            "sortie": sortie.strip()[-300:] if not ok else ""}
+
+
+# ── v2.9.2 ── « Plateau » : le mode scène ────────────────────────────────────
+# Toute seance serieuse commence par les memes gestes : mettre le comportement
+# autonome en pause, couper les actions aleatoires et le declenchement vocal,
+# allumer la detection. La console officielle les eparpille sur trois pages, et
+# nos propres releves des 30/08 et 01/09 ont buté dessus — robot qui fretille,
+# tete qui bouge, batterie qui fond.
+#
+# Ce mode les applique d'un geste ET RESTITUE L'ETAT D'AVANT en sortant. C'est
+# le point important : un outil qui change l'etat du robot doit savoir le lui
+# rendre. On capture donc AVANT d'appliquer, et on ne restitue que ce qu'on a
+# reellement capture — pas de valeur inventee.
+#
+# La posture de reference n'est PAS incluse par defaut : elle fait bouger le
+# robot, et une bascule d'interface ne doit pas surprendre celui qui la clique.
+# Elle se demande explicitement (posture=true).
+
+_PLATEAU_MODES = ("autonomous", "random_action", "ai", "voice")
+
+# Ce que le plateau impose. Rien d'autre n'est touche.
+_PLATEAU_CIBLE = {
+    "autonomous": False,      # le robot ne decide plus seul
+    "random_action": False,   # plus de gigotage au repos
+    "voice": False,           # le mot de reveil ne coupe plus une prise
+    "ai": False,              # pas de dialogue intempestif
+}
+
+_PLATEAU_ROUTE = {
+    "autonomous": (CMD_BEHAVIOR_PAUSE, lambda v: {"paused": not v}, "autonomous"),
+    "random_action": (CMD_RANDOM_ACTION, lambda v: {"enabled": v}, "random_action"),
+    "ai": (CMD_AI, lambda v: {"enabled": v}, "ai"),
+    "voice": (CMD_VOICE, lambda v: {"enabled": v}, "voice"),
+}
+
+
+class PlateauIn(BaseModel):
+    actif: bool
+    detection: bool = True     # allumer la vision pendant la scene
+    posture: bool = False      # revenir a la posture de reference — FAIT BOUGER
+
+
+async def _plateau_applique(cle: str, valeur: bool) -> dict:
+    cmd, corps, champ = _PLATEAU_ROUTE[cle]
+    r = await link.request(cmd, corps(valeur))
+    ok = bool((r or {}).get("success"))
+    if ok:
+        state.modes[champ] = valeur
+    return {"mode": cle, "valeur": valeur, "ok": ok}
+
+
+@app.get("/api/plateau")
+async def plateau_etat():
+    """Le robot est-il « sur le plateau » ? Et que restituera-t-on en sortant ?"""
+    return {
+        "actif": bool(state.plateau.get("actif")),
+        "depuis": state.plateau.get("depuis"),
+        "restitue": state.plateau.get("avant") or {},
+        "non_restituable": state.plateau.get("inconnus") or [],
+        "modes": state.modes,
+    }
+
+
+@app.post("/api/plateau")
+async def plateau_regle(p: PlateauIn):
+    """Entre ou sort du mode scène, en restituant l'état capturé à la sortie."""
+    if not state.connected:
+        raise HTTPException(409, "Robot non connecté.")
+    actions = []
+
+    if p.actif:
+        # 1. CAPTURER avant de changer quoi que ce soit. Une valeur inconnue
+        #    (None) n'est pas capturee : on ne restituera pas ce qu'on ignore.
+        avant = {k: state.modes.get(k) for k in _PLATEAU_MODES
+                 if state.modes.get(k) is not None}
+        if state.modes.get("detection") is not None:
+            avant["detection"] = state.modes.get("detection")
+        # Ce qu'on va changer SANS savoir le rendre : le robot ne nous a jamais
+        # dit sa valeur d'avant. On le dit franchement plutot que d'inventer un
+        # retour a false, qui serait une affirmation gratuite.
+        inconnus = [k for k in list(_PLATEAU_CIBLE) + ["detection"]
+                    if k not in avant]
+        state.plateau = {"actif": True, "depuis": now_iso(),
+                         "avant": avant, "inconnus": inconnus}
+        # 2. Appliquer la configuration de scene.
+        for cle, valeur in _PLATEAU_CIBLE.items():
+            actions.append(await _plateau_applique(cle, valeur))
+        if p.detection:
+            r = await link.request(CMD_VISION, {"enabled": True})
+            ok = bool((r or {}).get("success"))
+            if ok:
+                state.modes["detection"] = True
+            actions.append({"mode": "detection", "valeur": True, "ok": ok})
+        if p.posture:
+            # Meme chemin que /api/reset : returnPosition en priorite haute et
+            # couple maximal, sinon le comportement en cours l'ecrase.
+            r = await link.request(CMD_PLAY, {"file_path": ACTION_RESET_FILE,
+                                              "loop": False,
+                                              "priority": RESET_PRIORITY,
+                                              "torque": RESET_TORQUE})
+            ok = bool((r or {}).get("success"))
+            if ok:
+                await maj_posture("stand", "commande")
+            actions.append({"mode": "posture", "valeur": True, "ok": ok})
+    else:
+        avant = (state.plateau.get("avant") or {})
+        for cle in _PLATEAU_MODES:
+            if cle in avant:
+                actions.append(await _plateau_applique(cle, bool(avant[cle])))
+        if "detection" in avant:
+            r = await link.request(CMD_VISION, {"enabled": bool(avant["detection"])})
+            ok = bool((r or {}).get("success"))
+            if ok:
+                state.modes["detection"] = bool(avant["detection"])
+            actions.append({"mode": "detection", "valeur": bool(avant["detection"]),
+                            "ok": ok})
+        rendu = dict(avant)
+        state.plateau = {"actif": False, "depuis": None, "avant": {}, "inconnus": []}
+
+    rates = [a for a in actions if not a["ok"]]
+    return {"actif": bool(state.plateau.get("actif")),
+            "depuis": state.plateau.get("depuis"),
+            "restitue": (rendu if not p.actif else (state.plateau.get("avant") or {})),
+            "non_restituable": state.plateau.get("inconnus") or [],
+            "actions": actions,
+            "complet": not rates,
+            "modes": state.modes}
+
+
+# ── v2.9.2 ── disponibilité RÉELLE des routes de lecture ─────────────────────
+# L'openapi-map du robot declare ses 125 routes "availability: ready" — les 125,
+# sans exception, champ jamais renseigne. Ce n'est pas un diagnostic, c'est un
+# gabarit : /sensor/tof y est declaree prete depuis que le firmware l'a eteinte.
+# Un client ne peut donc pas s'y fier. Cette route eprouve les lectures une par
+# une et rend ce qu'elles font vraiment.
+# Verifie le 02/09/2026 — voir docs/VERIF_MACHINE_20260902_disponibilite_reelle.md
+
+# Ecartees VOLONTAIREMENT : elles ne sont pas dangereuses pour le robot, mais
+# elles ont un effet hors de lui, et une sonde de diagnostic ne doit pas en
+# avoir. On les affiche quand meme, marquees "non sondee", pour que personne ne
+# croie a un oubli.
+# Chaque motif porte une CLE : le texte francais reste ici pour les clients qui
+# lisent l'API directement, la cle permet a l'interface de le traduire.
+_DISPO_ECARTEES = {
+    "/ota/check": ("ecartee.ota", "contacterait le serveur du constructeur"),
+    "/network/scan": ("ecartee.scan", "declencherait un balayage Wi-Fi"),
+    "/action-file/download": ("ecartee.telecharge", "telechargerait un fichier"),
+}
+
+# Les routes de vision codent "aucun resultat" en 503 (defaut verifie le
+# 02/09). Pour elles, un 503 n'est pas une indisponibilite.
+_DISPO_503_VIDE = {"/vision/faces", "/vision/gestures", "/vision/objects",
+                   "/gait-trajectory/query"}
+
+_DISPO_ROUTES = [
+    "/system/ping", "/battery/status", "/battery/charging",
+    "/vision/faces", "/vision/gestures", "/vision/objects",
+    "/motor/status", "/motor/temperature", "/motor/mode",
+    "/material/local-list", "/feedback/config",
+    "/user/theme", "/user/language", "/user/mbti", "/user/robot-mode",
+    "/user/ritual-status", "/user/node-parameter",
+    "/emotion/history",
+    "/network/scan", "/network/hotspot/status", "/network/saved",
+    "/ota/check", "/ota/status", "/ota/config",
+    "/action/list", "/action/metadata", "/action/status", "/action-file/download",
+    "/factory-test/record/status", "/factory-test/files",
+    "/hardware/audio/record/status",
+    "/skill/list", "/ai/credentials/status", "/ai/character",
+    "/lifecycle/states", "/logs",
+    "/gait-trajectory/query", "/sync/time", "/sync/chrony/status",
+    "/sensor/tof", "/sensor/imu",
+    "/transform/status", "/transform/body", "/transform/head",
+    "/transform/foot-point/front-left", "/transform/foot-point/front-right",
+    "/transform/foot-point/back-left", "/transform/foot-point/back-right",
+    "/tree/list",
+]
+
+
+def _dispo_creuse(brut: str):
+    """La reponse est-elle structurellement vide ? On SIGNALE, on ne conclut pas.
+
+    Rend (cle, texte francais) ou ("", "").
+    """
+    if not brut or len(brut) <= 2:
+        return ("creux.corpsVide", "corps vide")
+    if '"valid": false' in brut or '"valid":false' in brut:
+        if '"valid": true' not in brut and '"valid":true' not in brut:
+            return ("creux.validFalse", "tous les champs valid=false")
+    nombres = re.findall(r"-?\d+(?:\.\d+)?", brut)
+    if len(nombres) >= 4 and all(float(x) == 0 for x in nombres):
+        return ("creux.zeros", "toutes les valeurs numeriques a zero")
+    if re.search(r'"(data|items|list|results)"\s*:\s*\[\s*\]', brut):
+        return ("creux.listeVide", "liste vide")
+    return ("", "")
+
+
+@app.get("/api/disponibilite")
+async def disponibilite():
+    """Eprouve les routes de LECTURE du robot et rend leur etat reel.
+
+    Que des GET, aucun service appele, aucun moteur, aucun son.
+    Renvoie toujours 200 : l'indisponibilite d'une route est une information.
+    """
+    ip = (state.robot_ip or "").strip()
+    if not ip:
+        return {"disponible": False, "motif": "robot_non_connecte",
+                "explication": "Connecte-toi au robot d'abord.", "routes": []}
+
+    base = f"http://{ip}:{ROBOT_REST_PORT}/api/v1"
+    verrou = asyncio.Semaphore(6)     # on ne noie pas le petit serveur du robot
+
+    async def une(client, chemin: str) -> dict:
+        if chemin in _DISPO_ECARTEES:
+            cle, txt = _DISPO_ECARTEES[chemin]
+            return {"route": chemin, "code": None, "ms": None,
+                    "verdict": "non_sondee", "signal_cle": cle, "signal": txt}
+        async with verrou:
+            t0 = time.monotonic()
+            try:
+                r = await client.get(base + chemin)
+            except Exception as e:
+                return {"route": chemin, "code": None,
+                        "ms": int((time.monotonic() - t0) * 1000),
+                        "verdict": "muette", "signal_cle": "", "signal": str(e)[:120]}
+            ms = int((time.monotonic() - t0) * 1000)
+        code = r.status_code
+        if code == 503 and chemin in _DISPO_503_VIDE:
+            # Le verdict decrit la SANTE de la route, pas le contenu du champ.
+            # Un 503 ici veut dire "rien a voir en ce moment" : la route marche.
+            # C'est exactement ce qu'il ne faut pas compter comme une panne.
+            return {"route": chemin, "code": code, "ms": ms, "verdict": "repond",
+                    "signal_cle": "creux.vision503",
+                    "signal": "503 = aucun resultat sur ce firmware, pas une panne"}
+        if code != 200:
+            return {"route": chemin, "code": code, "ms": ms,
+                    "verdict": "erreur", "signal_cle": "", "signal": ""}
+        cle, txt = _dispo_creuse(r.text or "")
+        return {"route": chemin, "code": code, "ms": ms,
+                "verdict": "vide" if cle else "repond",
+                "signal_cle": cle, "signal": txt}
+
+    async with httpx.AsyncClient(timeout=8) as c:
+        routes = await asyncio.gather(*[une(c, x) for x in _DISPO_ROUTES])
+
+    compte = {"repond": 0, "vide": 0, "erreur": 0, "muette": 0, "non_sondee": 0}
+    for x in routes:
+        compte[x["verdict"]] = compte.get(x["verdict"], 0) + 1
+    return {"disponible": True, "motif": "ok", "explication": "",
+            "routes": list(routes), "compte": compte,
+            "total": len(routes), "horodatage": now_iso()}
+
+
+@app.get("/api/perception")
+async def perception_etat():
+    """Ce que le robot voit a l'instant : visages, gestes, objets.
+
+    Lecture seule, par le REST du robot. Aucun moteur, aucun son.
+    Renvoie toujours 200 : une camera qui ne voit rien est une information.
+    """
+    ip = (state.robot_ip or "").strip()
+    if not ip:
+        return {"disponible": False, "motif": "robot_non_connecte",
+                "explication": "Connecte-toi au robot d'abord.", "vision": {}}
+    sortie = {}
+    async with httpx.AsyncClient(timeout=6) as c:
+        for nom, chemin in _VISION_ROUTES:
+            sortie[nom] = await _vision_une(c, ip, chemin)
+    injoignables = [k for k, v in sortie.items() if v.get("etat") == "injoignable"]
+    return {
+        "disponible": len(injoignables) < len(_VISION_ROUTES),
+        "motif": "ok" if not injoignables else "partiel",
+        "explication": "",
+        "vision": sortie,
+        "horodatage": now_iso(),
+    }
+
+
+@app.get("/api/perception/faits")
+async def perception_faits():
+    """La memoire de travail du robot : /perception/state, avec la peremption.
+
+    Chaque fait porte sa date d'apparition et sa duree de vie (ttl_s). Passe par
+    SSH : ce topic n'est pas expose sur le REST. Lecture seule.
+    """
+    ip = (state.robot_ip or "").strip()
+    if not ip:
+        raise HTTPException(409, "IP du robot inconnue : connecte-toi d'abord.")
+    cmd = (_ROS_ENV + "; timeout 8 ros2 topic echo --once /perception/state 2>/dev/null")
+    sortie = await _ssh(ip, cmd, secondes=20)
+    faits = []
+    courant = {}
+    maintenant = None
+    for ligne in sortie.splitlines():
+        t = ligne.strip()
+        if t.startswith("- key:"):
+            if courant:
+                faits.append(courant)
+            courant = {"cle": t.split(":", 1)[1].strip().strip("'\"")}
+        elif t.startswith("value:") and courant:
+            courant["valeur"] = t.split(":", 1)[1].strip().strip("'\"")
+        elif t.startswith("ttl_s:") and courant:
+            try:
+                courant["ttl_s"] = float(t.split(":", 1)[1].strip())
+            except ValueError:
+                pass
+        elif t.startswith("sec:"):
+            try:
+                v = int(t.split(":", 1)[1].strip())
+            except ValueError:
+                continue
+            if maintenant is None:
+                maintenant = v          # le premier "sec:" est l'estampille de la trame
+            elif courant is not None and "depuis_s" not in courant:
+                courant["depuis_s"] = max(0, maintenant - v)
+    if courant:
+        faits.append(courant)
+    # PRUDENCE : "since" est la date du dernier CHANGEMENT de valeur, pas celle
+    # de la derniere observation. Mesure du 02/09 : un visage bien present dans
+    # le champ affichait since = t-40 s avec ttl_s = 6 s. Comparer les deux et
+    # en conclure "perime" serait donc FAUX. On expose les deux nombres et on
+    # laisse l'utilisateur lire, sans verdict que nous ne pouvons pas etayer.
+    return {"ok": bool(faits), "faits": faits,
+            "explication": ("Chaque fait porte la date de son dernier changement de "
+                            "valeur (inchange depuis) et une duree de vie declaree par "
+                            "le firmware. Les deux ne se comparent pas : un fait vrai en "
+                            "continu garde une date ancienne sans etre perime pour "
+                            "autant. Semantique exacte du ttl : a confirmer."),
+            "sortie": sortie.strip()[-400:] if not faits else ""}
 
 
 @app.post("/api/vision/detection")
@@ -2117,6 +2828,328 @@ async def led(p: LedIn):
     return {"ok": True, "envoye": trame}
 
 
+# ═══════════════════════════ Le repos des servos ═══════════════════════════
+#
+# POURQUOI CETTE SECTION EXISTE. Mesuré sur la machine le 06/09 : **couché, les
+# quatorze servos travaillent toujours**. Charge commandée à 307 ‰ dans une
+# posture « au sol », et l'arrière du robot chaud au toucher — ce sont les
+# épaules qui portent. Un Sirius allumé chauffe en permanence, même immobile.
+#
+# `lie_default_idle` n'est pas une position de repos : c'est une pose
+# ACTIVEMENT TENUE, pattes avant en l'air. La vraie position de repos est celle
+# que la gravité donne quand plus rien ne tient.
+#
+# CE QUE ÇA FAIT. Coucher, puis couper le couple des quatorze moteurs. Mesuré :
+# la charge commandée tombe de **307 ‰ à 5 ‰** et y reste. Le robot se pose,
+# et il cesse de consommer pour ne rien faire.
+#
+# ⚠️ COUPER LE COUPLE DEBOUT FAIT S'EFFONDRER LE ROBOT. Cette route couche donc
+# TOUJOURS avant de couper, et refuse de couper si le coucher a échoué.
+#
+# Deux notes matérielles, relevées à la main le 06/09 : il n'y a **aucun moteur
+# au genou** — tout est à l'épaule, la jambe est menée par des tringles. Et le
+# robot **n'a aucune sonde de température moteur** : sur toute la machine il
+# n'existe qu'une zone thermique, celle du processeur.
+#
+# ⚠️ CE QUE CETTE ROUTE NE FAIT PAS, ET QU'ELLE CROYAIT FAIRE. Nous avions écrit
+# ici qu'une patte restée raide après le couple 0 était « la timonerie et non
+# l'électricité ». **C'est faux, et l'épreuve qui le montre est de Phil :**
+# robot ÉTEINT, les pattes sont molles et pendent selon la façon dont on le
+# tient ; robot allumé au couple 0, il reste raide dans sa position et il faut
+# faire tourner les moteurs avec les pattes pour le bouger. Le réducteur est
+# donc rétro-entraînable : la raideur est ÉLECTRIQUE.
+#
+# L'explication est le troisième mode d'un pont en H, celui qu'on oublie :
+# asservi (dur, et ça ramène) · roue libre (mou, ça pend) · FREIN (enroulements
+# court-circuités : ça résiste sans jamais ramener). Couple 0 met la LIMITE de
+# couple à zéro — le robot n'a plus la force de se tenir — et laisse un frein
+# PASSIF, qui explique la raideur.
+#
+# ★ ET LE FREIN NE COÛTE RIEN : ÉPROUVÉ À L'OREILLE, LE 06/09 AU SOIR. Le robot
+# émet depuis toujours un sifflement très aigu. Aller-retour fait par de jeunes
+# oreilles, celles qui l'entendent :
+#
+#     arrêt d'action ....... bruit        mise au repos ....... SILENCE
+#     redémarrage .......... bruit        couple rendu ........ bruit
+#
+# Le sifflement suit donc le couple, dans les deux sens. Et il vient de
+# l'AVANT, entre les deux épaules — c'est-à-dire du corps, pas des moteurs :
+# la signature d'un convertisseur à découpage qui chante d'autant plus fort
+# qu'on lui tire du courant. Cette machine n'a ni sonde de courant ni sonde de
+# température moteur (vérifié) : son alimentation est donc le seul ampèremètre
+# dont on dispose, et il dit que le couple 0 arrête la consommation.
+#
+# Cette route promet donc bien le repos — sans ouvrir les moteurs, mais en
+# cessant de brûler de l'énergie. La raideur qui reste est un frein passif.
+COUPLE_MAX = 2047        # la valeur qu'envoie l'application du constructeur
+COUPLE_SERVICE = "/device_modbus/set_motor_torque"
+COUPLE_TYPE = "sirius_msg/srv/SetMotorTorque"    # lu sur le robot, pas déduit
+
+
+# ★ 06/09, observé par Phil : demandé depuis la station DEBOUT, le Repos part
+# en boucle — couché, debout, couché, debout. La cause exacte n'est pas établie,
+# mais un défaut certain l'est : cette route commandait une posture à un robot
+# qui décide encore pour lui-même. Comportement autonome et actions aléatoires
+# tournent, et ils REDÉCIDENT la posture pendant qu'on la lui impose. Une
+# commande de posture sur un robot qui délibère n'est pas une commande, c'est
+# un avis. On fait donc taire les deux commutateurs qui font bouger le corps —
+# et seulement ceux-là : ni la voix ni l'IA ne déplacent une patte.
+_REPOS_MODES = ("autonomous", "random_action")
+
+
+class ReposIn(BaseModel):
+    actif: bool
+    coucher: bool = True     # coucher d'abord ; ne se désactive que sciemment
+    silence: bool = True     # faire taire l'autonomie ; ne se lève que sciemment
+
+
+async def _couple(ip: str, valeur: int) -> dict:
+    """Écrit le même couple sur les quatorze moteurs."""
+    requete = ('{motor_indices: [], torque_values: [%d], set_all: true}' % valeur)
+    cmd = (_ROS_ENV + "; ros2 service call " + COUPLE_SERVICE + " " + COUPLE_TYPE
+           + ' "' + requete + '"' + _ROS_FIN)
+    sortie = (await _ssh(ip, cmd)).strip()
+    return {"ok": ("success=True" in sortie or "success: true" in sortie),
+            "couple": valeur, "sortie": sortie[:300]}
+
+
+@app.get("/api/repos")
+async def repos_etat():
+    return {"actif": bool(state.repos.get("actif")),
+            "depuis": state.repos.get("depuis"),
+            "restitue": state.repos.get("avant") or {},
+            "non_restituable": state.repos.get("inconnus") or [],
+            "couple_max": COUPLE_MAX,
+            "charge": (state.motors or {}).get("peak"),
+            "robot_connecte": bool(link and link.ws)}
+
+
+@app.post("/api/repos")
+async def repos_regle(p: ReposIn):
+    """Endort les servos, ou les réveille."""
+    ip = _robot_ip_ou_409()
+    actions = []
+
+    if not p.actif:
+        # Le couple d'abord : on ne rend pas l'autonomie à un robot mou.
+        r = await _couple(ip, COUPLE_MAX)
+        actions.append(r)
+        rendu = {}
+        if r["ok"]:
+            avant = (state.repos.get("avant") or {})
+            for cle in _REPOS_MODES:
+                if cle in avant:
+                    actions.append(await _plateau_applique(cle, bool(avant[cle])))
+                    rendu[cle] = bool(avant[cle])
+            state.repos = {"actif": False, "depuis": None,
+                           "avant": {}, "inconnus": []}
+        note = "Couple rendu aux quatorze moteurs. Le robot tient de nouveau ses postures."
+        if rendu:
+            note += " Autonomie restituée : %s." % ", ".join(sorted(rendu))
+        return {"actif": bool(state.repos.get("actif")), "actions": actions,
+                "complet": r["ok"], "rendu": rendu, "note": note}
+
+    # ── 1. LE RÉVEIL S'ÉPROUVE AVANT L'ENDORMISSEMENT ───────────────────
+    # Règle acquise le 02/09 sur l'humeur : le chemin de restitution se prouve
+    # avant de s'autoriser l'aller, et par le même service. Un robot qu'on
+    # endort sans savoir le réveiller est un robot qu'on a cassé.
+    essai = await _couple(ip, COUPLE_MAX)
+    actions.append(essai)
+    if not essai["ok"]:
+        raise HTTPException(502, "Le service de couple ne répond pas — on ne "
+                                 "coupe rien tant que le réveil n'est pas prouvé.")
+
+    # ── 1 bis. FAIRE TAIRE CE QUI DÉCIDE, AVANT DE COMMANDER ────────────
+    # On capture d'abord ce qu'on va devoir rendre, et on ne rend que ce qu'on
+    # a réellement lu : pas de valeur inventée. Ce que le robot ne nous a jamais
+    # dit, on le déclare non restituable au lieu de le deviner.
+    avant = {}
+    inconnus = []
+    if p.silence:
+        avant = {k: state.modes.get(k) for k in _REPOS_MODES
+                 if state.modes.get(k) is not None}
+        inconnus = [k for k in _REPOS_MODES if k not in avant]
+        for cle in _REPOS_MODES:
+            actions.append(await _plateau_applique(cle, False))
+        await asyncio.sleep(0.8)      # le temps que le robot cesse de décider
+
+    # ── 2. coucher, et vérifier que ça a été accepté ────────────────────
+    if p.coucher:
+        try:
+            couche = await set_posture(PostureIn(posture="ground"))
+        except HTTPException as e:
+            raise HTTPException(502, "Impossible de coucher le robot (%s) — on "
+                                     "ne coupe pas le couple d'un robot debout."
+                                     % e.detail)
+        actions.append({"ok": bool(couche.get("ok")), "posture": "ground",
+                        "action": couche.get("action")})
+        if not couche.get("ok"):
+            raise HTTPException(502, "Le coucher n'a pas été accepté — on ne "
+                                     "coupe pas le couple d'un robot debout.")
+        await asyncio.sleep(4.0)          # le temps que la posture s'établisse
+
+    # ── 3. couper ───────────────────────────────────────────────────────
+    r = await _couple(ip, 0)
+    actions.append(r)
+    if r["ok"]:
+        state.repos = {"actif": True, "depuis": now_iso(),
+                       "avant": avant, "inconnus": inconnus}
+    note = ("Couple coupé sur les quatorze moteurs : le robot cesse de tenir "
+            "ses postures et se pose comme la gravité le décide. Il reste "
+            "raide au toucher — l'étage de puissance freine peut-être encore, "
+            "ce n'est pas mesuré.")
+    if inconnus:
+        note += (" ⚠️ Non restituable au réveil : %s — le robot ne nous avait "
+                 "jamais dit leur valeur d'avant." % ", ".join(sorted(inconnus)))
+    return {"actif": bool(state.repos.get("actif")), "actions": actions,
+            "complet": r["ok"], "inconnus": inconnus, "note": note}
+
+
+# ═══════════════════════ L'orgue à 18 LED (audio-réactif) ═══════════════════════
+# Le navigateur analyse le son (micro ou fichier) et envoie une trame de
+# couleurs ; le helper la relaie sur le canal UDP des LED. Un WebSocket plutôt
+# qu'une route HTTP par image : à 30 images par seconde, une requête HTTP par
+# trame ferait dix fois le travail utile en poignées de main.
+#
+# Trois garde-fous, tous ici et pas dans la page — une page se contourne :
+#   1. CADENCE : au-delà de ORGUE_HZ_MAX, la trame est ignorée (pas mise en
+#      file : une file prendrait du retard et l'orgue jouerait le passé).
+#   2. LED SEULEMENT : ce canal n'accepte que `head` et `body`. Aucun autre
+#      champ n'est lu, donc rien ici ne peut faire bouger le robot.
+#   3. EXTINCTION : à la fermeture, on rend les LED à la couleur d'origine du
+#      constructeur. Le canal UDP ne se relit pas — on ne peut donc pas
+#      restituer « ce qu'il y avait avant » ; on le dit plutôt que de le
+#      laisser croire.
+ORGUE_HZ_MAX = 40
+
+
+class OrgueTrameIn(BaseModel):
+    head: Optional[list] = None      # 12 × [r,v,b]
+    body: Optional[list] = None      # 6 × [r,v,b]
+    tenir_ms: int = 0                # 0 = une seule trame ; sinon on répète
+
+
+def _orgue_ip() -> str:
+    """La même résolution d'adresse que `/api/led`, et pas une autre.
+
+    Défaut corrigé le 06/09 : cette section lisait `state.robot_ip` quand tout
+    le reste du kit passe par `link.ip or state.robot_ip`. Deux chemins vers la
+    même chose finissent toujours par diverger — celui-ci pouvait annoncer
+    « aucun robot » alors que les LED répondaient parfaitement par l'autre.
+    """
+    return _robot_ip_ou_409()
+
+
+@app.get("/api/orgue")
+async def orgue_etat():
+    ip = (link.ip if link else None) or state.robot_ip
+    return {"hz_max": ORGUE_HZ_MAX, "tete": LED_TETE, "corps": LED_CORPS,
+            "defaut": LED_DEFAUT, "robot_connecte": bool(link and link.ws),
+            "robot_ip": ip, "udp": LED_UDP_PORT}
+
+
+@app.post("/api/orgue/trame")
+async def orgue_trame(p: OrgueTrameIn):
+    """Une trame de LED, en HTTP.
+
+    Pourquoi cette route existe à côté du WebSocket : pour SÉPARER LES COUCHES.
+    Le flux audio a besoin d'un canal permanent, mais l'essai de câblage, lui,
+    n'en a aucun besoin — et quand rien ne s'allume, il faut pouvoir dire si
+    c'est le canal ou le chemin des LED. Celle-ci emprunte exactement le même
+    chemin UDP que `/api/led`, sans WebSocket entre les deux.
+    """
+    ip = _orgue_ip()
+    trame = {"head_led": _serie(p.head, LED_DEFAUT, LED_TETE),
+             "body_led": _serie(p.body, LED_DEFAUT, LED_CORPS)}
+
+    # ── TENIR, et pourquoi c'est nécessaire ─────────────────────────────
+    # Mesuré le 06/09 sur le vrai robot : une trame unique ne donne au mieux
+    # qu'un « flash très rapide », comportement autonome pourtant déjà à
+    # l'arrêt. Quelque chose repeint les LED en continu — elles portent
+    # l'humeur du robot, et ce n'est pas l'arbre de comportement qui le fait.
+    # Pour qu'une couleur SE VOIE, il faut donc la réémettre, et c'est au
+    # helper de le faire : à 25 Hz, un script PowerShell ne tient pas la
+    # cadence, et l'on mesurerait sa lenteur en croyant mesurer le robot.
+    duree = max(0, min(15000, int(p.tenir_ms or 0)))
+    if duree == 0:
+        _envoie_udp(ip, LED_UDP_PORT, trame)
+        return {"ok": True, "ip": ip, "port": LED_UDP_PORT,
+                "trames": 1, "tenu_ms": 0, "envoye": trame}
+
+    intervalle = 1.0 / ORGUE_HZ_MAX
+    fin = time.monotonic() + duree / 1000.0
+    n = 0
+    while time.monotonic() < fin:
+        _envoie_udp(ip, LED_UDP_PORT, trame)
+        n += 1
+        await asyncio.sleep(intervalle)
+    # L'UDP n'accuse rien : « envoyé » veut dire que les trames sont parties.
+    return {"ok": True, "ip": ip, "port": LED_UDP_PORT,
+            "trames": n, "tenu_ms": duree, "hz": round(n / (duree / 1000.0), 1),
+            "envoye": trame}
+
+
+@app.websocket("/ws/orgue")
+async def ws_orgue(ws: WebSocket):
+    await ws.accept()
+    ip = (link.ip if link else None) or state.robot_ip
+    if not ip:
+        await ws.send_text(json.dumps({"ok": False, "code": "pas_de_robot",
+                                       "erreur": "Aucun robot connecté."}))
+        await ws.close()
+        return
+    await ws.send_text(json.dumps({"ok": True, "code": "pret", "ip": ip,
+                                   "port": LED_UDP_PORT, "hz_max": ORGUE_HZ_MAX}))
+    envoyees = ignorees = 0
+    dernier = 0.0
+    intervalle = 1.0 / ORGUE_HZ_MAX
+    try:
+        while True:
+            brut = await ws.receive_text()
+            try:
+                m = json.loads(brut)
+            except Exception:
+                continue
+            if m.get("stop"):
+                break
+            maintenant = time.monotonic()
+            if maintenant - dernier < intervalle:
+                ignorees += 1
+                continue
+            dernier = maintenant
+            try:
+                trame = {"head_led": _serie(m.get("head"), LED_DEFAUT, LED_TETE),
+                         "body_led": _serie(m.get("body"), LED_DEFAUT, LED_CORPS)}
+            except HTTPException as e:
+                # une couleur mal formée ne doit pas tuer le canal : on le dit
+                # et on continue, sinon la page se reconnecte en boucle sans
+                # jamais savoir pourquoi.
+                await ws.send_text(json.dumps({"ok": False, "code": "couleur",
+                                               "erreur": str(e.detail)}))
+                continue
+            _envoie_udp(ip, LED_UDP_PORT, trame)
+            envoyees += 1
+            if envoyees % 30 == 0:                 # un accusé de temps en temps
+                await ws.send_text(json.dumps({"ok": True, "envoyees": envoyees,
+                                               "ignorees": ignorees}))
+    except (WebSocketDisconnect, RuntimeError):
+        pass
+    except Exception as e:
+        print(f"[orgue] {e}")
+    finally:
+        # on repose les LED sur la couleur du constructeur, quoi qu'il arrive
+        try:
+            _envoie_udp(ip, LED_UDP_PORT,
+                        {"head_led": [list(LED_DEFAUT) for _ in range(LED_TETE)],
+                         "body_led": [list(LED_DEFAUT) for _ in range(LED_CORPS)]})
+        except Exception:
+            pass
+        try:
+            await ws.close()
+        except Exception:
+            pass
+
+
 # ═══════════════════════════ marche pas-à-pas ═══════════════════════════
 # gait_step_move : le robot exécute un NOMBRE de foulées donné puis s'arrête de
 # lui-même — plus sûr qu'un flux gait_control continu qu'il faut penser à couper.
@@ -2213,6 +3246,149 @@ async def set_volume(p: VolumeIn):
     return out
 
 
+# ═══════════════════════════ La Boîte noire ═══════════════════════════
+# Enregistrement et rejeu des onze flux poussés par le robot.
+#
+# Deux principes tiennent toute cette section :
+#   1. Le rejeu ne parle JAMAIS au robot. Il réémet vers le navigateur des
+#      trames déjà écrites, marquées `rejeu: true`. Aucune route ci-dessous
+#      n'appelle `link.request`, et c'est vérifiable d'un coup d'œil.
+#   2. L'original ne se réécrit pas. « Couper » écrit un NOUVEL enregistrement ;
+#      une boîte noire modifiable ne prouve plus rien.
+
+
+class BoiteEnregistrerIn(BaseModel):
+    actif: bool
+    nom: Optional[str] = None
+    pistes: Optional[list] = None
+    note: str = ""
+
+
+class BoiteRejeuIn(BaseModel):
+    nom: str
+    vitesse: float = 1.0
+    depart_ms: int = 0
+    fin_ms: Optional[int] = None
+    pistes: Optional[list] = None
+    boucle: bool = False
+
+
+class BoiteCoupeIn(BaseModel):
+    nom: str
+    vers: str
+    depart_ms: int = 0
+    fin_ms: Optional[int] = None
+    pistes: Optional[list] = None
+
+
+def _boite_ou_503():
+    if boite_noire is None:
+        raise HTTPException(503, "boite_noire.py absent ou illisible : " + _BOITE_ERREUR)
+    return boite_noire
+
+
+@app.get("/api/boite")
+async def boite_etat():
+    if boite_noire is None:
+        return {"disponible": False, "raison": _BOITE_ERREUR}
+    return {
+        "disponible": True,
+        "enregistrement": boite_noire.enregistreur.etat(),
+        "rejeu": boite_noire.rejeu.etat(),
+        "pistes_connues": list(boite_noire.PISTES_CONNUES),
+        "robot_connecte": bool(link and link.ws),
+    }
+
+
+@app.post("/api/boite/enregistrer")
+async def boite_enregistrer(p: BoiteEnregistrerIn):
+    bn = _boite_ou_503()
+    try:
+        if p.actif:
+            # On n'exige pas que le robot soit connecté : enregistrer un
+            # silence est une mesure comme une autre, et c'est ainsi qu'on
+            # constate une coupure de flux.
+            return bn.enregistreur.demarrer(p.nom, p.pistes, p.note, VERSION)
+        return bn.enregistreur.arreter()
+    except (RuntimeError, ValueError) as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/boite/liste")
+async def boite_liste():
+    return {"enregistrements": _boite_ou_503().lister()}
+
+
+@app.get("/api/boite/resume/{nom}")
+async def boite_resume(nom: str):
+    try:
+        return _boite_ou_503().resumer(nom)
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/boite/densite/{nom}")
+async def boite_densite(nom: str, colonnes: int = 240):
+    """La FORME du flux, pas son contenu : de quoi dessiner la table de montage
+    sans transférer l'enregistrement entier au navigateur."""
+    try:
+        return _boite_ou_503().densite(nom, max(20, min(2000, colonnes)))
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/boite/rejeu")
+async def boite_rejeu(p: BoiteRejeuIn):
+    bn = _boite_ou_503()
+    try:
+        return await bn.rejeu.demarrer(p.nom, broadcast, p.vitesse, p.depart_ms,
+                                       p.fin_ms, p.pistes, p.boucle)
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/boite/rejeu/arreter")
+async def boite_rejeu_arreter():
+    bn = _boite_ou_503()
+    etat = await bn.rejeu.arreter()
+    await broadcast({"type": "rejeu", "etat": "arrete"})
+    return etat
+
+
+@app.post("/api/boite/rejeu/pause")
+async def boite_rejeu_pause(p: BoolIn):
+    bn = _boite_ou_503()
+    bn.rejeu.en_pause = bool(p.enabled)
+    return bn.rejeu.etat()
+
+
+@app.post("/api/boite/couper")
+async def boite_couper(p: BoiteCoupeIn):
+    bn = _boite_ou_503()
+    try:
+        return bn.couper(p.nom, p.vers, p.depart_ms, p.fin_ms, p.pistes)
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+    except (RuntimeError, ValueError) as e:
+        raise HTTPException(400, str(e))
+
+
+@app.delete("/api/boite/{nom}")
+async def boite_supprimer(nom: str):
+    try:
+        return _boite_ou_503().supprimer(nom)
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 # vit à côté de ce script ; le montage de l'interface React, plus bas, ne la
 # voit pas puisque cette route est déclarée avant lui.
 DEAMB_PAGE = Path(__file__).resolve().parent / "deambulation.html"
@@ -2239,7 +3415,12 @@ async def enchainements_page():
                         headers={"Cache-Control": "no-store"})
 
 
+BOITE_PAGE = Path(__file__).resolve().parent / "boite_noire.html"
+ORGUE_PAGE = Path(__file__).resolve().parent / "orgue.html"
+SIFFLEMENT_PAGE = Path(__file__).resolve().parent / "sifflement.html"
 YEUX_PAGE = Path(__file__).resolve().parent / "yeux.html"
+PERCEPTION_PAGE = Path(__file__).resolve().parent / "perception.html"
+I18N_JS = Path(__file__).resolve().parent / "i18n.js"
 TABLEAU_PAGE = Path(__file__).resolve().parent / "tableau.html"
 ACCUEIL_PAGE = Path(__file__).resolve().parent / "accueil.html"
 
@@ -2257,6 +3438,54 @@ async def yeux_page():
     if not YEUX_PAGE.is_file():
         raise HTTPException(404, "yeux.html absent du dossier du kit")
     return FileResponse(str(YEUX_PAGE), media_type="text/html; charset=utf-8",
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get("/i18n.js")
+async def i18n_js():
+    """Le moteur de traduction partage par les pages autonomes.
+
+    Servi en no-store comme les pages elles-memes : ce fichier n'a pas
+    d'empreinte dans son nom, contrairement au paquet de l'interface, donc il ne
+    doit jamais etre mis en cache (lecon du 26/07).
+    """
+    if not I18N_JS.is_file():
+        raise HTTPException(404, "i18n.js absent du dossier du kit")
+    return FileResponse(str(I18N_JS), media_type="application/javascript; charset=utf-8",
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get("/perception")
+async def perception_page():
+    if not PERCEPTION_PAGE.is_file():
+        raise HTTPException(404, "perception.html absent du dossier du kit")
+    return FileResponse(str(PERCEPTION_PAGE), media_type="text/html; charset=utf-8",
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get("/boite")
+async def boite_page():
+    if not BOITE_PAGE.is_file():
+        raise HTTPException(404, "boite_noire.html absent du dossier du kit")
+    return FileResponse(str(BOITE_PAGE), media_type="text/html; charset=utf-8",
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get("/orgue")
+async def orgue_page():
+    if not ORGUE_PAGE.is_file():
+        raise HTTPException(404, "orgue.html absent du dossier du kit")
+    return FileResponse(str(ORGUE_PAGE), media_type="text/html; charset=utf-8",
+                        headers={"Cache-Control": "no-store"})
+
+
+# Le sonomètre : une page qui ÉCOUTE, et qui ne parle jamais au robot. Elle n'a
+# donc aucune route d'API — tout se passe dans le navigateur, micro compris.
+@app.get("/sifflement")
+async def sifflement_page():
+    if not SIFFLEMENT_PAGE.is_file():
+        raise HTTPException(404, "sifflement.html absent du dossier du kit")
+    return FileResponse(str(SIFFLEMENT_PAGE), media_type="text/html; charset=utf-8",
                         headers={"Cache-Control": "no-store"})
 
 

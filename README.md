@@ -83,7 +83,7 @@ Measured on the machine:
 | **Self-occlusion** | It sees its **own front legs** at the bottom of the field (a hand in front drops the bottom row by only 18 %, versus 80 % for the top rows) and its **own jaw** at the top — a phantom obstacle at 191 mm, σ = 5 mm across ten sessions |
 | **Free-fall detection, for free** | The bottom rows see the floor at ~20 and ~30 cm. When the floor disappears — table edge, stair — they saturate to 2047. ⚠️ **Never yet tested on a real edge.** Do not treat it as a working safety feature |
 | **Head control** | `/kinematics/ik_subscriber/head_euler_follow` (`geometry_msgs/Point`), **radians**: `x` = pitch, `y` = yaw, `z` no effect. Stay under 0.35 rad. No angle readback exists |
-| **IMU** | `/state_sensor/imu_onbody/imu_publisher/imu_data` and `…/imu_angle` — readable, and absent from the spec sheet |
+| **IMU** | `/state_sensor/imu_onbody/imu_publisher/imu_data` and `…/imu_angle`, or `GET /api/v1/sensor/imu` over REST — readable, and absent from the spec sheet. Quaternion, acceleration, angular velocity, data age 0–3 ms; two independent derivations of tilt agree within a tenth of a degree. **⚠️ Do not read roll and pitch from the quaternion.** With no magnetometer, yaw drifts freely, and that drift enters the Euler decomposition: the same action replayed twenty minutes later returned the same amplitude and the same gain with a direction rotated by 208°. Read tilt from the **accelerometer** — gravity is expressed in the body frame and knows nothing of yaw — and only while the robot is at rest, since its own acceleration adds to gravity as soon as it moves. Details: `docs/VERIF_MACHINE_20260903_fidelite.md`. |
 | **Motor load** | `motor-load`, 14 motors, ±1000 ‰ of PWM. Normal peak ~540 ‰ at any speed; a stalled motor sustains 950–985 ‰. **The discriminant is duration, not amplitude** |
 | **Camera** | Works over WebRTC, signalling on port **8766** (not 8765) — while the official app documentation says head image transmission is "not available, please wait" |
 | **Three contradictory top speeds** | Spec sheet 0.4 m/s · WebSocket API docs 0.28 m/s · `ros2 param dump` on the machine 0.24 m/s. The last one governs actual behaviour |
@@ -108,6 +108,36 @@ Full detail, including the 59-command protocol and the complete ROS inventory
 (29 distinct nodes, ~130 topics), is in [`docs/`](docs/).
 
 ---
+
+### Action files can be written, not just played
+
+The robot's 180+ actions are real RIFF/AVI containers: greyscale Y800 streams
+at 100 fps, each "frame" being JSON padded to a fixed size **with spaces**. The
+format is fully decoded — and **the manufacturer's own compiler cannot tell our
+containers from its own**, producing a byte-identical `.sact`. Better still: its
+**player reads our `.avi` directly, with no compilation at all**.
+
+Three shapes exist, not one: 56 of the 103 readable actions carry a fourth,
+**binary** track — an RTP stream of G.711 A-law speech, one packet per motion
+frame, **at 16 kHz inside a payload type that announces 8**.
+
+Which means a gesture can be written from a human standing in front of the
+robot. It has been done, and measured: correlation 0.78 to 0.84 between the
+written curve and the body's actual orientation, against 0.23 for a no-relation
+control.
+
+`docs/PUBLICATION_ACTION_FORMAT_EN.md` and `docs/PUBLICATION_MIRROR_EN.md`.
+
+### There is no sleep mode, and no way to watch your motors
+
+Switched on, this robot heats continuously: its fourteen servos are powered
+whatever its posture, including the ones with "rest" in their name. And you
+cannot monitor them — **no current sensor, no voltage sensor, no motor
+temperature sensor**; the only thermometer on the machine is the processor's,
+and the "motor load" the API exposes is a PWM setpoint, not a measurement.
+
+The kit builds the missing sleep mode out of the manufacturer's own service.
+`docs/PUBLICATION_REST_AND_HEAT_EN.md`.
 
 ### The eyes: what does not work, and what does
 

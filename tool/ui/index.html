@@ -58,7 +58,7 @@
         }
       })();
     </script>
-    <script type="module" crossorigin src="/assets/index-6CAPpX4J.js"></script>
+    <script type="module" crossorigin src="/assets/index-kDm5KdFB.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-B2OzKaSV.css">
   </head>
   <body>
@@ -160,6 +160,248 @@
       var obs=new MutationObserver(function(){ inject(); });
       obs.observe(document.body,{childList:true,subtree:true});
       setInterval(inject,1500); setInterval(refresh,1500); inject(); tick();
+    })();
+    </script>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         Les outils du kit, ouverts DANS l'interface.
+
+         POURQUOI IL EXISTE. Le helper sert sept pages autonomes ; le bundle
+         React, lui, n'en connaît aucune — pas même la coquille « Tous les
+         outils ». On ne pouvait y arriver qu'en tapant l'adresse. Trois
+         récidives de la même faute (l'onglet Yeux en v2.9.1, puis la Boîte
+         noire et l'orgue en v2.9.2), et à chaque fois deux fonctions entières
+         rendues invisibles.
+
+         ★ POURQUOI UN PANNEAU ET PAS UN LIEN. Un simple lien était un aller
+         SIMPLE : il emportait la fenêtre entière, la barre du haut disparaissait,
+         et l'on se retrouvait sur une page qui RESSEMBLE à l'interface sans en
+         être — sans rien pour dire où l'on avait atterri ni comment revenir.
+         Ici rien ne navigue : l'outil s'ouvre par-dessus, dans un cadre qui
+         porte son nom et son bouton de fermeture, et l'interface reste vivante
+         derrière — connexion au robot comprise. Fermer, c'est revenir
+         exactement où l'on était.
+
+         Les pages, elles, savent déjà se tenir dans un cadre : elles masquent
+         leur propre en-tête quand elles ne sont pas la fenêtre du haut
+         (`body.embed`), et `?shell=1` retire leurs liens de navigation. C'est la
+         convention de la coquille « Tous les outils », réemployée telle quelle.
+
+         POURQUOI ICI ET PAS DANS LA BARRE D'ONGLETS. La source React à jour
+         n'existe plus dans le projet : il ne reste que la v2.3 du 24 juillet,
+         et le bundle est compilé sans sourcemap. Ce fichier est le seul endroit
+         du kit d'où l'on puisse ajouter quelque chose à l'interface principale
+         — c'est déjà par là que passe le suivi natif de la v2.8.7, au-dessus.
+
+         ⚠️ Une reconstruction du bundle React régénérerait cet index.html et
+         emporterait ce bloc, comme elle emporterait le suivi natif.
+
+         Rien n'est cherché ni masqué dans le DOM de React : tout s'attache à
+         <body>, hors de #root.
+         ═══════════════════════════════════════════════════════════════════ -->
+    <script>
+    (function () {
+      "use strict";
+
+      /* La liste est tenue à la main — et c'est `verif_coherence.py` qui
+         garantit qu'elle est complète : il compare les routes de page du helper
+         à ce qui les cite. Une page servie sans être ici fait échouer le
+         contrôle avant la livraison. */
+      var OUTILS = [
+        { route: "/deambulation",  ico: "◎", fr: "Déambulation",  en: "Wandering",
+          dfr: "Marche autonome et évitement",       den: "Autonomous walking and avoidance" },
+        { route: "/enchainements", ico: "▦", fr: "Enchaînements", en: "Sequences",
+          dfr: "Composer des suites d'actions",      den: "Compose sequences of actions" },
+        { route: "/tableau",       ico: "❤", fr: "Vie du robot",  en: "Robot life",
+          dfr: "Humeur, plateau, disponibilité",     den: "Mood, stage mode, availability" },
+        { route: "/yeux",          ico: "◕", fr: "Yeux",          en: "Eyes",
+          dfr: "Visage et animations de l'écran",    den: "Face and screen animations" },
+        { route: "/perception",    ico: "◉", fr: "Perception",    en: "Perception",
+          dfr: "Ce que le robot voit, en direct",    den: "What the robot sees, live" },
+        { route: "/boite",         ico: "⏺", fr: "Boîte noire",   en: "Black box",
+          dfr: "Enregistrer et rejouer les flux",    den: "Record and replay the streams" },
+        { route: "/orgue",         ico: "♪", fr: "Orgue à LED",   en: "LED organ",
+          dfr: "Les 18 LED au rythme du son",        den: "The 18 LEDs follow the sound" },
+        { route: "/sifflement",    ico: "〰", fr: "Sonomètre",     en: "Sound meter",
+          dfr: "Le sifflement des servos, mesuré",  den: "The servo whine, measured" }
+      ];
+      var MOTS = {
+        fr: { titre: "Outils", aide: "Les outils du kit, ouverts par-dessus l'interface",
+              sous: "L'interface principale reste ouverte derrière — fermez pour y revenir.",
+              pleine: "Pleine page", fermer: "Fermer" },
+        en: { titre: "Tools", aide: "The kit's tools, opened over the interface",
+              sous: "The main interface stays open behind — close to come back.",
+              pleine: "Full page", fermer: "Close" }
+      };
+
+      function langue() {
+        var l = (document.documentElement.getAttribute("lang") || "").toLowerCase();
+        return l.indexOf("en") === 0 ? "en" : "fr";
+      }
+      /* Couleurs posées à la main plutôt que par variables CSS : les variables du
+         bundle peuvent changer de nom à la prochaine construction, et un panneau
+         devenu illisible est pire qu'un panneau absent. */
+      function palette() {
+        return document.documentElement.getAttribute("data-theme") === "light"
+          ? { fond: "#fcfcfb", fond2: "#f1f2f4", bord: "#0b0b0b22", texte: "#0b0b0b",
+              doux: "#52514e", accent: "#0891b2", ombre: "#0b0b0b26", voile: "#0b0b0b59" }
+          : { fond: "#141619", fond2: "#1c2026", bord: "#ffffff26", texte: "#ffffff",
+              doux: "#b4bcc8", accent: "#22d3ee", ombre: "#00000066", voile: "#000000a6" };
+      }
+
+      var menuOuvert = false, outilOuvert = null;
+      var racine, pilule, menu, voile, panneau, entete, cadre;
+
+      /* ── le lanceur ─────────────────────────────────────────────────── */
+      function peindreLanceur() {
+        var p = palette(), L = langue(), M = MOTS[L];
+        racine.style.cssText =
+          "position:fixed;right:16px;bottom:16px;z-index:2147483000;" +
+          "font:14px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;" +
+          "display:" + (outilOuvert ? "none" : "flex") +
+          ";flex-direction:column;align-items:flex-end;gap:8px;";
+        pilule.style.cssText =
+          "display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;" +
+          "border-radius:999px;cursor:pointer;font:inherit;font-weight:600;border:1px solid " +
+          p.bord + ";background:" + p.fond + ";color:" + p.texte +
+          ";box-shadow:0 6px 20px " + p.ombre + ";";
+        pilule.innerHTML = '<span style="color:' + p.accent + '">⊞</span><span>' +
+                           M.titre + "</span>";
+        pilule.setAttribute("aria-expanded", menuOuvert ? "true" : "false");
+        pilule.setAttribute("title", M.aide);
+
+        menu.style.cssText =
+          "display:" + (menuOuvert ? "block" : "none") + ";width:290px;max-width:82vw;" +
+          "padding:6px;border-radius:14px;border:1px solid " + p.bord + ";background:" +
+          p.fond + ";box-shadow:0 12px 38px " + p.ombre + ";";
+        var html = "";
+        for (var i = 0; i < OUTILS.length; i++) {
+          var o = OUTILS[i];
+          html += '<button type="button" data-i="' + i + '" style="' +
+            "display:flex;align-items:flex-start;gap:11px;width:100%;text-align:left;" +
+            "padding:9px 11px;border:0;border-radius:9px;background:transparent;cursor:pointer;" +
+            "font:inherit;color:" + p.texte + ';">' +
+            '<span style="width:18px;text-align:center;color:' + p.accent +
+            ';flex:none;line-height:1.5">' + o.ico + "</span><span>" +
+            '<span style="font-weight:600">' + o[L] + "</span>" +
+            '<span style="display:block;font-size:12px;color:' + p.doux + '">' +
+            o["d" + L] + "</span></span></button>";
+        }
+        menu.innerHTML = html;
+        var bs = menu.querySelectorAll("button");
+        for (var j = 0; j < bs.length; j++) {
+          (function (b) {
+            b.addEventListener("mouseenter", function () { b.style.background = p.fond2; });
+            b.addEventListener("mouseleave", function () { b.style.background = "transparent"; });
+            b.addEventListener("click", function () { ouvrir(OUTILS[+b.dataset.i]); });
+          })(bs[j]);
+        }
+      }
+
+      /* ── le panneau ─────────────────────────────────────────────────── */
+      function peindrePanneau() {
+        if (!outilOuvert) { voile.style.display = "none"; return; }
+        var p = palette(), L = langue(), M = MOTS[L], o = outilOuvert;
+        voile.style.cssText =
+          "position:fixed;inset:0;z-index:2147482900;display:flex;padding:24px;" +
+          "background:" + p.voile + ";backdrop-filter:blur(2px);" +
+          "font:14px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;";
+        panneau.style.cssText =
+          "margin:auto;width:min(1180px,100%);height:100%;display:flex;flex-direction:column;" +
+          "border-radius:16px;overflow:hidden;background:" + p.fond +
+          ";border:1px solid " + p.bord + ";box-shadow:0 24px 70px " + p.ombre + ";";
+        entete.style.cssText =
+          "display:flex;align-items:center;gap:12px;padding:12px 14px;flex:none;" +
+          "border-bottom:1px solid " + p.bord + ";background:" + p.fond2 + ";color:" + p.texte + ";";
+        entete.innerHTML =
+          '<span style="font-size:18px;color:' + p.accent + '">' + o.ico + "</span>" +
+          '<span><span style="font-weight:650">' + o[L] + "</span>" +
+          '<span style="display:block;font-size:12px;color:' + p.doux + '">' + M.sous +
+          "</span></span><span style=\"flex:1\"></span>" +
+          '<a href="' + o.route + '" target="_top" id="s360-pleine" style="font-size:13px;' +
+          "font-weight:600;text-decoration:none;padding:8px 12px;border-radius:9px;color:" +
+          p.doux + ';">' + M.pleine + " ↗</a>" +
+          '<button type="button" id="s360-fermer" style="min-height:38px;padding:0 14px;' +
+          "border-radius:9px;cursor:pointer;font:inherit;font-weight:600;border:1px solid " +
+          p.bord + ";background:" + p.fond + ";color:" + p.texte + ';">✕ ' + M.fermer + "</button>";
+        entete.querySelector("#s360-fermer").addEventListener("click", fermer);
+        cadre.style.cssText = "flex:1;width:100%;border:0;background:transparent;";
+      }
+
+      function ouvrir(o) {
+        outilOuvert = o;
+        menuOuvert = false;
+        /* Le cadre n'est créé qu'à l'ouverture, et détruit à la fermeture : les
+           pages ouvrent leurs propres canaux vers le helper, les laisser tourner
+           en arrière-plan serait du trafic pour rien. */
+        cadre = document.createElement("iframe");
+        cadre.setAttribute("title", o.fr);
+        cadre.src = o.route + "?shell=1";
+        panneau.innerHTML = "";
+        panneau.appendChild(entete);
+        panneau.appendChild(cadre);
+        voile.style.display = "flex";
+        peindrePanneau();
+        peindreLanceur();
+      }
+
+      function fermer() {
+        outilOuvert = null;
+        if (cadre) { cadre.src = "about:blank"; cadre.remove(); cadre = null; }
+        voile.style.display = "none";
+        peindreLanceur();
+      }
+
+      function construire() {
+        if (document.getElementById("s360-outils")) return;
+
+        racine = document.createElement("div");
+        racine.id = "s360-outils";
+        menu = document.createElement("div");
+        menu.setAttribute("role", "menu");
+        pilule = document.createElement("button");
+        pilule.type = "button";
+        pilule.setAttribute("aria-haspopup", "true");
+        pilule.addEventListener("click", function (e) {
+          e.stopPropagation(); menuOuvert = !menuOuvert; peindreLanceur();
+        });
+        racine.appendChild(menu);
+        racine.appendChild(pilule);
+
+        voile = document.createElement("div");
+        voile.id = "s360-panneau";
+        voile.style.display = "none";
+        panneau = document.createElement("div");
+        entete = document.createElement("div");
+        voile.appendChild(panneau);
+        voile.addEventListener("click", function (e) { if (e.target === voile) fermer(); });
+
+        document.body.appendChild(voile);
+        document.body.appendChild(racine);
+
+        document.addEventListener("click", function (e) {
+          if (menuOuvert && !racine.contains(e.target)) { menuOuvert = false; peindreLanceur(); }
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key !== "Escape") return;
+          if (outilOuvert) fermer();
+          else if (menuOuvert) { menuOuvert = false; peindreLanceur(); }
+        });
+
+        /* Le thème et la langue vivent sur <html> : on suit l'attribut plutôt que
+           d'interroger périodiquement. */
+        new MutationObserver(function () { peindreLanceur(); peindrePanneau(); })
+          .observe(document.documentElement,
+                   { attributes: true, attributeFilter: ["data-theme", "lang"] });
+
+        peindreLanceur();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", construire);
+      } else {
+        construire();
+      }
     })();
     </script>
   </body>

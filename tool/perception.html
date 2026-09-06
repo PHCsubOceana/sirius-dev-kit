@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perception — Studio 360</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+  :root {
+    color-scheme: dark;
+    --plane:#0b0d10; --surface-1:#141619; --surface-2:#1c2026; --surface-3:#232830;
+    --text-primary:#fff; --text-secondary:#b4bcc8; --text-muted:#7d8794;
+    --border:#ffffff17; --border-strong:#ffffff29;
+    --accent:#22d3ee; --accent-fill:#18a5c4; --accent-soft:#22d3ee1f;
+    --good:#0ca30c; --warning:#fab219; --critical:#d03b3b;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --plane:#f2f4f6; --surface-1:#fcfcfb; --surface-2:#f1f2f4; --surface-3:#e7e9ec;
+    --text-primary:#0b0b0b; --text-secondary:#52514e; --text-muted:#6b7280;
+    --border:#0b0b0b1c; --border-strong:#0b0b0b33;
+    --accent:#0891b2; --accent-fill:#0891b2; --accent-soft:#0891b21a;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--plane); color:var(--text-primary);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+           padding:14px 18px; background:var(--surface-1); border-bottom:1px solid var(--border); }
+  .logo { width:34px;height:34px;border-radius:9px;background:var(--accent-soft);
+          display:grid;place-items:center;color:var(--accent);flex:none; }
+  h1 { font-size:17px; margin:0; font-weight:650; }
+  .sub { color:var(--text-muted); font-size:12px; }
+  .spacer { flex:1 1 auto; }
+  a.link { color:var(--accent); text-decoration:none; font-size:13px; font-weight:600; margin-left:4px; }
+  a.link:hover { text-decoration:underline; }
+  .chip { display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+          background:var(--surface-2);border:1px solid var(--border);font-size:13px;color:var(--text-secondary); }
+  .dot { width:8px;height:8px;border-radius:50%;background:var(--text-muted);flex:none; }
+  main { padding:16px; max-width:1000px; margin:0 auto; }
+  .banner { display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:11px;
+            background:color-mix(in srgb, var(--accent) 10%, var(--surface-1));
+            border:1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+            margin-bottom:16px; font-size:13.5px; color:var(--text-secondary); }
+  .banner b { color:var(--text-primary); } .banner .ico { color:var(--accent); flex:none; }
+  .card { background:var(--surface-1);border:1px solid var(--border);border-radius:13px;padding:15px;margin-bottom:16px; }
+  .card h2 { font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);
+             margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:9px;flex-wrap:wrap; }
+  button { font:inherit;font-weight:600;border-radius:10px;cursor:pointer;padding:9px 14px;
+           border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text-primary);min-height:40px; }
+  button:hover:not(:disabled){ background:var(--surface-3); }
+  button.primary { background:var(--accent-fill);border-color:transparent;color:#04161b; }
+  button:disabled { opacity:.5; cursor:default; }
+  .tuiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  @media (max-width:520px){ .tuiles{ grid-template-columns:1fr; } }
+  .tuile { background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px;
+           display:flex;flex-direction:column;gap:6px;min-height:132px; }
+  .tuile .nom { font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);font-weight:600; }
+  .tuile .val { font-size:38px;line-height:1.05;font-weight:680;font-variant-numeric:tabular-nums; }
+  .tuile .etat { font-size:12.5px;color:var(--text-muted); }
+  .tuile.vu { border-color:color-mix(in srgb,var(--good) 55%,transparent);
+              background:color-mix(in srgb,var(--good) 10%,var(--surface-2)); }
+  .tuile.vu .val { color:var(--good); }
+  .tuile.hs { border-color:color-mix(in srgb,var(--critical) 45%,transparent); }
+  .tuile.hs .val { color:var(--critical); }
+  table { width:100%;border-collapse:collapse;font-size:13.5px; }
+  th,td { text-align:left;padding:8px 10px;border-bottom:1px solid var(--border); }
+  th { color:var(--text-muted);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600; }
+  td.num { text-align:right;font-variant-numeric:tabular-nums; }
+  .frais { color:var(--good);font-weight:600; }
+  .perime { color:var(--warning);font-weight:600; }
+  .hint { color:var(--text-muted);font-size:12.5px;margin-top:8px; }
+  .row { display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px; }
+  code { background:var(--surface-3);padding:1px 5px;border-radius:5px;font-size:12.5px; }
+  footer { text-align:center;color:var(--text-muted);font-size:11.5px;padding:22px 16px 30px; }
+  body.embed > header, body.embed footer { display:none; } body.embed main { padding:0; }
+</style>
+</head>
+<body>
+<script src="/i18n.js"></script>
+<header>
+  <div class="logo">◎</div>
+  <div><h1 data-i18n="titre">Perception</h1><div class="sub" data-i18n="soustitre">Studio 360 pour Sirius — projet indépendant</div></div>
+  <div class="spacer"></div>
+  <a class="link" href="/" target="_top" data-i18n="nav.principale">← Interface principale</a>
+  <a class="link" href="/accueil" target="_top" data-i18n="nav.outils">Tous les outils</a>
+  <a class="link" href="/yeux" target="_top" data-i18n="nav.yeux">Yeux</a>
+  <a class="link" href="/tableau" target="_top" data-i18n="nav.tableau">Tableau de bord</a>
+  <span class="chip"><i class="dot" id="dot-link"></i><span id="lbl-link">liaison…</span></span>
+  <button id="langue" title="Switch to English" style="min-height:34px;padding:6px 10px">EN</button>
+  <button id="theme" data-i18n-attr="title:aide.theme" title="Thème" style="min-height:34px;padding:6px 10px">◐</button>
+</header>
+
+<main>
+  <div class="banner">
+    <span class="ico">ⓘ</span>
+    <div data-i18n-html="bandeau"><b>Deux sources, et elles ne disent pas la même chose.</b> Le canal temps réel du
+      robot pousse les détections à ~30 Hz avec <b>corps, tête, visage et mains</b> — c'est
+      lui qui alimente les traces de la page Pilotage, et c'est la source de référence ici.
+      Les routes REST <code>/vision/*</code>, elles, ne rapportent que les visages sur ce
+      firmware. Ce panneau montre les deux, côte à côte. Vérifié le 02/09/2026, firmware 2.5.5.</div>
+  </div>
+
+  <section class="card">
+    <h2><span data-i18n="carte1.titre">Ce que le modèle détecte, en direct</span>
+      <span class="chip" id="chip-flux">flux inactif</span>
+      <span class="chip" id="chip-hz">— Hz</span>
+    </h2>
+    <div class="tuiles" id="tuiles-flux">
+      <div class="tuile"><div class="nom">Corps</div><div class="val">—</div><div class="etat">le relevé démarre</div></div>
+      <div class="tuile"><div class="nom">Têtes</div><div class="val">—</div><div class="etat">le relevé démarre</div></div>
+      <div class="tuile"><div class="nom">Visages</div><div class="val">—</div><div class="etat">le relevé démarre</div></div>
+      <div class="tuile"><div class="nom">Mains</div><div class="val">—</div><div class="etat">le relevé démarre</div></div>
+    </div>
+    <div class="row">
+      <button id="detection" class="primary" type="button" data-i18n="bouton.lancer">Lancer la détection</button>
+      <span class="hint" id="etat-flux"></span>
+    </div>
+    <div id="diag" style="display:none;margin-top:10px;padding:10px 12px;border-radius:10px;
+         background:color-mix(in srgb,var(--critical) 12%,var(--surface-1));
+         border:1px solid color-mix(in srgb,var(--critical) 40%,transparent);
+         font-size:12.5px;color:var(--text-secondary)"></div>
+    <p class="hint" style="margin-bottom:0">
+      <span data-i18n-html="carte1.aide">Les quatre classes relevées sur ce robot restent <b>toujours affichées</b> : à zéro
+      quand le flux tourne et que rien n'est vu, au tiret quand le flux est arrêté — car
+      alors on ne sait pas, et un zéro serait une affirmation. Ce n'est pas une liste
+      blanche pour autant : toute classe inconnue rapportée par le modèle s'ajoute à la
+      suite, signalée comme nouvelle. La détection ouvre aussi le flux vidéo (c'est la même
+      commande côté firmware) mais afficher l'image n'est pas nécessaire pour compter.
+      Aucun moteur, aucun son.</span>
+    </p>
+  </section>
+
+  <section class="card">
+    <h2><span data-i18n="carte2.titre">Les routes REST de vision — pour comparaison</span>
+      <span class="chip" style="background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)" data-i18n="verifie">vérifié 02/09/2026</span>
+    </h2>
+    <div class="tuiles">
+      <div class="tuile" id="t-visages">
+        <div class="nom">Visages</div><div class="val" id="v-visages">—</div>
+        <div class="etat" id="e-visages">en attente</div>
+      </div>
+      <div class="tuile" id="t-gestes">
+        <div class="nom">Gestes</div><div class="val" id="v-gestes">—</div>
+        <div class="etat" id="e-gestes">en attente</div>
+      </div>
+      <div class="tuile" id="t-objets">
+        <div class="nom">Objets</div><div class="val" id="v-objets">—</div>
+        <div class="etat" id="e-objets">en attente</div>
+      </div>
+    </div>
+    <div class="row">
+      <button id="bascule" type="button" data-i18n="bouton.suspendre">Suspendre</button>
+      <span class="hint" id="etat-boucle">relevé chaque seconde</span>
+    </div>
+    <p class="hint" style="margin-bottom:0">
+      <span data-i18n-html="carte2.aide"><b>Un piège du firmware, neutralisé ici.</b> La route des visages répond
+      <code>503 Service Unavailable</code> quand elle ne voit <b>personne</b>, et
+      <code>200</code> dès qu'un visage entre dans le champ : ce n'est pas une panne, c'est
+      un résultat vide mal codé. Le panneau le traduit en « aucun visage ». Gestes et objets
+      restent à zéro sur ce firmware, main ouverte comprise — alors que le canal temps réel
+      ci-dessus, lui, voit bien les mains. <i>Cause à confirmer.</i></span>
+    </p>
+  </section>
+
+  <section class="card">
+    <h2><span data-i18n="ges.titre">Gestes maison</span>
+      <span class="chip" id="ges-flux" data-i18n="ges.horsligne">hors ligne</span>
+      <span class="chip" id="ges-hz">— Hz</span>
+    </h2>
+    <p class="hint" data-i18n-html="ges.aide" style="margin-top:0">
+      Le firmware détecte une main — classe <code>hand</code>, jamais documentée — mais
+      <b>ne classe aucun geste</b> : sa route <code>/vision/gestures</code> reste vide.
+      Le kit fait donc la reconnaissance ici, à partir de la <b>trajectoire du cadre</b>
+      de la main, à 31 images par seconde. Quatre gestes, et rien de plus : le squelette
+      du robot s'arrête aux poignets, donc <b>pas de pouce levé ni de doigts</b> — on ne
+      promet que ce qu'on peut tenir.
+    </p>
+    <div class="tuiles" id="ges-tuiles"></div>
+    <div class="row">
+      <button id="ges-go" class="primary" data-i18n="ges.ecouter">Écouter les gestes</button>
+      <span class="hint" id="ges-etat"></span>
+    </div>
+    <p class="hint" style="margin-bottom:0" data-i18n-html="ges.limites">
+      La main n'a <b>pas d'identifiant de suivi</b> dans ce flux — vérifié le 02/09 : les
+      détections ne portent que <code>class_id</code>, <code>class_name</code>,
+      <code>confidence</code> et <code>rect</code>. Le kit suit donc <b>une seule main</b>,
+      par continuité de position. À deux personnes dans le champ, les gestes deviennent
+      douteux, et c'est écrit ici plutôt que découvert à l'usage.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2><span data-i18n="carte3.titre">La mémoire de travail du robot</span></h2>
+    <p class="hint" style="margin-top:0">
+      <span data-i18n-html="carte3.aide">Le robot tient une petite liste de faits perçus, chacun avec la date de son dernier
+      changement et une <b>durée de vie</b> déclarée par le firmware. Au démarrage du robot,
+      ces faits sont posés une fois et ne bougent plus tant que rien n'est perçu — c'est
+      ainsi qu'on a vu <code>sees_face</code> figé à <code>false</code> pendant près de deux
+      heures. Ce relevé passe par SSH — ce canal n'est pas exposé sur le réseau — et demande
+      donc la clé sans mot de passe.</span>
+    </p>
+    <div class="row" style="margin-top:0">
+      <button id="lire-faits" type="button" data-i18n="bouton.faits">Lire l'état</button>
+      <span class="hint" id="etat-faits"></span>
+    </div>
+    <div id="zone-faits" style="margin-top:12px"></div>
+  </section>
+</main>
+
+<footer data-i18n-html="pied"><b>Studio 360 pour Sirius</b> — projet indépendant d'explorations360, sans lien ni affiliation avec Hengbot.</footer>
+
+<script>
+"use strict";
+const API = "";
+const $ = (s) => document.querySelector(s);
+if (window.self !== window.top) document.body.classList.add("embed");
+
+/* thème (clé partagée) */
+(function(){ const k="sirius.theme";
+  const res=(v)=>(v==="auto"||v==="system")?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):v;
+  const app=()=>{let v=null;try{v=new URLSearchParams(location.search).get("theme")||localStorage.getItem(k);}catch(e){}
+    const t=res(v); if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;};
+  app(); addEventListener("storage",e=>{if(e.key===k)app();});
+  $("#theme").onclick=()=>{const el=document.documentElement;const t=el.dataset.theme==="light"?"dark":"light";
+    el.dataset.theme=t;try{localStorage.setItem(k,t);}catch(e){}};
+})();
+
+
+/* ── dictionnaire ─────────────────────────────────────────────────────────── */
+/* Le francais est ecrit dans le HTML et sert de repli : une cle manquante
+   laisse la phrase francaise en place plutot que de la faire disparaitre. */
+const DICO = {
+  fr: {
+    "ges.horsligne": "hors ligne", "ges.ecoute": "à l'écoute",
+    "ges.ecouter": "Écouter les gestes", "ges.arreter": "Arrêter l'écoute",
+    "ges.branche": "branché — fais un signe au robot",
+    "ges.ferme": "écoute arrêtée", "ges.jamais": "jamais vu",
+    "ges.coucou": "Coucou", "ges.levee": "Main levée",
+    "ges.balayage": "Balayage", "ges.approche": "Main qui approche",
+    "etat.vignettes.arrete": "flux arrêté",
+    "etat.vignettes.champ": "dans le champ",
+    "etat.vignettes.vide": "rien dans le champ",
+    "etat.vignettes.nouvelle": "classe nouvelle",
+    "etat.flux.actif": "flux actif",
+    "etat.flux.arrete": "flux arrêté",
+    "etat.flux.injoignable": "helper injoignable",
+    "etat.flux.indispo": "état indisponible",
+    "bouton.lancer": "Lancer la détection",
+    "bouton.arreter": "Arrêter la détection",
+    "bouton.demarrage": "démarrage…",
+    "bouton.arret": "arrêt…",
+    "bouton.suspendre": "Suspendre",
+    "bouton.reprendre": "Reprendre",
+    "msg.demarrage": "démarrage du flux…",
+    "msg.sansTrame": "détection demandée, mais aucune trame ne remonte — le robot n'envoie rien",
+    "msg.images": "images reçues depuis la connexion : ",
+    "msg.arretee": "détection arrêtée",
+    "msg.lancee": "détection lancée — place-toi devant le robot",
+    "msg.nonConnecte": "robot non connecté",
+    "msg.refuse": "refusé (robot connecté ?)",
+    "msg.refuseCourt": "refusé",
+    "msg.injoignable": "helper injoignable",
+    "msg.suspendu": "relevé suspendu",
+    "msg.chaqueSeconde": "relevé chaque seconde — dernier : ",
+    "msg.indisponible": "indisponible",
+    "msg.lecture": "lecture sur le robot…",
+    "msg.aucunFait": "aucun fait lu",
+    "msg.faits": " fait(s) — ",
+    "diag.reseau1": "L'appel à ",
+    "diag.reseau2": " a échoué : ",
+    "diag.reseau3": ". Cette page doit être servie PAR le helper (http://127.0.0.1:8787/perception) — ouverte depuis le disque, elle ne peut joindre aucune API.",
+    "diag.http": "Le helper répond mais refuse /api/status (HTTP ",
+    "diag.sansVision": "Le helper répond, mais son /api/status ne contient pas de champ « vision » : c'est une version antérieure du helper. Relance celui du dossier Studio360_pour_Sirius_v2.9.2.",
+    "diag.sansVision.chip": "réponse sans champ « vision »",
+    "diag.page": "Le helper a répondu, mais l'affichage a échoué : ",
+    "diag.page.chip": "erreur dans la page",
+    "tab.fait": "Fait", "tab.valeur": "Valeur",
+    "tab.inchange": "Inchangé depuis", "tab.ttl": "Durée de vie déclarée",
+    "tab.note": "« Inchangé depuis » est la date du dernier <b>changement de valeur</b>, pas de la dernière observation : un visage présent en continu garde une date ancienne sans être périmé. Ne comparez pas les deux colonnes. Sémantique exacte de la durée de vie : <i>à confirmer</i>.",
+    "cls.body": "Corps", "cls.head": "Têtes", "cls.face": "Visages", "cls.hand": "Mains",
+    "cls.person": "Personnes", "cls.gesture": "Gestes", "cls.object": "Objets",
+    "lien.connecte": "robot connecté", "lien.deconnecte": "robot déconnecté",
+    "lien.helperHttp": "helper HTTP "
+  },
+  en: {
+    "ges.titre": "Home-made gestures",
+    "ges.aide": "The firmware detects a hand — class <code>hand</code>, never documented — but <b>classifies no gesture</b>: its <code>/vision/gestures</code> route stays empty. So the kit does the recognition here, from the <b>trajectory of the hand's box</b>, at 31 frames per second. Four gestures, and no more: the robot's skeleton stops at the wrists, so <b>no thumbs-up and no fingers</b> — we only promise what we can hold.",
+    "ges.limites": "The hand carries <b>no tracking id</b> in this stream — verified 2026-09-02: detections only carry <code>class_id</code>, <code>class_name</code>, <code>confidence</code> and <code>rect</code>. So the kit follows <b>a single hand</b>, by positional continuity. With two people in frame the gestures become doubtful, and that is written here rather than discovered in use.",
+    "ges.horsligne": "offline", "ges.ecoute": "listening",
+    "ges.ecouter": "Listen for gestures", "ges.arreter": "Stop listening",
+    "ges.branche": "connected — wave at the robot",
+    "ges.ferme": "listening stopped", "ges.jamais": "never seen",
+    "ges.coucou": "Wave", "ges.levee": "Raised hand",
+    "ges.balayage": "Swipe", "ges.approche": "Hand approaching",
+    "nav.principale": "← Main interface",
+    "nav.outils": "All tools",
+    "nav.yeux": "Eyes",
+    "nav.tableau": "Dashboard",
+    "titre": "Perception",
+    "soustitre": "Studio 360 for Sirius — independent project",
+    "aide.theme": "Theme",
+    "verifie": "verified 2026-09-02",
+    "bandeau": "<b>Two sources, and they do not agree.</b> The robot's real-time channel pushes detections at ~30 Hz with <b>bodies, heads, faces and hands</b> — it is what draws the tracking overlays on the Pilot page, and it is the reference source here. The REST <code>/vision/*</code> routes only report faces on this firmware. This panel shows both, side by side. Verified 2026-09-02, firmware 2.5.5.",
+    "carte1.titre": "What the model detects, live",
+    "carte1.aide": "The four classes observed on this robot are <b>always shown</b>: zero when the stream is running and nothing is in view, a dash when the stream is stopped — because then we do not know, and a zero would be a claim. It is not a whitelist either: any unknown class the model reports is appended and flagged as new. Detection also opens the video stream (it is the same firmware command) but displaying the picture is not needed to count. No motors, no sound.",
+    "carte2.titre": "The REST vision routes — for comparison",
+    "carte2.aide": "<b>A firmware trap, neutralised here.</b> The face route answers <code>503 Service Unavailable</code> when it sees <b>nobody</b>, and <code>200</code> as soon as a face enters the frame: not a failure, an empty result with the wrong code. The panel translates it into \"no face\". Gestures and objects stay at zero on this firmware, open hand included — while the real-time channel above does see hands. <i>Cause to be confirmed.</i>",
+    "carte3.titre": "The robot's working memory",
+    "carte3.aide": "The robot keeps a short list of perceived facts, each with the date of its last change and a <b>lifetime</b> declared by the firmware. At boot these facts are set once and do not move until something is perceived — that is how we saw <code>sees_face</code> stuck at <code>false</code> for nearly two hours. This reading goes through SSH — the channel is not exposed on the network — and therefore needs the passwordless key.",
+    "pied": "<b>Studio 360 for Sirius</b> — an independent explorations360 project, unaffiliated with Hengbot.",
+    "etat.vignettes.arrete": "stream stopped",
+    "etat.vignettes.champ": "in view",
+    "etat.vignettes.vide": "nothing in view",
+    "etat.vignettes.nouvelle": "new class",
+    "etat.flux.actif": "stream live",
+    "etat.flux.arrete": "stream stopped",
+    "etat.flux.injoignable": "helper unreachable",
+    "etat.flux.indispo": "state unavailable",
+    "bouton.lancer": "Start detection",
+    "bouton.arreter": "Stop detection",
+    "bouton.demarrage": "starting…",
+    "bouton.arret": "stopping…",
+    "bouton.suspendre": "Pause",
+    "bouton.reprendre": "Resume",
+    "bouton.faits": "Read the state",
+    "msg.demarrage": "stream starting…",
+    "msg.sansTrame": "detection requested, but no frame is coming back — the robot sends nothing",
+    "msg.images": "frames received since connection: ",
+    "msg.arretee": "detection stopped",
+    "msg.lancee": "detection started — step in front of the robot",
+    "msg.nonConnecte": "robot not connected",
+    "msg.refuse": "refused (robot connected?)",
+    "msg.refuseCourt": "refused",
+    "msg.injoignable": "helper unreachable",
+    "msg.suspendu": "sampling paused",
+    "msg.chaqueSeconde": "sampled every second — last: ",
+    "msg.indisponible": "unavailable",
+    "msg.lecture": "reading from the robot…",
+    "msg.aucunFait": "no fact read",
+    "msg.faits": " fact(s) — ",
+    "diag.reseau1": "The call to ",
+    "diag.reseau2": " failed: ",
+    "diag.reseau3": ". This page must be served BY the helper (http://127.0.0.1:8787/perception) — opened from disk, it cannot reach any API.",
+    "diag.http": "The helper answers but refuses /api/status (HTTP ",
+    "diag.sansVision": "The helper answers, but its /api/status carries no \"vision\" field: this is an older helper. Start the one in Studio360_pour_Sirius_v2.9.2.",
+    "diag.sansVision.chip": "response without a \"vision\" field",
+    "diag.page": "The helper answered, but rendering failed: ",
+    "diag.page.chip": "error in the page",
+    "tab.fait": "Fact", "tab.valeur": "Value",
+    "tab.inchange": "Unchanged for", "tab.ttl": "Declared lifetime",
+    "tab.note": "\"Unchanged for\" is the date of the last <b>value change</b>, not of the last observation: a face present continuously keeps an old date without being stale. Do not compare the two columns. Exact meaning of the lifetime: <i>to be confirmed</i>.",
+    "cls.body": "Bodies", "cls.head": "Heads", "cls.face": "Faces", "cls.hand": "Hands",
+    "cls.person": "People", "cls.gesture": "Gestures", "cls.object": "Objects",
+    "lien.connecte": "robot connected", "lien.deconnecte": "robot disconnected",
+    "lien.helperHttp": "helper HTTP "
+  }
+};
+
+function lien(ok,txt){ $("#dot-link").style.background=ok?"var(--good)":"var(--critical)"; $("#lbl-link").textContent=txt; }
+async function ping(){ try{const r=await fetch(API+"/api/status",{cache:"no-store"});
+  if(r.ok){const j=await r.json();lien(!!j.connected,j.connected?S360.t("lien.connecte"):S360.t("lien.deconnecte"));return;}
+  lien(false,S360.t("lien.helperHttp")+r.status); return;}catch(e){}
+  lien(false,S360.t("msg.injoignable")); }
+
+/* ── source de référence : le canal temps réel (~30 Hz) ───────────────────── */
+/* Les compteurs viennent de state.vision, alimente par l'evenement
+   `vision-detection` du robot. AUCUNE liste blanche de classes : on affiche ce
+   que le modele nomme, c'est ainsi qu'on decouvre ce qu'il sait detecter.
+   C'est la meme source que les traces de la page Pilotage. */
+/* Les libelles de classe passent par le dictionnaire : « hand » doit dire
+   Mains en francais et Hands en anglais. */
+
+/* Les classes RELEVEES sur ce robot, dans l'ordre d'affichage. Leurs vignettes
+   restent TOUJOURS a l'ecran : une vignette qui disparait quand le compte tombe
+   a zero fait croire que la capacite a disparu, alors qu'elle n'a rien vu.
+   Ce n'est PAS une liste blanche : toute classe inconnue rapportee par le
+   modele est ajoutee a la suite (voir `inconnues` plus bas), c'est ainsi qu'on
+   decouvre ce que le firmware sait nommer. */
+const CLASSES_CONNUES = ["body", "head", "face", "hand"];
+function joli(c){ return S360.t("cls."+c, c.charAt(0).toUpperCase()+c.slice(1)); }
+
+function vignette(cle, valeur, sousTitre, classe){
+  return "<div class='tuile" + (classe ? " "+classe : "") + "'>"
+    + "<div class='nom'>" + joli(cle) + "</div>"
+    + "<div class='val'>" + valeur + "</div>"
+    + "<div class='etat'>" + sousTitre + "</div></div>";
+}
+
+function peintFlux(v){
+  const zone = $("#tuiles-flux");
+  const chipF = $("#chip-flux"), chipH = $("#chip-hz");
+  const counts = (v && v.counts) || {};
+  const actif = !!(v && v.active);
+  const inconnues = Object.keys(counts).filter(c => CLASSES_CONNUES.indexOf(c) < 0).sort();
+  const ordre = CLASSES_CONNUES.concat(inconnues);
+
+  if(!v){
+    /* On ne dit PAS "injoignable" : on ne sait pas encore pourquoi. Le motif
+       exact est pose par l'appelant, qui seul connait la cause. */
+    const motif = peintFlux.motif || S360.t("etat.flux.indispo");
+    chipF.textContent = motif; chipF.style.color = "var(--critical)";
+    chipH.textContent = "— Hz";
+    zone.innerHTML = ordre.map(c => vignette(c, "—", motif, "hs")).join("");
+    return;
+  }
+  chipF.textContent = actif ? S360.t("etat.flux.actif") : S360.t("etat.flux.arrete");
+  chipF.style.color = actif ? "var(--good)" : "var(--text-muted)";
+  chipH.textContent = (v.hz !== undefined && v.hz !== null ? v.hz : "—") + " Hz";
+
+  /* Flux arrete : on ne sait PAS combien il y en a, on ne l'ecrit donc pas.
+     Un zero serait une affirmation ; le tiret est la verite. */
+  if(!actif){
+    zone.innerHTML = ordre.map(c => vignette(c, "—", S360.t("etat.vignettes.arrete"))).join("");
+    return;
+  }
+  zone.innerHTML = ordre.map(c => {
+    const n = counts[c] || 0;
+    const nouvelle = CLASSES_CONNUES.indexOf(c) < 0;
+    const sous = nouvelle ? "<code>" + c + "</code> — " + S360.t("etat.vignettes.nouvelle")
+                          : (n > 0 ? S360.t("etat.vignettes.champ") : S360.t("etat.vignettes.vide"));
+    return vignette(c, n, sous, n > 0 ? "vu" : "");
+  }).join("");
+}
+
+/* Le bouton est un interrupteur, et son libelle suit l'ETAT REEL renvoye par le
+   helper -- jamais une supposition locale. On distingue deux choses :
+     demande        ce qui a ete DEMANDE au robot (modes.detection)
+     vision.active  ce qui ARRIVE vraiment (trames recentes)
+   Les afficher separement evite le piege classique : un bouton qui affirme
+   "en marche" parce qu'on a clique, alors que rien ne remonte. */
+let demande = null;        // dernier etat connu de modes.detection
+let enVol = false;         // une commande est en cours
+let depuisDemande = 0;     // tics ou demande=true sans trame
+
+function peintBouton(){
+  const b = $("#detection");
+  if(enVol) return;                       // ne pas ecraser le libelle transitoire
+  if(demande === null){ b.textContent = S360.t("bouton.lancer"); b.disabled = true; return; }
+  b.disabled = false;
+  b.textContent = demande ? S360.t("bouton.arreter") : S360.t("bouton.lancer");
+  b.classList.toggle("primary", !demande);
+}
+
+function echec(motif, detail){
+  peintFlux.motif = motif;
+  peintFlux(null);
+  demande = null; peintBouton();
+  $("#diag").textContent = detail || "";
+  $("#diag").style.display = detail ? "block" : "none";
+}
+
+async function relevFlux(){
+  let r;
+  try{
+    r = await fetch(API+"/api/status",{cache:"no-store"});
+  }catch(e){
+    echec(S360.t("etat.flux.injoignable"),
+      S360.t("diag.reseau1") + new URL("/api/status", location.href).href
+      + S360.t("diag.reseau2") + e + S360.t("diag.reseau3"));
+    return;
+  }
+  try{
+    if(!r.ok){ echec("HTTP " + r.status + " — /api/status",
+      S360.t("diag.http") + r.status + ")."); return; }
+    const j = await r.json();
+    if(!j || j.vision === undefined){
+      echec(S360.t("diag.sansVision.chip"), S360.t("diag.sansVision"));
+      return;
+    }
+    $("#diag").style.display = "none";
+    lien(!!j.connected, j.connected ? S360.t("lien.connecte") : S360.t("lien.deconnecte"));
+    peintFlux(j.vision);
+    demande = j.connected ? !!(j.modes && j.modes.detection) : null;
+    peintBouton();
+    if(enVol) return;
+    const actif = !!(j.vision && j.vision.active);
+    if(demande && !actif){
+      depuisDemande++;
+      $("#etat-flux").textContent = depuisDemande > 3
+        ? S360.t("msg.sansTrame") : S360.t("msg.demarrage");
+    } else {
+      depuisDemande = 0;
+      if(demande) $("#etat-flux").textContent =
+        S360.t("msg.images") + ((j.vision && j.vision.total) || 0);
+      else $("#etat-flux").textContent = j.connected ? S360.t("msg.arretee") : S360.t("msg.nonConnecte");
+    }
+  }catch(e){
+    echec(S360.t("diag.page.chip"), S360.t("diag.page") + e);
+  }
+}
+
+async function detection(actif){
+  const b = $("#detection");
+  enVol = true; b.disabled = true;
+  b.textContent = actif ? S360.t("bouton.demarrage") : S360.t("bouton.arret");
+  try{
+    const r = await fetch(API+"/api/vision/detection",{method:"POST",
+      headers:{"Content-Type":"application/json"}, body:JSON.stringify({enabled:actif})});
+    if(!r.ok) $("#etat-flux").textContent = S360.t("msg.refuse");
+    else { demande = actif; depuisDemande = 0;
+           $("#etat-flux").textContent = actif ? S360.t("msg.lancee") : S360.t("msg.arretee"); }
+  }catch(e){ $("#etat-flux").textContent = S360.t("msg.injoignable"); }
+  finally{ enVol = false; peintBouton(); relevFlux(); }
+}
+$("#detection").onclick = () => detection(!demande);
+
+/* ── comparaison : les routes REST ────────────────────────────────────────── */
+const CLES = [["visages","Visages"],["gestes","Gestes"],["objets","Objets"]];
+
+function peintTuile(cle, v){
+  const tuile = $("#t-"+cle), val = $("#v-"+cle), etat = $("#e-"+cle);
+  tuile.classList.remove("vu","hs");
+  if(!v || v.nombre === null || v.nombre === undefined){
+    val.textContent = "—";
+    etat.textContent = (v && v.note) ? v.note : S360.t("msg.indisponible");
+    tuile.classList.add("hs");
+    return;
+  }
+  val.textContent = v.nombre;
+  if(v.nombre > 0) tuile.classList.add("vu");
+  etat.textContent = v.note ? v.note : (v.nombre > 0 ? S360.t("etat.vignettes.champ") : S360.t("etat.vignettes.vide"));
+}
+
+let enMarche = true, minuteur = null;
+
+async function releve(){
+  await relevFlux();
+  try{
+    const r = await fetch(API+"/api/perception",{cache:"no-store"});
+    if(!r.ok){ $("#etat-boucle").textContent = S360.t("msg.injoignable"); return; }
+    const j = await r.json();
+    if(!j.disponible && j.motif === "robot_non_connecte"){
+      CLES.forEach(([c])=>peintTuile(c,null));
+      $("#etat-boucle").textContent = j.explication || S360.t("msg.nonConnecte");
+      return;
+    }
+    CLES.forEach(([c])=>peintTuile(c, j.vision ? j.vision[c] : null));
+    $("#etat-boucle").textContent = S360.t("msg.chaqueSeconde") + new Date().toLocaleTimeString();
+  }catch(e){ $("#etat-boucle").textContent = S360.t("msg.injoignable"); }
+}
+
+function boucle(){
+  if(minuteur) clearInterval(minuteur);
+  if(enMarche){ releve(); minuteur = setInterval(releve, 1000); }
+}
+
+$("#bascule").onclick = () => {
+  enMarche = !enMarche;
+  $("#bascule").textContent = enMarche ? S360.t("bouton.suspendre") : S360.t("bouton.reprendre");
+  if(!enMarche && minuteur){ clearInterval(minuteur); minuteur = null;
+    $("#etat-boucle").textContent = S360.t("msg.suspendu"); }
+  else boucle();
+};
+
+/* ── v2.9.2 ── gestes maison ────────────────────────────────────────────────
+   Le firmware detecte la main (classe `hand`, class_id 3, NON documentee) mais
+   ne classe aucun geste : /vision/gestures repond vide. On classe donc ici, a
+   partir de la trajectoire du cadre, releve a 31 Hz sur le WebSocket du helper.
+
+   CE QU'ON NE PROMET PAS : le squelette s'arrete aux poignets, il n'y a donc
+   ni pouce leve ni doigts. Et les detections n'ont PAS de track_id (verifie le
+   02/09) : on suit UNE main, par continuite de position.
+
+   Le classifieur est volontairement lisible et sans apprentissage : une
+   fenetre glissante, quatre heuristiques, des seuils nommes. */
+const GES_L = 640, GES_H = 360;          // repere du modele, mesure
+const GES_FENETRE_MS = 2000;             // memoire de trajectoire
+const GES_REPOS_MS   = 1500;             // temps mort apres un geste reconnu
+
+const GES_DEFS = [
+  {cle:"coucou",  lib:"ges.coucou"},
+  {cle:"levee",   lib:"ges.levee"},
+  {cle:"balayage",lib:"ges.balayage"},
+  {cle:"approche",lib:"ges.approche"},
+];
+
+/* Fabrique un classifieur. Sorti de toute dependance au DOM pour pouvoir
+   l'eprouver hors navigateur sur des trajectoires fabriquees. */
+function creeClassifieur(){
+  const trace = [];                      // {t, cx, cy, aire}
+  let dernier = {};                      // cle -> horodatage de la derniere detection
+
+  function ajoute(rect, t){
+    const cx = (rect.x + rect.width/2) / GES_L;
+    const cy = (rect.y + rect.height/2) / GES_H;
+    const aire = (rect.width * rect.height) / (GES_L * GES_H);
+    trace.push({t, cx, cy, aire});
+    while (trace.length && t - trace[0].t > GES_FENETRE_MS) trace.shift();
+  }
+
+  function perdue(t){ if (trace.length && t - trace[trace.length-1].t > 600) trace.length = 0; }
+
+  function juge(t){
+    const sorti = [];
+    if (trace.length < 8) return sorti;
+    const xs = trace.map(p=>p.cx), ys = trace.map(p=>p.cy), ai = trace.map(p=>p.aire);
+    const duree = trace[trace.length-1].t - trace[0].t;
+    const etendueX = Math.max(...xs) - Math.min(...xs);
+    const etendueY = Math.max(...ys) - Math.min(...ys);
+
+    /* 1. coucou : le sens horizontal s'inverse au moins trois fois, sur une
+          amplitude franche. C'est ce qui distingue un salut d'un passage. */
+    let inversions = 0, sens = 0;
+    for (let i=1; i<xs.length; i++){
+      const d = xs[i] - xs[i-1];
+      if (Math.abs(d) < 0.004) continue;
+      const s2 = Math.sign(d);
+      if (sens && s2 !== sens) inversions++;
+      sens = s2;
+    }
+    if (inversions >= 3 && etendueX > 0.06 && etendueY < 0.25) sorti.push("coucou");
+
+    /* 2. main levee tenue : haute dans l'image, immobile, assez longtemps. */
+    const hauteur = ys.reduce((a,b)=>a+b,0)/ys.length;
+    if (duree > 1200 && hauteur < 0.42 && etendueX < 0.10 && etendueY < 0.10)
+      sorti.push("levee");
+
+    /* 3. balayage : deplacement franc et MONOTONE, sans retour. */
+    const dx = xs[xs.length-1] - xs[0];
+    let monotone = true;
+    for (let i=1; i<xs.length; i++){
+      const d = xs[i]-xs[i-1];
+      if (Math.abs(d) > 0.004 && Math.sign(d) !== Math.sign(dx)) { monotone = false; break; }
+    }
+    if (Math.abs(dx) > 0.25 && monotone && duree < 1400) sorti.push("balayage");
+
+    /* 4. approche : l'aire du cadre croit nettement. */
+    const a0 = ai[0], a1 = ai[ai.length-1];
+    if (a0 > 0 && a1 / a0 > 1.6 && duree < 1400) sorti.push("approche");
+
+    return sorti;
+  }
+
+  return {
+    /* Rend la liste des gestes NOUVELLEMENT reconnus (temps mort applique). */
+    trame(rects, t){
+      perdue(t);
+      if (rects && rects.length){
+        /* Pas de track_id : on garde la main la plus proche de la derniere vue,
+           a defaut la plus grande. */
+        let choisi = rects[0];
+        const der = trace[trace.length-1];
+        if (der){
+          let meilleur = Infinity;
+          for (const r of rects){
+            const cx=(r.x+r.width/2)/GES_L, cy=(r.y+r.height/2)/GES_H;
+            const d=(cx-der.cx)**2+(cy-der.cy)**2;
+            if (d<meilleur){ meilleur=d; choisi=r; }
+          }
+        } else {
+          for (const r of rects) if (r.width*r.height > choisi.width*choisi.height) choisi = r;
+        }
+        ajoute(choisi, t);
+      }
+      const bruts = juge(t);
+      const neufs = [];
+      for (const g of bruts){
+        if (!dernier[g] || t - dernier[g] > GES_REPOS_MS){ dernier[g] = t; neufs.push(g); }
+      }
+      if (neufs.length) trace.length = 0;   // on repart propre apres un geste
+      return neufs;
+    },
+    taille(){ return trace.length; },
+    _trace: trace,
+  };
+}
+
+/* ── mémoire de travail ───────────────────────────────────────────────────── */
+$("#lire-faits").onclick = async () => {
+  const b = $("#lire-faits");
+  b.disabled = true; $("#etat-faits").textContent = S360.t("msg.lecture");
+  try{
+    const r = await fetch(API+"/api/perception/faits",{cache:"no-store"});
+    const j = await r.json();
+    if(!r.ok){ $("#etat-faits").textContent = (j && j.detail) ? j.detail : S360.t("msg.refuseCourt"); return; }
+    if(!j.ok){
+      $("#etat-faits").textContent = S360.t("msg.aucunFait");
+      $("#zone-faits").innerHTML = j.sortie
+        ? "<pre style='white-space:pre-wrap;font-size:12px;color:var(--text-muted)'>"
+          + j.sortie.replace(/[&<>]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])) + "</pre>"
+        : "";
+      return;
+    }
+    let h = "<table><thead><tr><th>"+S360.t("tab.fait")+"</th><th>"+S360.t("tab.valeur")+"</th>"
+          + "<th class='num'>"+S360.t("tab.inchange")+"</th><th class='num'>"+S360.t("tab.ttl")+"</th>"
+          + "</tr></thead><tbody>";
+    for(const f of j.faits){
+      const vu = (f.valeur === "true" || (f.valeur|0) > 0);
+      h += "<tr><td><code>"+f.cle+"</code></td>"
+        + "<td class='"+(vu?"frais":"")+"'>"+(f.valeur ?? "—")+"</td>"
+        + "<td class='num'>"+(f.depuis_s !== undefined ? f.depuis_s+" s" : "—")+"</td>"
+        + "<td class='num'>"+(f.ttl_s !== undefined ? f.ttl_s+" s" : "—")+"</td></tr>";
+    }
+    h += "</tbody></table><p class='hint'>" + S360.t("tab.note") + "</p>";
+    $("#zone-faits").innerHTML = h;
+    $("#etat-faits").textContent = j.faits.length + S360.t("msg.faits") + new Date().toLocaleTimeString();
+  }catch(e){ $("#etat-faits").textContent = S360.t("msg.injoignable"); }
+  finally{ b.disabled = false; }
+};
+
+/* La langue s'applique AVANT le premier relevé : sinon la page clignoterait du
+   français vers l'anglais. Le rappel redessine ce qui est construit en JS. */
+
+/* ── branchement : le WebSocket du helper relaie les trames a 31 Hz ────────
+   On ne peut PAS interroger cette cadence en HTTP : c'est le canal pousse ou
+   rien. Le classifieur tourne dans la page ; le helper ne fait que relayer. */
+const gesClassif = creeClassifieur();
+const gesVus = {};              // cle -> horodatage lisible du dernier passage
+let gesWs = null, gesTrames = 0, gesDepuis = 0, gesHz = 0;
+
+function gesPeint(){
+  const zone = $("#ges-tuiles");
+  zone.innerHTML = GES_DEFS.map(g => {
+    const t = gesVus[g.cle];
+    const frais = t && (Date.now() - t.ms < 4000);
+    return "<div class='tuile" + (frais ? " vu" : "") + "'>"
+      + "<div class='nom'>" + S360.t(g.lib) + "</div>"
+      + "<div class='val' style='font-size:26px'>" + (frais ? "✓" : "—") + "</div>"
+      + "<div class='etat'>" + (t ? t.heure : S360.t("ges.jamais")) + "</div></div>";
+  }).join("");
+  const chip = $("#ges-flux");
+  chip.textContent = gesWs ? S360.t("ges.ecoute") : S360.t("ges.horsligne");
+  chip.style.color = gesWs ? "var(--good)" : "var(--text-muted)";
+  $("#ges-hz").textContent = (gesWs ? gesHz.toFixed(0) : "—") + " Hz";
+  const b = $("#ges-go");
+  b.textContent = gesWs ? S360.t("ges.arreter") : S360.t("ges.ecouter");
+  b.classList.toggle("primary", !gesWs);
+}
+
+function gesOuvre(){
+  const url = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws";
+  const ws = new WebSocket(url);
+  gesWs = ws; gesTrames = 0; gesDepuis = performance.now();
+  ws.onopen = () => { $("#ges-etat").textContent = S360.t("ges.branche"); gesPeint(); };
+  ws.onclose = () => { if (gesWs === ws) { gesWs = null; gesPeint();
+                       $("#ges-etat").textContent = S360.t("ges.ferme"); } };
+  ws.onerror = () => { $("#ges-etat").textContent = S360.t("msg.injoignable"); };
+  ws.onmessage = (e) => {
+    let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+    if (m.type !== "event" || m.event_type !== "vision-detection") return;
+    const d = m.data || {};
+    gesTrames++;
+    const dt = (performance.now() - gesDepuis) / 1000;
+    if (dt > 1) { gesHz = gesTrames / dt; gesTrames = 0; gesDepuis = performance.now(); }
+    const mains = (d.detections || [])
+      .filter(x => (x.class_name || x.type) === "hand" && x.rect)
+      .map(x => x.rect);
+    const neufs = gesClassif.trame(mains, performance.now());
+    if (neufs.length) {
+      const heure = new Date().toLocaleTimeString();
+      for (const g of neufs) gesVus[g] = {ms: Date.now(), heure};
+      $("#ges-etat").textContent = neufs.map(g =>
+        S360.t((GES_DEFS.find(x => x.cle === g) || {}).lib || g)).join(" · ");
+    }
+    gesPeint();
+  };
+}
+
+$("#ges-go").onclick = async () => {
+  if (gesWs) { try { gesWs.close(); } catch (e) {} gesWs = null; gesPeint(); return; }
+  /* Sans detection active, le robot ne pousse rien : on l'allume, et on le dit. */
+  try {
+    await fetch(API + "/api/vision/detection", {method: "POST",
+      headers: {"Content-Type": "application/json"}, body: JSON.stringify({enabled: true})});
+  } catch (e) {}
+  gesOuvre();
+};
+setInterval(gesPeint, 1000);
+
+S360.init(DICO, () => { peintBouton(); relevFlux(); gesPeint(); });
+
+ping(); setInterval(ping, 5000);
+boucle();
+</script>
+</body>
+</html>

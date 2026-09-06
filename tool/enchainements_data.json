@@ -1,0 +1,28 @@
+{
+  "groups": [
+    {
+      "id": "bsfgd8750",
+      "name": "Arret",
+      "members": [
+        "stand_default_idle",
+        "stand_default_doubt_brief",
+        "stand_default_lookRight_brief"
+      ]
+    }
+  ],
+  "sequence": [
+    {
+      "id": "b9cmlg705",
+      "type": "anim",
+      "name": "stand_default_idle",
+      "duree": 1
+    },
+    {
+      "id": "b1aoms0411",
+      "type": "group",
+      "groupId": "bsfgd8750",
+      "duree": 8
+    }
+  ],
+  "loop": true
+}

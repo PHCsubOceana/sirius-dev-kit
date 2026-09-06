@@ -1,10 +1,11 @@
-<!doctype html>
-<html lang="fr" data-theme="dark">
+<!DOCTYPE html>
+
+<html data-theme="dark" lang="fr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>Vie du robot — Studio 360</title>
-<link rel="icon" href="/favicon.svg">
+<link href="/favicon.svg" rel="icon"/>
 <style>
   :root {
     color-scheme: dark;
@@ -94,167 +95,239 @@
 </style>
 </head>
 <body>
+<script src="/i18n.js"></script>
 <header>
-  <div class="logo">❤</div>
-  <div><h1>Vie du robot</h1><div class="sub">Studio 360 pour Sirius — projet indépendant</div></div>
-  <div class="spacer"></div>
-  <a class="link" href="/" target="_top">← Interface principale</a>
-  <a class="link" href="/accueil" target="_top">Tous les outils</a>
-  <a class="link" href="/deambulation" target="_top">Déambulation</a>
-  <a class="link" href="/enchainements" target="_top">Enchaînements</a>
-  <span class="chip"><i class="dot" id="dot-link"></i><span id="lbl-link">liaison…</span></span>
-  <button id="theme" title="Thème" style="min-height:34px;padding:6px 10px">◐</button>
+<div class="logo">❤</div>
+<div><h1 data-i18n="tableau.001">Vie du robot</h1><div class="sub" data-i18n="tableau.002">Studio 360 pour Sirius — projet indépendant</div></div>
+<div class="spacer"></div>
+<a class="link" data-i18n="tableau.003" href="/" target="_top">← Interface principale</a>
+<a class="link" data-i18n="tableau.004" href="/accueil" target="_top">Tous les outils</a>
+<a class="link" data-i18n="tableau.005" href="/deambulation" target="_top">Déambulation</a>
+<a class="link" data-i18n="tableau.006" href="/enchainements" target="_top">Enchaînements</a>
+<span class="chip"><i class="dot" id="dot-link"></i><span data-i18n="tableau.007" id="lbl-link">liaison…</span></span>
+<button id="langue" style="min-height:34px;padding:6px 10px" title="Switch to English">EN</button>
+<button data-i18n-attr="title:aide.theme" id="theme" style="min-height:34px;padding:6px 10px" title="Thème">◐</button>
 </header>
-
 <main>
-  <div class="grid">
-    <!-- Humeur -->
-    <section class="card haute">
-      <h2>Humeur</h2>
-      <div class="kv"><span class="k">État</span><span class="v" id="emo-state">—</span></div>
-      <div class="plane" id="plane" style="margin-top:12px">
-        <div class="axv"></div><div class="axh"></div>
-        <span class="lbl" style="top:2px;left:50%;transform:translateX(-50%)">éveil +</span>
-        <span class="lbl" style="bottom:2px;left:50%;transform:translateX(-50%)">calme −</span>
-        <span class="lbl" style="left:3px;top:50%;transform:translateY(-50%)">− déplaisir</span>
-        <span class="lbl" style="right:3px;top:50%;transform:translateY(-50%)">plaisir +</span>
-        <div class="pt" id="emo-pt" style="left:50%;top:50%"></div>
-      </div>
-      <div style="margin-top:12px">
-        <div class="kv"><span class="k">Satiété</span><span class="v" id="sat-v">—</span></div>
-        <div class="gauge"><i id="sat-g" style="width:0%"></i></div>
-        <div class="kv" style="margin-top:6px"><span class="k">Fatigue</span><span class="v" id="fat-v">—</span></div>
-        <div class="gauge"><i id="fat-g" style="width:0%;background:var(--warning)"></i></div>
-      </div>
-      <div class="muted" id="emo-note" style="margin-top:8px"></div>
-    </section>
+<div class="grid">
+<!-- Humeur -->
+<section class="card haute">
+<h2 data-i18n="tableau.008">Humeur</h2>
+<div class="kv"><span class="k" data-i18n="tableau.009">État</span><span class="v" id="emo-state">—</span></div>
+<div class="plane" id="plane" style="margin-top:12px">
+<div class="axv"></div><div class="axh"></div>
+<span class="lbl" data-i18n="tableau.010" style="top:2px;left:50%;transform:translateX(-50%)">éveil +</span>
+<span class="lbl" data-i18n="tableau.011" style="bottom:2px;left:50%;transform:translateX(-50%)">calme −</span>
+<span class="lbl" data-i18n="tableau.012" style="left:3px;top:50%;transform:translateY(-50%)">− déplaisir</span>
+<span class="lbl" data-i18n="tableau.013" style="right:3px;top:50%;transform:translateY(-50%)">plaisir +</span>
+<div class="pt" id="emo-pt" style="left:50%;top:50%"></div>
+</div>
+<div style="margin-top:12px">
+<div class="kv"><span class="k" data-i18n="tableau.014">Satiété</span><span class="v" id="sat-v">—</span></div>
+<div class="gauge"><i id="sat-g" style="width:0%"></i></div>
+<div class="kv" style="margin-top:6px"><span class="k" data-i18n="tableau.015">Fatigue</span><span class="v" id="fat-v">—</span></div>
+<div class="gauge"><i id="fat-g" style="width:0%;background:var(--warning)"></i></div>
+</div>
+<div class="muted" id="emo-note" style="margin-top:8px"></div>
 
-    <!-- Batterie -->
-    <section class="card">
-      <h2>Batterie</h2>
-      <div class="big"><span id="bat-pct">—</span><span style="font-size:16px;color:var(--text-muted)"> %</span></div>
-      <div class="kv"><span class="k">État</span><span class="v" id="bat-status">—</span></div>
-      <div class="kv"><span class="k">Tension</span><span class="v" id="bat-volt">—</span></div>
-      <div class="kv"><span class="k">Courant</span><span class="v" id="bat-cur">—</span></div>
-      <div class="kv"><span class="k">Température</span><span class="v" id="bat-temp">—</span></div>
-    </section>
-
-    <!-- Réseau -->
-    <section class="card">
-      <h2>Réseau</h2>
-      <div class="kv"><span class="k">Wi-Fi</span><span class="v" id="net-ssid">—</span></div>
-      <div class="kv"><span class="k">Signal</span><span class="v" id="net-sig">—</span></div>
-      <div class="kv"><span class="k">Adresse IP</span><span class="v" id="net-ip">—</span></div>
-      <div class="kv"><span class="k">MAC</span><span class="v" id="net-mac">—</span></div>
-      <div class="kv"><span class="k">CPU</span><span class="v" id="sys-cpu">—</span></div>
-    </section>
-
-    <section class="card">
-      <h2>Volume audio</h2>
-      <div class="big"><span id="vol-val">—</span><span style="font-size:16px;color:var(--text-muted)"> / 100</span></div>
-      <input type="range" id="vol" min="0" max="100" step="1" value="0"
-             style="width:100%;accent-color:var(--accent);margin-top:10px;min-height:34px">
-      <div class="muted" id="vol-status" style="margin-top:6px">Paramètre audio_volume du robot.</div>
-    </section>
-
-    <!-- Écran de la tête -->
-    <section class="card">
-      <h2>Écran de la tête</h2>
-      <div class="muted" style="margin-bottom:10px">
+<div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px">
+  <div class="kv" style="margin-bottom:6px">
+    <span class="k" data-i18n="hum.titre">Agir sur l'humeur</span>
+    <span class="chip" data-i18n="hum.chip" style="background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)">vérifié 02/09/2026</span>
+  </div>
+  <p class="muted" data-i18n-html="hum.aide" style="margin:0 0 10px">
+    Passe par <code>/character/adjust</code>, la porte que le firmware désigne
+    lui-même comme sa source d'autorité : <b>il borne chaque appel à 50</b> et le
+    dit. Le kit ne borne rien de son côté — il rapporte ce que le robot répond.
+    Aucun moteur, aucun son.
+  </p>
+  <div id="hum-lignes"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
+    <button id="hum-rendre" data-i18n="hum.rendre">Rendre l'humeur de départ</button>
+    <button id="hum-repere" data-i18n="hum.repere">Prendre l'état actuel comme départ</button>
+    <span class="muted" id="hum-status"></span>
+  </div>
+</div>
+</section>
+<!-- Batterie -->
+<section class="card">
+<h2 data-i18n="tableau.016">Batterie</h2>
+<div class="big"><span id="bat-pct">—</span><span style="font-size:16px;color:var(--text-muted)"> %</span></div>
+<div class="kv"><span class="k" data-i18n="tableau.017">État</span><span class="v" id="bat-status">—</span></div>
+<div class="kv"><span class="k" data-i18n="tableau.018">Tension</span><span class="v" id="bat-volt">—</span></div>
+<div class="kv"><span class="k" data-i18n="tableau.019">Courant</span><span class="v" id="bat-cur">—</span></div>
+<div class="kv"><span class="k" data-i18n="tableau.020">Température</span><span class="v" id="bat-temp">—</span></div>
+</section>
+<!-- Réseau -->
+<section class="card">
+<h2 data-i18n="tableau.021">Réseau</h2>
+<div class="kv"><span class="k" data-i18n="tableau.022">Wi-Fi</span><span class="v" id="net-ssid">—</span></div>
+<div class="kv"><span class="k" data-i18n="tableau.023">Signal</span><span class="v" id="net-sig">—</span></div>
+<div class="kv"><span class="k" data-i18n="tableau.024">Adresse IP</span><span class="v" id="net-ip">—</span></div>
+<div class="kv"><span class="k" data-i18n="tableau.025">MAC</span><span class="v" id="net-mac">—</span></div>
+<div class="kv"><span class="k" data-i18n="tableau.026">CPU</span><span class="v" id="sys-cpu">—</span></div>
+</section>
+<section class="card">
+<h2 data-i18n="tableau.027">Volume audio</h2>
+<div class="big"><span id="vol-val">—</span><span style="font-size:16px;color:var(--text-muted)"> / 100</span></div>
+<input id="vol" max="100" min="0" step="1" style="width:100%;accent-color:var(--accent);margin-top:10px;min-height:34px" type="range" value="0"/>
+<div class="muted" data-i18n="tableau.028" id="vol-status" style="margin-top:6px">Paramètre audio_volume du robot.</div>
+</section>
+<!-- Écran de la tête -->
+<section class="card">
+<h2 data-i18n="tableau.029">Écran de la tête</h2>
+<div class="muted" data-i18n-html="tableau.030" style="margin-bottom:10px">
         Message texte et animations de la bibliothèque du robot.
         Nécessite le service embarqué (<code>deambulation.py --service</code>).
       </div>
-      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <input type="text" id="ecr-texte" placeholder="Message à afficher…"
-               style="flex:1;min-width:150px;min-height:40px;border-radius:9px;padding:0 10px;
+<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<input id="ecr-texte" placeholder="Message à afficher…" style="flex:1;min-width:150px;min-height:40px;border-radius:9px;padding:0 10px;
                       border:1px solid var(--border-strong);background:var(--surface-2);
-                      color:var(--text-primary);font:inherit">
-        <button id="ecr-envoyer">Afficher</button>
-      </div>
-      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
-        <select id="ecr-anim" style="flex:1;min-width:150px;min-height:40px;border-radius:9px;padding:0 10px;
+                      color:var(--text-primary);font:inherit" type="text"/>
+<button data-i18n="tableau.031" id="ecr-envoyer">Afficher</button>
+</div>
+<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+<select id="ecr-anim" style="flex:1;min-width:150px;min-height:40px;border-radius:9px;padding:0 10px;
                 border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text-primary);font:inherit">
-          <option value="">— animations —</option>
-        </select>
-        <button id="ecr-jouer">Jouer</button>
-      </div>
-      <div class="muted" id="ecr-status" style="margin-top:8px"></div>
-    </section>
-
-    <!-- LED -->
-    <section class="card large" id="led-card">
-      <h2>LED · 12 oreilles + 6 dos</h2>
-      <div class="muted" style="margin:-4px 0 12px">
+<option value="">— animations —</option>
+</select>
+<button data-i18n="tableau.032" id="ecr-jouer">Jouer</button>
+</div>
+<div class="muted" id="ecr-status" style="margin-top:8px"></div>
+</section>
+<!-- LED -->
+<section class="card large" id="led-card">
+<h2 data-i18n="tableau.033">LED · 12 oreilles + 6 dos</h2>
+<div class="muted" data-i18n-html="tableau.034" style="margin:-4px 0 12px">
         Pilotage LED par LED : 6 mini-LED par oreille (1 = midi, sens horaire) et
         6 LED de dos. Le mode <b>Identifier</b> allume une seule LED à la fois.
-        <br>Les 4 voyants des jonctions/queue ne sont pas ici : ce sont les
+        <br/>Les 4 voyants des jonctions/queue ne sont pas ici : ce sont les
         témoins de batterie (câblés, non colorables).
       </div>
-
-      <!-- bandeau du mode Identifier (caché tant qu'il n'est pas lancé) -->
-      <div id="led-ident" class="ledgrp" style="margin-bottom:14px;display:none">
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-          <div>
-            <div class="ledtitre" style="margin:0">LED allumée : <span id="ident-nom">—</span></div>
-            <div class="muted" id="ident-idx">—</div>
-          </div>
-          <div class="spacer"></div>
-          <button id="ident-prev">◀ Précédente</button>
-          <button id="ident-next">Suivante ▶</button>
-          <button id="ident-fin" class="danger">Terminer</button>
-        </div>
-        <div class="muted" style="margin-top:8px">
-          La LED en cours est en <span style="color:#22d3ee;font-weight:600">cyan vif</span>,
-          toutes les autres éteintes. Avance avec <b>Suivante</b> et relève, pour chaque
-          index, la diode qui s'allume.
-        </div>
-      </div>
-
-      <!-- LED individuelles, groupées par zone, remplies par JS -->
-      <div id="led-grid"></div>
-
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center">
-        <button id="led-identifier">Identifier les LED</button>
-      </div>
-      <div class="muted" id="led-status" style="margin-top:8px"></div>
-    </section>
-
-    <section class="card">
-      <h2>Interactions récentes</h2>
-      <div class="events" id="events"><div class="muted">En attente d'événements…</div></div>
-    </section>
-
-    <section class="card">
-      <h2>Dialogue IA</h2>
-      <div class="muted" style="margin-bottom:10px">La mémoire du dialogue est conservée sur le robot (voix cloud). Tu peux la réinitialiser.</div>
-      <button class="danger" id="clear-ia">Réinitialiser la mémoire du dialogue</button>
-      <div class="muted" id="ia-status" style="margin-top:8px"></div>
-    </section>
-
-    <!-- Charge par articulation -->
-    <section class="card large">
-      <h2>Charge par articulation (14 moteurs, ‰)</h2>
-      <div class="legs" id="legs"></div>
-      <div class="muted" style="margin-top:10px">Repère : repos ~150 ‰ · marche ~540 ‰ · <span style="color:var(--warning)">alerte >850 ‰</span>. Barre par moteur, rafraîchie en direct.</div>
-    </section>
-
-    <!-- Interactions tactiles -->
-    
-
-    <!-- IA / mémoire -->
-    
-
-    <!-- Journaux -->
-    <section class="card large">
-      <h2>Journaux du robot</h2>
-      <button id="load-logs">Charger les journaux</button>
-      <span class="muted" id="log-status" style="margin-left:8px"></span>
-      <pre id="logbox" style="display:none;margin-top:10px"></pre>
-    </section>
-  </div>
-  <footer><b>Studio 360 pour Sirius</b> — projet indépendant d'explorations360, sans lien ni affiliation avec Hengbot.</footer>
+<!-- bandeau du mode Identifier (caché tant qu'il n'est pas lancé) -->
+<div class="ledgrp" id="led-ident" style="margin-bottom:14px;display:none">
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+<div>
+<div class="ledtitre" style="margin:0"><span data-i18n="tableau.051">LED allumée :</span> <span id="ident-nom">—</span></div>
+<div class="muted" id="ident-idx">—</div>
+</div>
+<div class="spacer"></div>
+<button data-i18n="tableau.035" id="ident-prev">◀ Précédente</button>
+<button data-i18n="tableau.036" id="ident-next">Suivante ▶</button>
+<button class="danger" data-i18n="tableau.037" id="ident-fin">Terminer</button>
+</div>
+<div class="muted" style="margin-top:8px">
+<span data-i18n="tableau.052">La LED en cours est en</span> <span data-i18n="tableau.038" style="color:#22d3ee;font-weight:600">cyan vif</span><span data-i18n="tableau.053">,
+          toutes les autres éteintes. Avance avec</span> <b data-i18n="tableau.039">Suivante</b> <span data-i18n="tableau.054">et relève, pour chaque
+          index, la diode qui s'allume.</span>
+</div>
+</div>
+<!-- LED individuelles, groupées par zone, remplies par JS -->
+<div id="led-grid"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center">
+<button data-i18n="tableau.040" id="led-identifier">Identifier les LED</button>
+</div>
+<div class="muted" id="led-status" style="margin-top:8px"></div>
+</section>
+<section class="card">
+<h2 data-i18n="tableau.041">Interactions récentes</h2>
+<div class="events" id="events"><div class="muted" data-i18n="tableau.042">En attente d'événements…</div></div>
+</section>
+<section class="card">
+<h2 data-i18n="tableau.043">Dialogue IA</h2>
+<div class="muted" data-i18n="tableau.044" style="margin-bottom:10px">La mémoire du dialogue est conservée sur le robot (voix cloud). Tu peux la réinitialiser.</div>
+<button class="danger" data-i18n="tableau.045" id="clear-ia">Réinitialiser la mémoire du dialogue</button>
+<div class="muted" id="ia-status" style="margin-top:8px"></div>
+</section>
+<!-- Charge par articulation -->
+<section class="card large">
+<h2 data-i18n="tableau.046">Charge par articulation (14 moteurs, ‰)</h2>
+<div class="legs" id="legs"></div>
+<div class="muted" style="margin-top:10px"><span data-i18n="tableau.055">Repère : repos ~150 ‰ · marche ~540 ‰ ·</span> <span data-i18n="tableau.047" style="color:var(--warning)">alerte &gt;850 ‰</span><span data-i18n="tableau.056">. Barre par moteur, rafraîchie en direct.</span></div>
+</section>
+<!-- Interactions tactiles -->
+<!-- IA / mémoire -->
+<!-- Plateau -->
+<section class="card large" id="plateau-card">
+<h2><span data-i18n="plateau.titre">Plateau — mode scène</span> <span class="chip" id="plateau-chip" data-i18n="plateau.hors">le robot est à lui</span></h2>
+<p class="muted" data-i18n-html="plateau.aide" style="margin-top:0">
+  Toute séance sérieuse commence par les mêmes gestes : mettre le comportement
+  autonome en pause, couper les actions aléatoires, le dialogue et le mot de
+  réveil, allumer la détection. Ce bouton les applique d'un coup — et,
+  surtout, <b>restitue l'état d'avant</b> quand tu en sors. Ce qui a été capturé
+  est affiché : l'outil ne rend que ce qu'il a réellement relevé.
+</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px">
+  <button data-i18n="plateau.entrer" id="plateau-go">Monter sur le plateau</button>
+  <label style="display:flex;gap:6px;align-items:center" class="muted">
+    <input type="checkbox" id="plateau-posture"> <span data-i18n="plateau.posture">remettre le robot en posture de référence</span>
+  </label>
+  <span class="muted" id="plateau-status"></span>
+</div>
+<div id="plateau-detail" style="display:none;margin-top:10px;font-size:13px"></div>
+</section>
+<!-- Repos des servos -->
+<section class="card large" id="repos-card">
+<h2><span data-i18n="repos.titre">Repos — couper le couple</span> <span class="chip" id="repos-chip" data-i18n="repos.eveille">servos sous couple</span></h2>
+<p class="muted" data-i18n-html="repos.aide" style="margin-top:0">
+  Mesuré sur la machine le 6 septembre : <b>couché, les quatorze servos travaillent toujours</b> —
+  307 ‰ de charge commandée, et l'arrière du robot chaud au toucher, parce que ce sont les épaules
+  qui portent. <code>lie_default_idle</code> n'est pas une position de repos, c'est une pose
+  <b>activement tenue</b>, pattes avant en l'air. Ce bouton fait taire l'autonomie, couche le robot,
+  puis coupe le couple : la charge tombe à <b>5 ‰</b> et la gravité décide de la posture. Le robot
+  <b>cesse de se tenir</b>.
+</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px">
+  <button id="repos-go" data-i18n="repos.endormir">Mettre au repos</button>
+  <span class="muted" id="repos-status"></span>
+</div>
+<p class="muted" data-i18n-html="repos.notes" style="font-size:12.5px;margin-bottom:0">
+  Le robot est <b>toujours couché avant</b> que le couple ne soit coupé, le réveil est éprouvé
+  avant l'endormissement — rien n'est relâché tant qu'on n'a pas prouvé qu'on saura rendre le
+  couple — et le <b>comportement autonome</b> et les <b>actions aléatoires</b> sont coupés d'abord :
+  sans cela le robot redécide sa posture pendant qu'on la lui impose, et il part en boucle
+  couché/debout. Ils sont rendus au réveil.
+  <br><br>
+  <b>Ce que le couple 0 fait vraiment, éprouvé le 6 septembre.</b> Le robot siffle en permanence — un
+  aigu que les jeunes oreilles entendent. Aller-retour : arrêt d'action → <b>bruit</b> ; redémarrage →
+  <b>bruit</b> ; mise au repos → <b>silence</b> ; couple rendu → <b>bruit</b>. Le sifflement suit donc
+  le couple dans les deux sens, et il vient de l'<b>avant, entre les deux épaules</b> : c'est
+  l'alimentation à découpage qui chante d'autant plus qu'on lui tire du courant, pas les moteurs.
+  Cette machine n'ayant <b>ni sonde de courant ni sonde de température moteur</b>, son alimentation
+  est le seul ampèremètre disponible — et il dit que <b>le robot cesse de consommer</b>.
+  <br><br>
+  Il reste <b>raide</b> quand même : au couple 0 les enroulements sont court-circuités, ce qui freine
+  sans rien dépenser (éteint, les pattes pendent — c'est ainsi qu'on l'a su). Le
+  <a href="/sifflement" target="_top">sonomètre</a> permet de refaire la mesure sans dépendre de
+  l'âge des oreilles présentes.
+</p>
+</section>
+<!-- Disponibilité réelle -->
+<section class="card large">
+<h2><span data-i18n="dispo.titre">Ce qui répond vraiment</span> <span class="chip" data-i18n="dispo.chip" style="background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)">vérifié 02/09/2026</span></h2>
+<p class="muted" data-i18n-html="dispo.aide" style="margin-top:0">
+  Le robot déclare <b>toutes</b> ses routes « prêtes » : le champ prévu pour dire
+  le contraire n'est jamais renseigné. <code>/sensor/tof</code> y est annoncée prête
+  depuis que le firmware l'a éteinte. Ce bouton éprouve les routes de lecture
+  une par une et dit ce qu'elles font. Que des lectures — aucun moteur, aucun son.
+</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px">
+  <button data-i18n="dispo.bouton" id="dispo-go">Éprouver les routes</button>
+  <span class="muted" id="dispo-status"></span>
+</div>
+<div id="dispo-resume" style="display:none;margin-top:12px"></div>
+<div id="dispo-table" style="margin-top:10px"></div>
+</section>
+<!-- Journaux -->
+<section class="card large">
+<h2 data-i18n="tableau.048">Journaux du robot</h2>
+<button data-i18n="tableau.049" id="load-logs">Charger les journaux</button>
+<span class="muted" id="log-status" style="margin-left:8px"></span>
+<pre id="logbox" style="display:none;margin-top:10px"></pre>
+</section>
+</div>
+<footer data-i18n-html="tableau.050"><b>Studio 360 pour Sirius</b> — projet indépendant d'explorations360, sans lien ni affiliation avec Hengbot.</footer>
 </main>
-
 <script>
 "use strict";
 const API = "";
@@ -270,6 +343,189 @@ if (window.self !== window.top) document.body.classList.add("embed");
     el.dataset.theme=t;try{localStorage.setItem(k,t);}catch(e){}};
 })();
 
+
+/* ── dictionnaire ─────────────────────────────────────────────────────────── */
+const DICO = {
+  fr: {
+    "lien.connecte": "robot connecté", "lien.deconnecte": "robot déconnecté",
+    "js.connecte": "connecté", "js.evenement": "événement",
+    "js.pasHumeur": "Aucune donnée d'humeur reçue (le robot ne pousse peut-être pas encore emotion-update).",
+    "js.iaOk": "Mémoire du dialogue réinitialisée ✓", "js.iaKo": "Échec (robot connecté ?)",
+    "js.volParam": "Paramètre audio_volume du robot.",
+    "js.volIllisible": "Niveau actuel non lisible sur ce firmware — bouge le curseur pour le régler.",
+    "js.reglage": "réglage…", "js.volRegle": "volume réglé à ",
+    "js.echecConnecte": "échec (robot connecté ?)", "js.refuseConnecte": "refusé (robot connecté ?)",
+    "js.ledPickTitre": "Couleur à appliquer à toutes les LED",
+    "js.ledUniTitre": "Applique la couleur choisie à toutes les LED", "js.ledUni": "Couleur unique",
+    "js.ledDefTitre": "Rouge d'origine du constructeur (194, 0, 0)", "js.ledDef": "Couleurs d'origine",
+    "js.ledOff": "Tout éteindre", "js.ledToutes": "Toutes les LED",
+    "js.ledDos": "Dos", "js.ledHaut": "· haut = 1",
+    "js.ledGauche": "Oreille gauche", "js.ledDroite": "Oreille droite",
+    "js.ledEnvoye": "Couleurs envoyées.", "js.ledRetabli": "Couleurs d'origine rétablies.",
+    "js.ecrAucune": "aucune animation trouvée sur le robot",
+    "js.ecrNonLance": "service embarqué non lancé — l'écran restera muet.",
+    "js.ecrRefuse": "refusé — service embarqué lancé ?",
+    "js.ecrVide": "écris un message d'abord.",
+    "js.ecrAffiche": "Message affiché.", "js.ecrJouee": "Animation jouée : ",
+    "js.ecrChoisis": "choisis une animation.", "js.chargement": "chargement…",
+    "js.logIndispo": "indisponible (HTTP ", "js.serviceInjoignable": "service injoignable",
+    "hum.envoi": "envoi…", "hum.refuse": "refusé :",
+    "hum.repere": "Prendre l'état actuel comme départ",
+    "hum.repereOk": "nouvelle humeur de départ enregistrée",
+    "hum.retour": "retour à l'humeur de départ…", "hum.rendu": "humeur de départ rendue",
+    "hum.valence": "Plaisir", "hum.arousal": "Éveil", "hum.satiety": "Satiété",
+    "hum.rendreTitre": "relevée à la connexion :",
+    "hum.rendreVide": "aucune humeur de départ relevée pour l'instant",
+    "plateau.hors": "le robot est à lui", "plateau.sur": "sur le plateau",
+    "plateau.entrer": "Monter sur le plateau", "plateau.sortir": "Rendre le robot à lui-même",
+    "plateau.encours": "application…", "plateau.monte": "le robot est sur le plateau",
+    "plateau.rendu": "état d'avant restitué", "plateau.partiel": "appliqué en partie — voir le détail",
+    "plateau.rendra": "Sera rendu en sortant :", "plateau.rendraPas": "Ne sera pas rendu :",
+    "plateau.rendraPasPourquoi": "le robot n'avait jamais dit sa valeur d'avant",
+    "plateau.on": "activé", "plateau.off": "coupé",
+    "repos.eveille": "servos sous couple", "repos.endormi": "couple coupé",
+    "repos.endormir": "Mettre au repos", "repos.reveiller": "Rendre le couple",
+    "repos.encours": "application…",
+    "repos.fait": "couple coupé — le robot se pose",
+    "repos.rendu": "couple rendu aux quatorze moteurs",
+    "plateau.m.autonome": "comportement autonome", "plateau.m.aleatoire": "actions aléatoires",
+    "plateau.m.ia": "dialogue IA", "plateau.m.voix": "mot de réveil",
+    "plateau.m.detection": "détection visuelle", "plateau.m.posture": "posture de référence",
+    "dispo.encours": "lecture en cours…", "dispo.nonConnecte": "robot non connecté",
+    "dispo.eprouvees": " routes éprouvées — ",
+    "dispo.repond": "répondent", "dispo.vide": "répondent à vide",
+    "dispo.erreur": "en erreur", "dispo.muette": "muettes",
+    "dispo.nonSondee": "non sondées",
+    "dispo.colRoute": "Route", "dispo.colCode": "Code",
+    "dispo.colVerdict": "Verdict", "dispo.colSignal": "Signal",
+    "dispo1.repond": "répond", "dispo1.vide": "répond à vide",
+    "dispo1.erreur": "en erreur", "dispo1.muette": "muette",
+    "dispo1.nonSondee": "non sondée",
+    "ecartee.ota": "contacterait le serveur du constructeur",
+    "ecartee.scan": "déclencherait un balayage Wi-Fi",
+    "ecartee.telecharge": "téléchargerait un fichier",
+    "creux.corpsVide": "corps vide",
+    "creux.validFalse": "tous les champs valid=false",
+    "creux.zeros": "toutes les valeurs numériques à zéro",
+    "creux.listeVide": "liste vide",
+    "creux.vision503": "503 = aucun résultat sur ce firmware, pas une panne"
+  },
+  en: {
+    "tableau.001": "Robot life",
+    "tableau.002": "Studio 360 for Sirius — independent project",
+    "tableau.003": "← Main interface", "tableau.004": "All tools",
+    "tableau.005": "Wandering", "tableau.006": "Sequences", "tableau.007": "link…",
+    "tableau.008": "Mood", "tableau.009": "State",
+    "tableau.010": "arousal +", "tableau.011": "calm −",
+    "tableau.012": "− displeasure", "tableau.013": "pleasure +",
+    "tableau.014": "Satiety", "tableau.015": "Tiredness",
+    "tableau.016": "Battery", "tableau.017": "State",
+    "tableau.018": "Voltage", "tableau.019": "Current", "tableau.020": "Temperature",
+    "tableau.021": "Network", "tableau.022": "Wi-Fi", "tableau.023": "Signal",
+    "tableau.024": "IP address", "tableau.025": "MAC", "tableau.026": "CPU",
+    "tableau.027": "Audio volume",
+    "tableau.028": "The robot's audio_volume parameter.",
+    "tableau.029": "Head screen",
+    "tableau.030": "Text message and animations from the robot's library. Requires the on-board service (<code>deambulation.py --service</code>).",
+    "tableau.031": "Show", "tableau.032": "Play",
+    "tableau.033": "LEDs · 12 ears + 6 back",
+    "tableau.034": "LED-by-LED control: 6 micro-LEDs per ear (1 = twelve o'clock, clockwise) and 6 back LEDs. <b>Identify</b> mode lights a single LED at a time. <br/>The 4 lamps at the joints/tail are not here: they are the battery indicators (hard-wired, not colourable).",
+    "tableau.035": "◀ Previous", "tableau.036": "Next ▶", "tableau.037": "Finish",
+    "tableau.038": "bright cyan", "tableau.039": "Next",
+    "tableau.040": "Identify the LEDs",
+    "tableau.041": "Recent interactions",
+    "tableau.042": "Waiting for events…",
+    "tableau.043": "AI dialogue",
+    "tableau.044": "The dialogue memory is kept on the robot (cloud voice). You can reset it.",
+    "tableau.045": "Reset the dialogue memory",
+    "tableau.046": "Load per joint (14 motors, ‰)",
+    "tableau.047": "alert >850 ‰",
+    "tableau.048": "Robot logs", "tableau.049": "Load the logs",
+    "tableau.050": "<b>Studio 360 for Sirius</b> — an independent explorations360 project, unaffiliated with Hengbot.",
+    "tableau.051": "LED lit:",
+    "tableau.052": "The current LED is",
+    "tableau.053": ", all the others off. Move on with",
+    "tableau.054": "and note, for each index, which diode lights up.",
+    "tableau.055": "Reference: at rest ~150 ‰ · walking ~540 ‰ ·",
+    "tableau.056": ". One bar per motor, refreshed live.",
+    "aide.theme": "Theme",
+    "lien.connecte": "robot connected", "lien.deconnecte": "robot disconnected",
+    "js.connecte": "connected", "js.evenement": "event",
+    "js.pasHumeur": "No mood data received (the robot may not be pushing emotion-update yet).",
+    "js.iaOk": "Dialogue memory reset ✓", "js.iaKo": "Failed (robot connected?)",
+    "js.volParam": "The robot's audio_volume parameter.",
+    "js.volIllisible": "Current level unreadable on this firmware — move the slider to set it.",
+    "js.reglage": "setting…", "js.volRegle": "volume set to ",
+    "js.echecConnecte": "failed (robot connected?)", "js.refuseConnecte": "refused (robot connected?)",
+    "js.ledPickTitre": "Colour to apply to every LED",
+    "js.ledUniTitre": "Apply the chosen colour to every LED", "js.ledUni": "Single colour",
+    "js.ledDefTitre": "Manufacturer's original red (194, 0, 0)", "js.ledDef": "Original colours",
+    "js.ledOff": "Turn everything off", "js.ledToutes": "All LEDs",
+    "js.ledDos": "Back", "js.ledHaut": "· top = 1",
+    "js.ledGauche": "Left ear", "js.ledDroite": "Right ear",
+    "js.ledEnvoye": "Colours sent.", "js.ledRetabli": "Original colours restored.",
+    "js.ecrAucune": "no animation found on the robot",
+    "js.ecrNonLance": "on-board service not started — the screen will stay silent.",
+    "js.ecrRefuse": "refused — is the on-board service running?",
+    "js.ecrVide": "write a message first.",
+    "js.ecrAffiche": "Message shown.", "js.ecrJouee": "Animation played: ",
+    "js.ecrChoisis": "pick an animation.", "js.chargement": "loading…",
+    "js.logIndispo": "unavailable (HTTP ", "js.serviceInjoignable": "service unreachable",
+    "hum.titre": "Act on the mood", "hum.chip": "verified 2026-09-02",
+    "hum.aide": "Goes through <code>/character/adjust</code>, the door the firmware itself designates as its source of authority: <b>it clamps every call to 50</b> and says so. The kit clamps nothing of its own — it reports what the robot answers. No motors, no sound.",
+    "hum.rendre": "Restore the starting mood",
+    "hum.envoi": "sending…", "hum.refuse": "refused:",
+    "hum.repere": "Take the current state as the start",
+    "hum.repereOk": "new starting mood recorded",
+    "hum.retour": "returning to the starting mood…", "hum.rendu": "starting mood restored",
+    "hum.valence": "Pleasure", "hum.arousal": "Arousal", "hum.satiety": "Satiety",
+    "hum.rendreTitre": "recorded on connection:",
+    "hum.rendreVide": "no starting mood recorded yet",
+    "repos.titre": "Rest — cut the torque",
+    "repos.aide": "Measured on the machine on 6 September: <b>lying down, the fourteen servos are still working</b> — 307 \u2030 of commanded load, and the robot's rear hot to the touch, because it is the shoulders that carry. <code>lie_default_idle</code> is not a resting position, it is an <b>actively held</b> pose, front legs in the air. This button silences the robot's autonomy, lays it down, then cuts the torque: the load drops to <b>5 \u2030</b> and gravity decides the posture. The robot <b>stops holding itself up</b>.",
+    "repos.notes": "The robot is <b>always laid down first</b>, waking is proven before sleeping — nothing is released until we have shown we can give the torque back — and <b>autonomous behaviour</b> and <b>random actions</b> are silenced first: without that the robot re-decides its posture while we are imposing one, and it loops lying down / standing up. They are given back on waking.<br><br><b>What zero torque really does, tested on 6 September.</b> The robot whines constantly — a high pitch young ears can hear. Round trip: action stop → <b>noise</b>; reboot → <b>noise</b>; put to rest → <b>silence</b>; torque given back → <b>noise</b>. The whine therefore follows the torque both ways, and it comes from the <b>front, between the two shoulders</b>: that is the switching power supply singing louder the more current it is asked for, not the motors. This machine has <b>neither a current sensor nor a motor temperature sensor</b>, so its power supply is the only ammeter available — and it says the robot <b>stops drawing current</b>.<br><br>It stays <b>stiff</b> all the same: at zero torque the windings are shorted, which brakes without spending anything (switched off, the legs hang loose — that is how we found out). The <a href=\"/sifflement\" target=\"_top\">sound meter</a> lets you repeat the measurement without depending on the age of the ears in the room.",
+    "repos.eveille": "servos under torque", "repos.endormi": "torque cut",
+    "repos.endormir": "Put to rest", "repos.reveiller": "Give the torque back",
+    "repos.encours": "applying…",
+    "repos.fait": "torque cut — the robot settles",
+    "repos.rendu": "torque given back to the fourteen motors",
+    "plateau.titre": "Stage — scene mode",
+    "plateau.aide": "Every serious session starts with the same gestures: pause the autonomous behaviour, switch off random actions, the AI dialogue and the wake word, turn detection on. This button applies them at once — and, above all, <b>restores the previous state</b> when you leave. What was captured is shown: the tool only gives back what it actually recorded.",
+    "plateau.posture": "return the robot to its reference posture",
+    "plateau.hors": "the robot is its own", "plateau.sur": "on the stage",
+    "plateau.entrer": "Step onto the stage", "plateau.sortir": "Give the robot back to itself",
+    "plateau.encours": "applying…", "plateau.monte": "the robot is on the stage",
+    "plateau.rendu": "previous state restored", "plateau.partiel": "partly applied — see the detail",
+    "plateau.rendra": "Will be restored on exit:", "plateau.rendraPas": "Will not be restored:",
+    "plateau.rendraPasPourquoi": "the robot never told us its previous value",
+    "plateau.on": "on", "plateau.off": "off",
+    "plateau.m.autonome": "autonomous behaviour", "plateau.m.aleatoire": "random actions",
+    "plateau.m.ia": "AI dialogue", "plateau.m.voix": "wake word",
+    "plateau.m.detection": "visual detection", "plateau.m.posture": "reference posture",
+    "dispo.titre": "What actually answers", "dispo.chip": "verified 2026-09-02",
+    "dispo.aide": "The robot declares <b>all</b> its routes \"ready\": the field meant to say otherwise is never filled in. <code>/sensor/tof</code> is announced as ready there even though the firmware switched it off. This button exercises the read routes one by one and reports what they do. Reads only — no motors, no sound.",
+    "dispo.bouton": "Exercise the routes",
+    "dispo.encours": "running…", "dispo.nonConnecte": "robot not connected",
+    "dispo.eprouvees": " routes exercised — ",
+    "dispo.repond": "answer", "dispo.vide": "answer empty",
+    "dispo.erreur": "in error", "dispo.muette": "silent",
+    "dispo.nonSondee": "not probed",
+    "dispo.colRoute": "Route", "dispo.colCode": "Code",
+    "dispo.colVerdict": "Verdict", "dispo.colSignal": "Signal",
+    "dispo1.repond": "answers", "dispo1.vide": "answers empty",
+    "dispo1.erreur": "in error", "dispo1.muette": "silent",
+    "dispo1.nonSondee": "not probed",
+    "ecartee.ota": "would contact the manufacturer's server",
+    "ecartee.scan": "would trigger a Wi-Fi scan",
+    "ecartee.telecharge": "would download a file",
+    "creux.corpsVide": "empty body",
+    "creux.validFalse": "every valid field is false",
+    "creux.zeros": "every numeric value is zero",
+    "creux.listeVide": "empty list",
+    "creux.vision503": "503 = no result on this firmware, not a failure"
+  }
+};
+
 function lien(ok,txt){ $("#dot-link").style.background=ok?"var(--good)":"var(--critical)"; $("#lbl-link").textContent=txt; }
 const num = (x)=> (typeof x==="number" && isFinite(x));
 const fmt = (x,d=2)=> num(x)? x.toFixed(d) : "—";
@@ -283,7 +539,7 @@ legs.innerHTML = Array.from({length:14},(_,i)=>
   `<div class="leg"><div class="bar"><i data-load="${i}"></i></div><div class="lb">M${i}</div></div>`).join("");
 
 function rendu(s){
-  lien(!!s.connected, s.connected? "robot connecté" : "robot déconnecté");
+  lien(!!s.connected, s.connected? S360.t("lien.connecte") : S360.t("lien.deconnecte"));
   // — Humeur —
   const e = s.emotion || {};
   $("#emo-state").textContent = e.state || "—";
@@ -301,7 +557,7 @@ function rendu(s){
   if (num(e.fatigue)){ $("#fat-v").textContent = e.fatigue; $("#fat-g").style.width = pct(e.fatigue)+"%"; }
   else { $("#fat-v").textContent = (e.fatigue==null? "—" : String(e.fatigue)); $("#fat-g").style.width="0%"; }
   $("#emo-note").textContent = (e.valence==null && e.arousal==null)
-    ? "Aucune donnée d'humeur reçue (le robot ne pousse peut-être pas encore emotion-update)." : "";
+    ? S360.t("js.pasHumeur") : "";
   // — Batterie —
   const b = s.battery || {};
   $("#bat-pct").textContent = num(b.percent)? b.percent : "—";
@@ -319,7 +575,7 @@ function rendu(s){
   $("#bat-temp").textContent = num(b.temperature)? b.temperature.toFixed(1)+" °C" : "—";
   // — Réseau / système —
   const n = s.network || {};
-  $("#net-ssid").textContent = n.ssid || (n.connected? "connecté" : "—");
+  $("#net-ssid").textContent = n.ssid || (n.connected? S360.t("js.connecte") : "—");
   $("#net-sig").textContent = (n.signal==null? "—" : n.signal + (num(n.signal)? " dBm" : ""));
   $("#net-ip").textContent = n.ip || "—";
   $("#net-mac").textContent = n.mac || "—";
@@ -340,7 +596,7 @@ function rendu(s){
     $("#events").innerHTML = evs.slice(-12).reverse().map(ev=>{
       const txt = (typeof ev==="string")? ev : JSON.stringify(ev);
       const touch = /touch|tap|pet|caress/i.test(txt);
-      const t = (typeof ev==="object" && ev)? (ev.type||ev.event||ev.name||"événement") : ev;
+      const t = (typeof ev==="object" && ev)? (ev.type||ev.event||ev.name||S360.t("js.evenement")) : ev;
       return `<div class="ev"><span class="t">${touch?"✋":"•"}</span><span>${String(t)}</span></div>`;
     }).join("");
   }
@@ -356,7 +612,7 @@ setInterval(tic, 1200); tic();
 $("#clear-ia").onclick = async () => {
   $("#ia-status").textContent = "…";
   try { const r=await fetch(API+"/api/ai/clear_history",{method:"POST"});
-    $("#ia-status").textContent = r.ok? "Mémoire du dialogue réinitialisée ✓" : "Échec (robot connecté ?)"; }
+    $("#ia-status").textContent = r.ok? S360.t("js.iaOk") : S360.t("js.iaKo"); }
   catch(e){ $("#ia-status").textContent = "Service injoignable"; }
 };
 
@@ -368,10 +624,10 @@ async function litVolume(){
   try { const r = await fetch(API+"/api/volume",{cache:"no-store"});
     if (r.ok){ const j = await r.json();
       if (num(j.value)){ $("#vol").value = j.value; $("#vol-val").textContent = Math.round(j.value);
-        $("#vol-status").textContent = "Paramètre audio_volume du robot."; return; } } }
+        $("#vol-status").textContent = S360.t("js.volParam"); return; } } }
   catch(e){}
   $("#vol-val").textContent = "?";
-  $("#vol-status").textContent = "Niveau actuel non lisible sur ce firmware — bouge le curseur pour le régler.";
+  $("#vol-status").textContent = S360.t("js.volIllisible");
 }
 let _volTimer=null;
 $("#vol").oninput = () => { $("#vol-val").textContent = $("#vol").value; };
@@ -379,10 +635,10 @@ $("#vol").onchange = () => {
   const v = +$("#vol").value;
   clearTimeout(_volTimer);
   _volTimer = setTimeout(async () => {
-    $("#vol-status").textContent = "réglage…";
+    $("#vol-status").textContent = S360.t("js.reglage");
     try { const r = await fetch(API+"/api/volume",{method:"POST",
         headers:{"Content-Type":"application/json"}, body:JSON.stringify({value:v})});
-      $("#vol-status").textContent = r.ok ? ("volume réglé à "+v) : "échec (robot connecté ?)"; }
+      $("#vol-status").textContent = r.ok ? (S360.t("js.volRegle")+v) : S360.t("js.echecConnecte"); }
     catch(e){ $("#vol-status").textContent = "service injoignable"; }
   }, 250);
 };
@@ -442,10 +698,15 @@ function pointOreille(d, n){
                 transform:translate(-50%,-50%);font-size:10px;color:var(--text-muted)">${num}</div>`;
 }
 function celluleOreille(zone){
+  // ATTENTION : `zone` est une CLE de filtrage sur LED_DEFS, pas un libelle.
+  // La traduire casserait le filtre et la grille se viderait. On ne traduit
+  // que le titre affiche.
   const pts = LED_DEFS.map((d,n)=>({d,n})).filter(x=>x.d.zone===zone)
                       .map(({d,n})=>pointOreille(d,n)).join("");
+  const titre = zone === "Oreille gauche" ? S360.t("js.ledGauche")
+              : zone === "Oreille droite" ? S360.t("js.ledDroite") : zone;
   return `<div class="ledgrp" style="text-align:center">
-    <div class="ledtitre">${zone}</div>
+    <div class="ledtitre">${titre}</div>
     <div style="position:relative;width:${CERCLE}px;height:${CERCLE}px;margin:4px auto;
                 border:1px dashed var(--border);border-radius:50%">${pts}</div>
   </div>`;
@@ -460,21 +721,21 @@ function celluleDos(){
       <span class="muted" style="font-size:12px">${d.nom}</span>
     </div>`).join("");
   return `<div class="ledgrp">
-    <div class="ledtitre">Dos <span class="muted" style="font-weight:400">· haut = 1</span></div>
+    <div class="ledtitre">${S360.t("js.ledDos")} <span class="muted" style="font-weight:400">${S360.t("js.ledHaut")}</span></div>
     ${lignes}</div>`;
 }
 function celluleActions(){
   return `<div class="ledgrp" style="display:flex;flex-direction:column;gap:8px">
-    <div class="ledtitre">Toutes les LED</div>
+    <div class="ledtitre">${S360.t("js.ledToutes")}</div>
     <div style="display:flex;gap:6px;align-items:center">
       <input type="color" id="led-uniforme-pick" value="#22d3ee"
-             title="Couleur à appliquer à toutes les LED"
+             title="${S360.t("js.ledPickTitre")}"
              style="width:42px;height:38px;padding:2px;border-radius:9px;
                     border:1px solid var(--border-strong);background:var(--surface-3);cursor:pointer">
-      <button id="led-uniforme" style="flex:1" title="Applique la couleur choisie à toutes les LED">Couleur unique</button>
+      <button id="led-uniforme" style="flex:1" title="${S360.t("js.ledUniTitre")}">${S360.t("js.ledUni")}</button>
     </div>
-    <button id="led-defaut" title="Rouge d'origine du constructeur (194, 0, 0)">Couleurs d'origine</button>
-    <button id="led-off" class="danger">Tout éteindre</button>
+    <button id="led-defaut" title="${S360.t("js.ledDefTitre")}">${S360.t("js.ledDef")}</button>
+    <button id="led-off" class="danger">${S360.t("js.ledOff")}</button>
   </div>`;
 }
 ledGrid.innerHTML =
@@ -496,7 +757,7 @@ async function envoieLed(trame){
   try {
     const r = await fetch(API+"/api/led", {method:"POST",
       headers:{"Content-Type":"application/json"}, body: JSON.stringify(t)});
-    $("#led-status").textContent = r.ok ? "Couleurs envoyées." : "refusé (robot connecté ?)";
+    $("#led-status").textContent = r.ok ? S360.t("js.ledEnvoye") : S360.t("js.refuseConnecte");
   } catch(e){ $("#led-status").textContent = "service injoignable"; }
 }
 function rafraichitPickers(){
@@ -528,8 +789,8 @@ $("#led-defaut").onclick = async ()=>{
     const r = await fetch(API+"/api/led/defaut", {method:"POST"});
     if (r.ok){ ledEtat.head = Array(12).fill("#c20000"); ledEtat.body = Array(6).fill("#c20000"); // 194,0,0
                rafraichitPickers();
-               $("#led-status").textContent = "Couleurs d'origine rétablies."; }
-    else $("#led-status").textContent = "refusé (robot connecté ?)";
+               $("#led-status").textContent = S360.t("js.ledRetabli"); }
+    else $("#led-status").textContent = S360.t("js.refuseConnecte");
   } catch(e){ $("#led-status").textContent = "service injoignable"; }
 };
 
@@ -572,9 +833,9 @@ async function chargeContenusEcran(){
     const lot = (j.lottie||[]).map(f=>`<option value="lottie:${f}">${f.replace(/\.json$/,"")}</option>`);
     const gif = (j.gif||[]).map(f=>`<option value="gif:${f}">${f} (gif)</option>`);
     $("#ecr-anim").innerHTML = '<option value="">— animations —</option>' + lot.join("") + gif.join("");
-    if (!lot.length && !gif.length) $("#ecr-status").textContent = "aucune animation trouvée sur le robot";
+    if (!lot.length && !gif.length) $("#ecr-status").textContent = S360.t("js.ecrAucune");
   } catch(e){
-    $("#ecr-status").textContent = "service embarqué non lancé — l'écran restera muet.";
+    $("#ecr-status").textContent = S360.t("js.ecrNonLance");
   }
 }
 async function ecranPost(quoi, corps, okTxt){
@@ -582,33 +843,324 @@ async function ecranPost(quoi, corps, okTxt){
   try {
     const r = await fetch(API+"/api/ecran/"+quoi, {method:"POST",
       headers:{"Content-Type":"application/json"}, body:JSON.stringify(corps)});
-    $("#ecr-status").textContent = r.ok ? okTxt : "refusé — service embarqué lancé ?";
+    $("#ecr-status").textContent = r.ok ? okTxt : S360.t("js.ecrRefuse");
   } catch(e){ $("#ecr-status").textContent = "service injoignable"; }
 }
 $("#ecr-envoyer").onclick = ()=>{
   const t = ($("#ecr-texte").value||"").trim();
-  if (!t){ $("#ecr-status").textContent = "écris un message d'abord."; return; }
-  ecranPost("toast", {message:t, type:0, position:1, duree_ms:3000}, "Message affiché.");
+  if (!t){ $("#ecr-status").textContent = S360.t("js.ecrVide"); return; }
+  ecranPost("toast", {message:t, type:0, position:1, duree_ms:3000}, S360.t("js.ecrAffiche"));
 };
 $("#ecr-jouer").onclick = ()=>{
   const v = $("#ecr-anim").value;
-  if (!v){ $("#ecr-status").textContent = "choisis une animation."; return; }
+  if (!v){ $("#ecr-status").textContent = S360.t("js.ecrChoisis"); return; }
   const [quoi, fichier] = [v.slice(0, v.indexOf(":")), v.slice(v.indexOf(":")+1)];
-  ecranPost(quoi, {fichier, boucle:false, boucles:1}, "Animation jouée : " + fichier);
+  ecranPost(quoi, {fichier, boucle:false, boucles:1}, S360.t("js.ecrJouee") + fichier);
 };
 chargeContenusEcran();
 
+/* La langue s'applique en dernier : tout ce qui est construit en JS existe
+   deja, et le rappel redessine les blocs generes (grille des LED). */
+S360.init(DICO, () => {
+  /* Redessiner TOUT ce qui est construit en JavaScript : la grille des LED et
+     les libelles d'axes de l'humeur. Oubli du 02/09 : apres bascule FR/EN, les
+     axes restaient en anglais parce que humPeint() n'etait pas rappele. */
+  try { if (typeof peintLed === "function") peintLed(); } catch (e) {}
+  try { if (typeof humPeint === "function") humPeint(); } catch (e) {}
+});
+
 $("#load-logs").onclick = async () => {
-  $("#log-status").textContent = "chargement…";
+  $("#log-status").textContent = S360.t("js.chargement");
   try {
     const r = await fetch(API+"/api/logs",{cache:"no-store"});
     const box = $("#logbox");
     if (r.ok){ const j = await r.json();
       box.textContent = typeof j==="string"? j : JSON.stringify(j,null,2);
       box.style.display="block"; $("#log-status").textContent=""; }
-    else { $("#log-status").textContent = "indisponible (HTTP "+r.status+")"; }
-  } catch(e){ $("#log-status").textContent = "service injoignable"; }
+    else { $("#log-status").textContent = S360.t("js.logIndispo")+r.status+")"; }
+  } catch(e){ $("#log-status").textContent = S360.t("js.serviceInjoignable"); }
 };
+
+/* ── v2.9.2 ── disponibilité réelle des routes de lecture ───────────────────
+   L'openapi-map declare les 125 routes "ready", sans exception : le champ n'est
+   jamais renseigne. On eprouve, on n'extrapole pas. Un 503 sur une route de
+   vision veut dire "rien a voir en ce moment", PAS "hors service" : le helper
+   le distingue, et cette table le montre tel quel.
+   Voir docs/VERIF_MACHINE_20260902_disponibilite_reelle.md                   */
+/* Deux jeux de libelles : le resume compte ("42 repondent"), la table qualifie
+   une seule route ("repond"). Le pluriel dans une cellule sonnait faux. */
+const DISPO_LIB = {repond:"dispo.repond", vide:"dispo.vide", erreur:"dispo.erreur",
+                   muette:"dispo.muette", non_sondee:"dispo.nonSondee"};
+const DISPO_LIB1 = {repond:"dispo1.repond", vide:"dispo1.vide", erreur:"dispo1.erreur",
+                    muette:"dispo1.muette", non_sondee:"dispo1.nonSondee"};
+const DISPO_COUL = {repond:"var(--good)", vide:"var(--warning)",
+                    erreur:"var(--critical)", muette:"var(--critical)",
+                    non_sondee:"var(--text-muted)"};
+
+$("#dispo-go").onclick = async () => {
+  const b = $("#dispo-go");
+  b.disabled = true; $("#dispo-status").textContent = S360.t("dispo.encours");
+  try {
+    const r = await fetch(API + "/api/disponibilite", {cache:"no-store"});
+    const j = await r.json();
+    if (!j.disponible) {
+      $("#dispo-status").textContent = j.explication || S360.t("dispo.nonConnecte");
+      return;
+    }
+    const c = j.compte || {};
+    $("#dispo-resume").style.display = "";
+    $("#dispo-resume").innerHTML = Object.keys(DISPO_LIB)
+      .filter(k => c[k])
+      .map(k => `<span class="chip" style="margin-right:8px;color:${DISPO_COUL[k]}">`
+              + `<b>${c[k]}</b> ${S360.t(DISPO_LIB[k])}</span>`).join("");
+    $("#dispo-table").innerHTML =
+      `<table style="width:100%;border-collapse:collapse;font-size:13px">
+         <thead><tr>
+           <th style="text-align:left;padding:6px 8px">${S360.t("dispo.colRoute")}</th>
+           <th style="text-align:right;padding:6px 8px">${S360.t("dispo.colCode")}</th>
+           <th style="text-align:right;padding:6px 8px">ms</th>
+           <th style="text-align:left;padding:6px 8px">${S360.t("dispo.colVerdict")}</th>
+           <th style="text-align:left;padding:6px 8px">${S360.t("dispo.colSignal")}</th>
+         </tr></thead><tbody>`
+      + j.routes.map(x =>
+          `<tr style="border-top:1px solid var(--border)">
+             <td style="padding:6px 8px"><code>${x.route}</code></td>
+             <td style="padding:6px 8px;text-align:right">${x.code ?? "—"}</td>
+             <td style="padding:6px 8px;text-align:right">${x.ms ?? "—"}</td>
+             <td style="padding:6px 8px;color:${DISPO_COUL[x.verdict]}">${S360.t(DISPO_LIB1[x.verdict])}</td>
+             <td style="padding:6px 8px;color:var(--text-muted)">${x.signal_cle ? S360.t(x.signal_cle, x.signal || "") : (x.signal || "")}</td>
+           </tr>`).join("")
+      + "</tbody></table>";
+    $("#dispo-status").textContent = j.total + S360.t("dispo.eprouvees")
+      + new Date().toLocaleTimeString();
+  } catch (e) {
+    $("#dispo-status").textContent = S360.t("js.serviceInjoignable");
+  } finally { b.disabled = false; }
+};
+
+
+/* ── v2.9.2 ── « Plateau » : le mode scène ──────────────────────────────────
+   Le point delicat n'est pas d'appliquer la configuration : c'est de savoir la
+   RENDRE. Le helper capture l'etat avant d'y toucher et n'annonce que ce qu'il
+   a reellement releve ; ce qu'il ne savait pas, il le dit au lieu d'inventer un
+   retour a "false". Cette carte affiche les deux listes. */
+const PLATEAU_NOMS = {autonomous:"plateau.m.autonome", random_action:"plateau.m.aleatoire",
+                      ai:"plateau.m.ia", voice:"plateau.m.voix",
+                      detection:"plateau.m.detection", posture:"plateau.m.posture"};
+let plateauActif = false;
+
+function plateauPeint(j){
+  plateauActif = !!(j && j.actif);
+  const b = $("#plateau-go"), chip = $("#plateau-chip"), det = $("#plateau-detail");
+  b.textContent = plateauActif ? S360.t("plateau.sortir") : S360.t("plateau.entrer");
+  b.classList.toggle("danger", plateauActif);
+  chip.textContent = plateauActif ? S360.t("plateau.sur") : S360.t("plateau.hors");
+  chip.style.color = plateauActif ? "var(--warning)" : "var(--text-muted)";
+  const rend = (j && j.restitue) || {}, inconnus = (j && j.non_restituable) || [];
+  const cles = Object.keys(rend);
+  if (!plateauActif || (!cles.length && !inconnus.length)) { det.style.display="none"; return; }
+  det.style.display = "";
+  let h = "";
+  if (cles.length) h += "<div><b>" + S360.t("plateau.rendra") + "</b> "
+    + cles.map(k => S360.t(PLATEAU_NOMS[k] || k) + " → "
+        + (rend[k] ? S360.t("plateau.on") : S360.t("plateau.off"))).join(" · ") + "</div>";
+  if (inconnus.length) h += "<div style='margin-top:6px;color:var(--warning)'><b>"
+    + S360.t("plateau.rendraPas") + "</b> "
+    + inconnus.map(k => S360.t(PLATEAU_NOMS[k] || k)).join(" · ")
+    + " — <span class='muted'>" + S360.t("plateau.rendraPasPourquoi") + "</span></div>";
+  det.innerHTML = h;
+}
+
+async function plateauLit(){
+  try { const r = await fetch(API + "/api/plateau", {cache:"no-store"});
+        if (r.ok) plateauPeint(await r.json()); } catch (e) {}
+}
+
+$("#plateau-go").onclick = async () => {
+  const b = $("#plateau-go"); b.disabled = true;
+  $("#plateau-status").textContent = S360.t("plateau.encours");
+  try {
+    const r = await fetch(API + "/api/plateau", {method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({actif: !plateauActif, detection: true,
+                            posture: $("#plateau-posture").checked})});
+    const j = await r.json().catch(()=>({}));
+    if (!r.ok) { $("#plateau-status").textContent = j.detail || S360.t("js.refuseConnecte"); return; }
+    plateauPeint(j);
+    $("#plateau-status").textContent = j.complet
+      ? (j.actif ? S360.t("plateau.monte") : S360.t("plateau.rendu"))
+      : S360.t("plateau.partiel");
+  } catch (e) { $("#plateau-status").textContent = S360.t("js.serviceInjoignable"); }
+  finally { b.disabled = false; }
+};
+plateauLit();
+
+
+/* ── v2.9.2 ── le pont d'humeur ─────────────────────────────────────────────
+   Verifie sur la machine le 02/09 : l'ecriture est acceptee, appliquee au delta
+   pres, et l'etat symbolique du robot suit (calm -> sad -> curled_up).
+   On passe par /character/adjust, qui BORNE a 50 par appel et le dit : le kit
+   ne re-borne pas, il rapporte. Voir docs/VERIF_MACHINE_20260902_humeur.md   */
+const HUM_AXES = [
+  {cle:"valence", lib:"hum.valence"},
+  {cle:"arousal", lib:"hum.arousal"},
+  {cle:"satiety", lib:"hum.satiety"},
+];
+let humDepart = null;
+
+function humPeint(){
+  $("#hum-lignes").innerHTML = HUM_AXES.map(a =>
+    `<div style="display:flex;gap:8px;align-items:center;margin:6px 0">
+       <span class="k" style="min-width:96px">${S360.t(a.lib)}</span>
+       <button class="small" data-hum="${a.cle}" data-d="-25">−25</button>
+       <button class="small" data-hum="${a.cle}" data-d="-10">−10</button>
+       <button class="small" data-hum="${a.cle}" data-d="10">+10</button>
+       <button class="small" data-hum="${a.cle}" data-d="25">+25</button>
+     </div>`).join("");
+  $("#hum-lignes").querySelectorAll("[data-hum]").forEach(b =>
+    b.onclick = () => humAjuste(b.dataset.hum, parseFloat(b.dataset.d)));
+  const r = $("#hum-rendre");
+  if (r) r.disabled = !humDepart;
+}
+
+/* Un aller-retour SSH dure une a deux secondes. On desarme les boutons
+   pendant ce temps : sans ca, trois clics impatients empilent trois SSH, et
+   l'utilisateur croit que l'outil a plante. */
+let humEnVol = false;
+function humBoutons(actifs){
+  document.querySelectorAll("#hum-lignes button").forEach(b => b.disabled = !actifs);
+}
+
+async function humAjuste(cle, delta){
+  if (humEnVol) return;
+  humEnVol = true; humBoutons(false);
+  $("#hum-status").textContent = S360.t("hum.envoi");
+  try{
+    const r = await fetch(API + "/api/humeur", {method:"POST",
+      headers:{"Content-Type":"application/json"}, body:JSON.stringify({cle, delta})});
+    const j = await r.json().catch(()=>({}));
+    if (!r.ok) { $("#hum-status").textContent = j.detail || S360.t("js.refuseConnecte"); return; }
+    /* On affiche le message du ROBOT, pas le notre : c'est lui qui sait s'il a
+       borne, et de combien. */
+    $("#hum-status").textContent = (j.ok ? "" : S360.t("hum.refuse") + " ")
+      + (j.message || "") + (j.valeur !== null && j.valeur !== undefined ? " → " + j.valeur.toFixed(1) : "");
+    $("#hum-status").style.color = j.borne ? "var(--warning)" : "";
+  }catch(e){ $("#hum-status").textContent = S360.t("js.serviceInjoignable"); }
+  finally{ humEnVol = false; humBoutons(true); }
+}
+
+async function humLit(){
+  try{
+    const r = await fetch(API + "/api/humeur", {cache:"no-store"});
+    if (!r.ok) return;
+    const j = await r.json();
+    humDepart = (j.depart && j.depart.valence !== undefined && j.depart.valence !== null)
+                ? j.depart : null;
+    const b = $("#hum-rendre");
+    if (b) {
+      b.disabled = !humDepart;
+      b.title = humDepart
+        ? S360.t("hum.rendreTitre") + " " + Number(humDepart.valence).toFixed(1)
+          + " / " + Number(humDepart.arousal).toFixed(1)
+        : S360.t("hum.rendreVide");
+    }
+  }catch(e){}
+}
+
+/* Rendre l'humeur de depart : on calcule l'ecart et on l'applique par la meme
+   porte, en repetant tant que le firmware borne. Jamais plus de 6 passes : si
+   ca ne converge pas, on le dit plutot que de boucler. */
+$("#hum-rendre").onclick = async () => {
+  if (!humDepart) return;
+  const b = $("#hum-rendre"); b.disabled = true;
+  humEnVol = true; humBoutons(false);
+  $("#hum-status").textContent = S360.t("hum.retour");
+  try{
+    for (const [cle, cible] of [["valence", humDepart.valence], ["arousal", humDepart.arousal]]) {
+      for (let passe = 0; passe < 6; passe++) {
+        const st = await (await fetch(API + "/api/status", {cache:"no-store"})).json();
+        const cour = st.emotion ? st.emotion[cle === "arousal" ? "arousal" : "valence"] : null;
+        if (cour === null || cour === undefined) break;
+        const ecart = cible - cour;
+        if (Math.abs(ecart) < 0.5) break;
+        await fetch(API + "/api/humeur", {method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body: JSON.stringify({cle, delta: Math.max(-50, Math.min(50, ecart))})});
+      }
+    }
+    $("#hum-status").textContent = S360.t("hum.rendu");
+    $("#hum-status").style.color = "";
+  }catch(e){ $("#hum-status").textContent = S360.t("js.serviceInjoignable"); }
+  finally{ b.disabled = false; humEnVol = false; humBoutons(true); }
+};
+
+$("#hum-repere").onclick = async () => {
+  const b = $("#hum-repere"); b.disabled = true;
+  try{
+    const r = await fetch(API + "/api/humeur/depart", {method:"POST"});
+    const j = await r.json().catch(()=>({}));
+    $("#hum-status").textContent = r.ok ? S360.t("hum.repereOk")
+                                        : (j.detail || S360.t("js.refuseConnecte"));
+    $("#hum-status").style.color = "";
+    humLit();
+  }catch(e){ $("#hum-status").textContent = S360.t("js.serviceInjoignable"); }
+  finally{ b.disabled = false; }
+};
+
+humPeint(); humLit(); setInterval(humLit, 10000);
+
+
+/* ── Repos des servos ──────────────────────────────────────────────────
+   Le robot est toujours couche AVANT que le couple ne soit coupe, et le
+   reveil est eprouve avant l'endormissement : cote helper, `/api/repos`
+   envoie d'abord le couple maximal et refuse de continuer s'il ne repond
+   pas. Ici on ne fait qu'appeler et rendre compte. */
+(function () {
+  var carte = document.getElementById("repos-card");
+  if (!carte) return;
+  var bouton = document.getElementById("repos-go");
+  var puce   = document.getElementById("repos-chip");
+  var etat   = document.getElementById("repos-status");
+  var actif  = false;
+
+  function peindre() {
+    puce.textContent = S360.t(actif ? "repos.endormi" : "repos.eveille");
+    bouton.textContent = S360.t(actif ? "repos.reveiller" : "repos.endormir");
+  }
+
+  async function lire() {
+    try {
+      var r = await fetch("/api/repos", {cache: "no-store"});
+      if (!r.ok) return;
+      var d = await r.json();
+      actif = !!d.actif;
+      peindre();
+    } catch (e) {}
+  }
+
+  bouton.onclick = async function () {
+    bouton.disabled = true;
+    etat.textContent = S360.t("repos.encours");
+    try {
+      var r = await fetch("/api/repos", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({actif: !actif})
+      });
+      var d = await r.json();
+      if (!r.ok) { etat.textContent = (d && d.detail) || ("HTTP " + r.status); }
+      else {
+        actif = !!d.actif;
+        etat.textContent = S360.t(actif ? "repos.fait" : "repos.rendu");
+        peindre();
+      }
+    } catch (e) { etat.textContent = String(e.message || e); }
+    bouton.disabled = false;
+  };
+
+  peindre();
+  lire();
+  setInterval(lire, 5000);
+})();
 </script>
 </body>
 </html>

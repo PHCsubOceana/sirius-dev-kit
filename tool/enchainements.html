@@ -1,10 +1,11 @@
-<!doctype html>
-<html lang="fr" data-theme="dark">
+<!DOCTYPE html>
+
+<html data-theme="dark" lang="fr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>Enchaînements — Studio 360</title>
-<link rel="icon" href="/favicon.svg">
+<link href="/favicon.svg" rel="icon"/>
 <style>
   :root {
     color-scheme: dark;
@@ -104,108 +105,102 @@
 </style>
 </head>
 <body>
+<script src="/i18n.js"></script>
 <header>
-  <div class="logo">▦</div>
-  <div>
-    <h1>Enchaînements — Play Blocks</h1>
-    <div class="sub">Studio 360 pour Sirius — projet indépendant</div>
-  </div>
-  <div class="spacer"></div>
-  <a class="link" href="/" target="_top">← Interface principale</a>
-  <a class="link" href="/accueil" target="_top">Tous les outils</a>
-  <a class="link" href="/deambulation" target="_top">Déambulation</a>
-  <a class="link" href="/tableau" target="_top">Tableau de bord</a>
-  <span class="chip"><i class="dot" id="dot-link"></i><span id="lbl-link">liaison…</span></span>
-  <button id="theme" title="Thème" class="small">◐</button>
+<div class="logo">▦</div>
+<div>
+<h1 data-i18n="enchainements.001">Enchaînements — Play Blocks</h1>
+<div class="sub" data-i18n="enchainements.002">Studio 360 pour Sirius — projet indépendant</div>
+</div>
+<div class="spacer"></div>
+<a class="link" data-i18n="enchainements.003" href="/" target="_top">← Interface principale</a>
+<a class="link" data-i18n="enchainements.004" href="/accueil" target="_top">Tous les outils</a>
+<a class="link" data-i18n="enchainements.005" href="/deambulation" target="_top">Déambulation</a>
+<a class="link" data-i18n="enchainements.006" href="/tableau" target="_top">Tableau de bord</a>
+<span class="chip"><i class="dot" id="dot-link"></i><span data-i18n="enchainements.007" id="lbl-link">liaison…</span></span>
+<button class="small" id="langue" title="Switch to English">EN</button>
+<button class="small" data-i18n-attr="title:aide.theme" id="theme" title="Thème">◐</button>
 </header>
-
 <main>
-  <div class="banner">
-    <span class="ico">⚠</span>
-    <div>
-      <b>Au sol, espace dégagé.</b> Les blocs jouent de vraies animations et peuvent
+<div class="banner">
+<span class="ico">⚠</span>
+<div data-i18n-html="enchainements.008">
+<b>Au sol, espace dégagé.</b> Les blocs jouent de vraies animations et peuvent
       faire marcher le robot (Auto-wander). Garde une main à portée — <b>Stop</b> coupe
       le cycle, annule l'action en cours et arrête la déambulation.
       Le cycle est piloté depuis ce PC : <b>garde cet onglet ouvert</b> pendant la lecture.
     </div>
-  </div>
-
-  <!-- commandes de lecture -->
-  <section class="card">
-    <div class="cmds">
-      <button id="play">▶ Play Blocks</button>
-      <button id="stop" disabled>■ Stop</button>
-      <label class="inline"><input type="checkbox" id="loop"> Boucler au début</label>
-      <span class="hint">(décoché = s'arrête en fin de cycle)</span>
-      <div class="spacer"></div>
-      <button id="wake" title="Réveille et fige le robot debout, de façon robuste">Réveil / Debout</button>
-    </div>
-    <div id="status">Prêt.</div>
-  </section>
-
-  <!-- la séquence -->
-  <section class="card">
-    <div class="cardhead">
-      <h2>Séquence</h2>
-      <span class="hint" id="seq-count"></span>
-    </div>
-    <div class="timeline" id="timeline"></div>
-
-    <div class="row" style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px">
-      <label class="inline">Ajouter :
-        <select id="add-type">
-          <option value="anim">Animation</option>
-          <option value="group">Groupe (aléatoire)</option>
-          <option value="pause">Pause</option>
-          <option value="wander">Auto-wander</option>
-          <option value="stand">Réveil / Debout</option>
-        </select>
-      </label>
-      <span id="add-value-wrap"></span>
-      <label class="inline" id="add-dur-wrap">durée
-        <input type="number" id="add-dur" min="0" step="1" placeholder="—">
-        <span class="hint" id="add-dur-unit">s (vide = 1 lecture)</span>
-      </label>
-      <button id="add-blk" class="small">+ Ajouter</button>
-    </div>
-    <div class="hint" style="margin-top:8px">
+</div>
+<!-- commandes de lecture -->
+<section class="card">
+<div class="cmds">
+<button data-i18n="enchainements.009" id="play">▶ Play Blocks</button>
+<button data-i18n="enchainements.010" disabled="" id="stop">■ Stop</button>
+<label class="inline"><input id="loop" type="checkbox"/> <span data-i18n="enchainements.025">Boucler au début</span></label>
+<span class="hint" data-i18n="enchainements.011">(décoché = s'arrête en fin de cycle)</span>
+<div class="spacer"></div>
+<button data-i18n="enchainements.012" id="wake" title="Réveille et fige le robot debout, de façon robuste">Réveil / Debout</button>
+</div>
+<div data-i18n="enchainements.013" id="status">Prêt.</div>
+</section>
+<!-- la séquence -->
+<section class="card">
+<div class="cardhead">
+<h2 data-i18n="enchainements.014">Séquence</h2>
+<span class="hint" id="seq-count"></span>
+</div>
+<div class="timeline" id="timeline"></div>
+<div class="row" style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px">
+<label class="inline"><span data-i18n="enchainements.026">Ajouter :</span>
+<select id="add-type">
+<option value="anim">Animation</option>
+<option value="group">Groupe (aléatoire)</option>
+<option value="pause">Pause</option>
+<option value="wander">Auto-wander</option>
+<option value="stand">Réveil / Debout</option>
+</select>
+</label>
+<span id="add-value-wrap"></span>
+<label class="inline" id="add-dur-wrap"><span data-i18n="enchainements.027">durée</span>
+<input id="add-dur" min="0" placeholder="—" step="1" type="number"/>
+<span class="hint" data-i18n="enchainements.015" id="add-dur-unit">s (vide = 1 lecture)</span>
+</label>
+<button class="small" data-i18n="enchainements.016" id="add-blk">+ Ajouter</button>
+</div>
+<div class="hint" data-i18n="enchainements.017" style="margin-top:8px">
       Animation / Groupe : sans durée, l'action est jouée une fois ; avec une durée,
       elle boucle pendant ce temps. Pause et Auto-wander utilisent la durée comme temps d'exécution.
     </div>
-  </section>
-
-  <!-- groupes -->
-  <section class="card">
-    <div class="cardhead">
-      <h2>Groupes d'animations (tirage aléatoire)</h2>
-      <span class="hint">placé dans la séquence, un groupe joue l'une de ses animations au hasard</span>
-    </div>
-    <div id="groups"></div>
-    <div class="row" style="margin-top:8px">
-      <input type="text" id="grp-name" placeholder="Nom du groupe (ex. IdleGroup01)" style="flex:1;min-width:200px">
-      <button id="grp-add" class="small">+ Nouveau groupe</button>
-    </div>
-  </section>
-
-  <!-- persistance -->
-  <section class="card">
-    <div class="row">
-      <button id="export" class="small">Exporter (JSON)</button>
-      <button id="import" class="small">Importer (JSON)</button>
-      <input type="file" id="import-file" accept="application/json,.json" style="display:none">
-      <span class="spacer"></span>
-      <button id="wipe" class="small">Tout effacer</button>
-    </div>
-    <div class="hint" style="margin-top:8px" id="sync"></div>
-    <div class="hint" style="margin-top:4px" id="lib-note"></div>
-  </section>
-
-  <footer>
-    <b>Studio 360 pour Sirius</b> — projet indépendant d'explorations360, sans lien ni
+</section>
+<!-- groupes -->
+<section class="card">
+<div class="cardhead">
+<h2 data-i18n="enchainements.018">Groupes d'animations (tirage aléatoire)</h2>
+<span class="hint" data-i18n="enchainements.019">placé dans la séquence, un groupe joue l'une de ses animations au hasard</span>
+</div>
+<div id="groups"></div>
+<div class="row" style="margin-top:8px">
+<input id="grp-name" placeholder="Nom du groupe (ex. IdleGroup01)" style="flex:1;min-width:200px" type="text"/>
+<button class="small" data-i18n="enchainements.020" id="grp-add">+ Nouveau groupe</button>
+</div>
+</section>
+<!-- persistance -->
+<section class="card">
+<div class="row">
+<button class="small" data-i18n="enchainements.021" id="export">Exporter (JSON)</button>
+<button class="small" data-i18n="enchainements.022" id="import">Importer (JSON)</button>
+<input accept="application/json,.json" id="import-file" style="display:none" type="file"/>
+<span class="spacer"></span>
+<button class="small" data-i18n="enchainements.023" id="wipe">Tout effacer</button>
+</div>
+<div class="hint" id="sync" style="margin-top:8px"></div>
+<div class="hint" id="lib-note" style="margin-top:4px"></div>
+</section>
+<footer data-i18n-html="enchainements.024">
+<b>Studio 360 pour Sirius</b> — projet indépendant d'explorations360, sans lien ni
     affiliation avec Hengbot. Éditeur d'enchaînements de comportement.
   </footer>
 </main>
-
 <script>
 "use strict";
 const API = "";
@@ -271,14 +266,82 @@ async function chargeDistant(){
 function majSync(mode){
   const el = $("#sync"); if (!el) return;
   el.textContent =
-    mode === "pc"      ? "✓ Enregistré sur le PC (partagé, indépendant du navigateur)."
-  : mode === "pcmigre" ? "✓ Séquences de ce navigateur migrées vers le PC."
-  :                      "Enregistré dans ce navigateur (helper injoignable — sauvegarde PC indisponible).";
+    mode === "pc"      ? S360.t("js.savPc")
+  : mode === "pcmigre" ? S360.t("js.savMigre")
+  :                      S360.t("js.savLocal");
 }
 const nomAction = (a) => a.id || a.name || a.filename || a.file || "";
 const groupe = (id) => data.groups.find(g => g.id === id);
 
 /* ── bibliothèque + liaison ──────────────────────────────────────────────── */
+
+/* ── dictionnaire ─────────────────────────────────────────────────────────── */
+const DICO = {
+  fr: {
+    "lien.connecte": "robot connecté", "lien.deconnecte": "robot déconnecté",
+    "js.nonConnecte": "robot non connecté",
+    "js.savPc": "✓ Enregistré sur le PC (partagé, indépendant du navigateur).",
+    "js.savMigre": "✓ Séquences de ce navigateur migrées vers le PC.",
+    "js.savLocal": "Enregistré dans ce navigateur (helper injoignable — sauvegarde PC indisponible).",
+    "js.biblio": " animations dans la bibliothèque du robot",
+    "js.pasDeRobot": "Robot non connecté dans Studio 360 — connecte-le pour choisir des animations. Tu peux déjà construire une séquence, mais la lecture nécessite le robot.",
+    "js.aucunGroupe": "aucun groupe défini",
+    "js.labAnim": "Animation", "js.labGroupe": "Groupe", "js.labPause": "Pause",
+    "js.labStand": "Réveil/Debout",
+    "js.nonDefini": "(non défini)", "js.groupeSuppr": "(groupe supprimé)",
+    "js.reveilDebout": "Réveil / Debout", "js.dureeSec": "durée en secondes",
+    "js.aucunGroupeAide": "Aucun groupe. Crée-en un ci-dessous (ex. un groupe « Idle » avec plusieurs animations au repos).",
+    "js.retirer": "retirer", "js.importe": "Importé ✓",
+    "js.reveilEnCours": "Réveil / Debout…", "js.groupeVide": "Groupe vide — ignoré",
+    "js.arrete": "Arrêté.", "js.cycleFini": "Cycle terminé",
+    "js.arretEnCours": "Arrêt en cours…",
+    "js.debout": "Debout — comportement autonome en pause, mode sol.",
+    "js.echecConnecte": "Échec — robot connecté ?"
+  },
+  en: {
+    "enchainements.001": "Sequences — Play Blocks",
+    "enchainements.002": "Studio 360 for Sirius — independent project",
+    "enchainements.003": "← Main interface", "enchainements.004": "All tools",
+    "enchainements.005": "Wandering", "enchainements.006": "Dashboard",
+    "enchainements.007": "link…",
+    "enchainements.008": "<b>On the ground, in a clear space.</b> The blocks play real animations and can make the robot walk (Auto-wander). Keep a hand within reach.",
+    "enchainements.009": "▶ Play Blocks", "enchainements.010": "■ Stop",
+    "enchainements.011": "(unchecked = stops at the end of the cycle)",
+    "enchainements.012": "Wake / Stand", "enchainements.013": "Ready.",
+    "enchainements.014": "Sequence", "enchainements.015": "s (empty = one play)",
+    "enchainements.016": "+ Add",
+    "enchainements.017": "Animation / Group: with no duration the action is played once; with a duration it loops for that long. Pause and Auto-wander always need a duration.",
+    "enchainements.018": "Animation groups (random draw)",
+    "enchainements.019": "placed in the sequence, a group plays one of its animations at random",
+    "enchainements.020": "+ New group",
+    "enchainements.021": "Export (JSON)", "enchainements.022": "Import (JSON)",
+    "enchainements.023": "Clear everything",
+    "enchainements.024": "<b>Studio 360 for Sirius</b> — an independent explorations360 project, unaffiliated with Hengbot. A sequence editor built on the robot's action library.",
+    "enchainements.025": "Loop back to the start", "enchainements.026": "Add:",
+    "enchainements.027": "duration",
+    "aide.theme": "Theme",
+    "lien.connecte": "robot connected", "lien.deconnecte": "robot disconnected",
+    "js.nonConnecte": "robot not connected",
+    "js.savPc": "✓ Saved on the PC (shared, independent of the browser).",
+    "js.savMigre": "✓ Sequences from this browser migrated to the PC.",
+    "js.savLocal": "Saved in this browser (helper unreachable — PC saving unavailable).",
+    "js.biblio": " animations in the robot's library",
+    "js.pasDeRobot": "Robot not connected in Studio 360 — connect it to choose animations. You can already build a sequence, but playing it needs the robot.",
+    "js.aucunGroupe": "no group defined",
+    "js.labAnim": "Animation", "js.labGroupe": "Group", "js.labPause": "Pause",
+    "js.labStand": "Wake/Stand",
+    "js.nonDefini": "(not set)", "js.groupeSuppr": "(group deleted)",
+    "js.reveilDebout": "Wake / Stand", "js.dureeSec": "duration in seconds",
+    "js.aucunGroupeAide": "No group. Create one below (for example an \"Idle\" group with several resting animations).",
+    "js.retirer": "remove", "js.importe": "Imported ✓",
+    "js.reveilEnCours": "Wake / Stand…", "js.groupeVide": "Empty group — skipped",
+    "js.arrete": "Stopped.", "js.cycleFini": "Cycle finished",
+    "js.arretEnCours": "Stopping…",
+    "js.debout": "Standing — autonomous behaviour paused, ground mode.",
+    "js.echecConnecte": "Failed — robot connected?"
+  }
+};
+
 function lien(ok, txt){
   $("#dot-link").style.background = ok ? "var(--good)" : "var(--critical)";
   $("#lbl-link").textContent = txt;
@@ -286,17 +349,16 @@ function lien(ok, txt){
 async function chargeActions(){
   try {
     const r = await fetch(API + "/api/actions", {cache:"no-store"});
-    if (r.ok) { ACTIONS = (await r.json()).actions || []; lien(true, "robot connecté"); }
-    else { ACTIONS = []; lien(false, "robot non connecté"); }
+    if (r.ok) { ACTIONS = (await r.json()).actions || []; lien(true, S360.t("lien.connecte")); }
+    else { ACTIONS = []; lien(false, S360.t("js.nonConnecte")); }
   } catch(e){ ACTIONS = []; lien(false, "helper injoignable"); }
   $("#lib-note").textContent = ACTIONS.length
-    ? (ACTIONS.length + " animations dans la bibliothèque du robot")
-    : "Robot non connecté dans Studio 360 — connecte-le pour choisir des animations. "
-      + "Tu peux déjà construire une séquence, mais la lecture nécessite le robot.";
+    ? (ACTIONS.length + S360.t("js.biblio"))
+    : S360.t("js.pasDeRobot");
 }
 async function ping(){
   try { const r = await fetch(API + "/api/status", {cache:"no-store"});
-    if (r.ok){ const j = await r.json(); lien(!!j.connected, j.connected ? "robot connecté" : "robot déconnecté"); return; } }
+    if (r.ok){ const j = await r.json(); lien(!!j.connected, j.connected ? S360.t("lien.connecte") : S360.t("lien.deconnecte")); return; } }
   catch(e){}
   lien(false, "helper injoignable");
 }
@@ -316,10 +378,10 @@ function optionsActions(sel){
   let h = "";
   for (const a of ACTIONS){ const n = nomAction(a); if(!n) continue;
     h += `<option value="${n}"${sel===n?" selected":""}>${n}</option>`; }
-  return h || '<option value="">(robot non connecté)</option>';
+  return h || '<option value="">(' + S360.t("js.nonConnecte") + ')</option>';
 }
 function optionsGroupes(sel){
-  if (!data.groups.length) return '<option value="">(aucun groupe défini)</option>';
+  if (!data.groups.length) return '<option value="">(' + S360.t("js.aucunGroupe") + ')</option>';
   return data.groups.map(g => `<option value="${g.id}"${sel===g.id?" selected":""}>${g.name}</option>`).join("");
 }
 function majAddControls(){
@@ -342,13 +404,13 @@ function majAddControls(){
 }
 
 /* ── séquence : rendu ────────────────────────────────────────────────────── */
-const LABELS = {anim:"Animation", group:"Groupe", pause:"Pause", wander:"Auto-wander", stand:"Réveil/Debout"};
+const LABELS = () => ({anim:S360.t("js.labAnim"), group:S360.t("js.labGroupe"), pause:S360.t("js.labPause"), wander:"Auto-wander", stand:S360.t("js.labStand")});
 function libelleBloc(b){
-  if (b.type === "anim") return b.name || "(non défini)";
-  if (b.type === "group"){ const g = groupe(b.groupId); return g ? g.name : "(groupe supprimé)"; }
+  if (b.type === "anim") return b.name || S360.t("js.nonDefini");
+  if (b.type === "group"){ const g = groupe(b.groupId); return g ? g.name : S360.t("js.groupeSuppr"); }
   if (b.type === "pause") return "Pause";
   if (b.type === "wander") return "Auto-wander";
-  if (b.type === "stand") return "Réveil / Debout";
+  if (b.type === "stand") return S360.t("js.reveilDebout");
   return "?";
 }
 function texteDuree(b){
@@ -362,9 +424,9 @@ function renduSequence(courant){
     const dureeEditable = (b.type !== "stand");
     const durInput = dureeEditable
       ? `<div class="duredit"><input type="number" min="0" step="1" value="${b.duree??""}"
-             data-dur="${i}" title="durée en secondes"><span class="hint">s</span></div>` : "";
+             data-dur="${i}" title="${S360.t("js.dureeSec")}"><span class="hint">s</span></div>` : "";
     return `<div class="blk t-${b.type} ${courant===i?"on":""}">
-        <div class="type t-${b.type}">${LABELS[b.type]}</div>
+        <div class="type t-${b.type}">${LABELS()[b.type]}</div>
         <div class="name">${libelleBloc(b)}</div>
         <div class="dur">${texteDuree(b)}</div>
         ${durInput}
@@ -391,7 +453,7 @@ function renduSequence(courant){
 /* ── groupes : rendu ─────────────────────────────────────────────────────── */
 function renduGroupes(){
   const c = $("#groups");
-  if (!data.groups.length){ c.innerHTML = '<div class="hint">Aucun groupe. Crée-en un ci-dessous (ex. un groupe « Idle » avec plusieurs animations au repos).</div>'; return; }
+  if (!data.groups.length){ c.innerHTML = '<div class="hint">' + S360.t("js.aucunGroupeAide") + '</div>'; return; }
   c.innerHTML = data.groups.map(g => `
     <div class="grp">
       <div class="head">
@@ -401,7 +463,7 @@ function renduGroupes(){
         <button class="small" data-gdel="${g.id}">Supprimer</button>
       </div>
       <div class="members">${g.members.map(m =>
-        `<span class="memb">${m}<button data-gmrm="${g.id}|${m}" title="retirer">×</button></span>`).join("")
+        `<span class="memb">${m}<button data-gmrm="${g.id}|${m}" title="${S360.t("js.retirer")}">×</button></span>`).join("")
         || '<span class="hint">vide — ajoute des animations</span>'}</div>
       <div class="row">
         <select data-gsel="${g.id}">${optionsActions()}</select>
@@ -456,7 +518,7 @@ $("#import-file").onchange = (e) => {
     try { const j = JSON.parse(rd.result);
       data = { groups: j.groups||[], sequence: j.sequence||[], loop: !!j.loop };
       $("#loop").checked = data.loop; sauve(); renduGroupes(); renduSequence(); majAddControls();
-      flash("Importé ✓");
+      flash(S360.t("js.importe"));
     } catch(err){ flash("Fichier JSON invalide."); }
   };
   rd.readAsText(f); e.target.value = "";
@@ -486,7 +548,7 @@ const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 async function runBlock(b, i){
   renduSequence(i);
   if (b.type === "pause"){ statut(`Pause ${b.duree} s…`); await sleepInterruptible((b.duree||0)*1000); return; }
-  if (b.type === "stand"){ statut("Réveil / Debout…"); await post("/api/reveil_debout"); await sleepInterruptible(1600); return; }
+  if (b.type === "stand"){ statut(S360.t("js.reveilEnCours")); await post("/api/reveil_debout"); await sleepInterruptible(1600); return; }
   if (b.type === "wander"){
     statut(`Auto-wander ${b.duree} s…`);
     await post("/api/deambulation/demarrer");
@@ -498,7 +560,7 @@ async function runBlock(b, i){
   let name = b.name;
   if (b.type === "group"){
     const g = groupe(b.groupId);
-    if (!g || !g.members.length){ statut(`Groupe vide — ignoré`); await sleepInterruptible(300); return; }
+    if (!g || !g.members.length){ statut(S360.t("js.groupeVide")); await sleepInterruptible(300); return; }
     name = pick(g.members);
   }
   if (!name){ await sleepInterruptible(200); return; }
@@ -532,13 +594,13 @@ async function play(){
   running = false;
   $("#play").disabled = false; $("#stop").disabled = true;
   renduSequence(-1);
-  statut(stopFlag ? "Arrêté." : `Cycle terminé (${cycles}).`);
+  statut(stopFlag ? S360.t("js.arrete") : S360.t("js.cycleFini") + " (" + cycles + ").");
 }
 
 async function stop(){
   if (!running) return;
   stopFlag = true;
-  statut("Arrêt en cours…");
+  statut(S360.t("js.arretEnCours"));
   await post("/api/action/cancel");
   await post("/api/deambulation/arreter");
 }
@@ -546,9 +608,9 @@ async function stop(){
 $("#play").onclick = play;
 $("#stop").onclick = stop;
 $("#wake").onclick = async () => {
-  $("#wake").disabled = true; statut("Réveil / Debout…");
+  $("#wake").disabled = true; statut(S360.t("js.reveilEnCours"));
   const ok = await post("/api/reveil_debout");
-  statut(ok ? "Debout — comportement autonome en pause, mode sol." : "Échec — robot connecté ?");
+  statut(ok ? S360.t("js.debout") : S360.t("js.echecConnecte"));
   $("#wake").disabled = false;
 };
 
@@ -579,6 +641,13 @@ addEventListener("keydown", (e) => { if (e.key === "Escape" && running){ e.preve
   renduGroupes(); renduSequence(); majAddControls();
   ping(); setInterval(ping, PING_MS);
 })();
+
+/* La langue s'applique en dernier ; le rappel redessine les blocs construits
+   en JavaScript (sequence et groupes), qui ne portent pas d'attribut data-i18n. */
+S360.init(DICO, () => {
+  try { if (typeof renduSequence === "function") renduSequence(); } catch (e) {}
+  try { if (typeof renduGroupes  === "function") renduGroupes();  } catch (e) {}
+});
 </script>
 </body>
 </html>

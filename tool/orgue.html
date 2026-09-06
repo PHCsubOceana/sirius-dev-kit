@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orgue à LED — Studio 360</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+  :root {
+    color-scheme: dark;
+    --plane:#0b0d10; --surface-1:#141619; --surface-2:#1c2026; --surface-3:#232830;
+    --text-primary:#fff; --text-secondary:#b4bcc8; --text-muted:#7d8794;
+    --border:#ffffff17; --border-strong:#ffffff29;
+    --accent:#22d3ee; --accent-fill:#18a5c4; --accent-soft:#22d3ee1f;
+    --good:#0ca30c; --warning:#fab219; --critical:#d03b3b;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --plane:#f2f4f6; --surface-1:#fcfcfb; --surface-2:#f1f2f4; --surface-3:#e7e9ec;
+    --text-primary:#0b0b0b; --text-secondary:#52514e; --text-muted:#6b7280;
+    --border:#0b0b0b1c; --border-strong:#0b0b0b33;
+    --accent:#0891b2; --accent-fill:#0891b2; --accent-soft:#0891b21a;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--plane); color:var(--text-primary);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+           padding:14px 18px; background:var(--surface-1); border-bottom:1px solid var(--border); }
+  .logo { width:34px;height:34px;border-radius:9px;background:var(--accent-soft);
+          display:grid;place-items:center;color:var(--accent);flex:none; }
+  h1 { font-size:17px; margin:0; font-weight:650; }
+  .sub { color:var(--text-muted); font-size:12px; }
+  .spacer { flex:1 1 auto; }
+  a.link { color:var(--accent); text-decoration:none; font-size:13px; font-weight:600; margin-left:4px; }
+  a.link:hover { text-decoration:underline; }
+  .chip { display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+          background:var(--surface-2);border:1px solid var(--border);font-size:13px;color:var(--text-secondary); }
+  .dot { width:8px;height:8px;border-radius:50%;background:var(--text-muted);flex:none; }
+  main { padding:16px; max-width:1000px; margin:0 auto; }
+  .banner { display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:11px;
+            background:color-mix(in srgb, var(--accent) 10%, var(--surface-1));
+            border:1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+            margin-bottom:16px; font-size:13.5px; color:var(--text-secondary); }
+  .banner b { color:var(--text-primary); } .banner .ico { color:var(--accent); flex:none; }
+  .card { background:var(--surface-1);border:1px solid var(--border);border-radius:13px;padding:15px;margin-bottom:16px; }
+  .card h2 { font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);
+             margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:9px;flex-wrap:wrap; }
+  button { font:inherit;font-weight:600;border-radius:10px;cursor:pointer;padding:9px 14px;
+           border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text-primary);min-height:40px; }
+  button:hover:not(:disabled){ background:var(--surface-3); }
+  button.primary { background:var(--accent-fill);border-color:transparent;color:#04161b; }
+  button:disabled { opacity:.5; cursor:default; }
+  .tuiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  @media (max-width:520px){ .tuiles{ grid-template-columns:1fr; } }
+  .tuile { background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px;
+           display:flex;flex-direction:column;gap:6px;min-height:132px; }
+  .tuile .nom { font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);font-weight:600; }
+  .tuile .val { font-size:38px;line-height:1.05;font-weight:680;font-variant-numeric:tabular-nums; }
+  .tuile .etat { font-size:12.5px;color:var(--text-muted); }
+  .tuile.vu { border-color:color-mix(in srgb,var(--good) 55%,transparent);
+              background:color-mix(in srgb,var(--good) 10%,var(--surface-2)); }
+  .tuile.vu .val { color:var(--good); }
+  .tuile.hs { border-color:color-mix(in srgb,var(--critical) 45%,transparent); }
+  .tuile.hs .val { color:var(--critical); }
+  table { width:100%;border-collapse:collapse;font-size:13.5px; }
+  th,td { text-align:left;padding:8px 10px;border-bottom:1px solid var(--border); }
+  th { color:var(--text-muted);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600; }
+  td.num { text-align:right;font-variant-numeric:tabular-nums; }
+  .frais { color:var(--good);font-weight:600; }
+  .perime { color:var(--warning);font-weight:600; }
+  .hint { color:var(--text-muted);font-size:12.5px;margin-top:8px; }
+  .row { display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px; }
+  code { background:var(--surface-3);padding:1px 5px;border-radius:5px;font-size:12.5px; }
+  footer { text-align:center;color:var(--text-muted);font-size:11.5px;padding:22px 16px 30px; }
+  body.embed > header, body.embed footer { display:none; } body.embed main { padding:0; }
+</style>
+
+<style>
+  .reglages { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+  .reglage { display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:var(--text-muted); }
+  .reglage input[type=range] { accent-color:var(--accent); }
+  .reglage .v { color:var(--text-primary); font-variant-numeric:tabular-nums; font-weight:600; }
+  select, input[type=file] { font:inherit; padding:8px 10px; border-radius:9px;
+      border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text-primary); }
+  .apercu { display:flex; flex-direction:column; gap:14px; align-items:center; margin-top:6px; }
+  .rangee { display:flex; gap:9px; align-items:center; }
+  .rangee .etq { width:96px; font-size:11.5px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; }
+  .diode { width:26px; height:26px; border-radius:50%; background:#111;
+           border:1px solid var(--border-strong); transition:background .05s linear; }
+  .diode.petite { width:19px; height:19px; }
+  #niveau { height:8px; border-radius:5px; background:var(--surface-3); overflow:hidden; }
+  #niveau i { display:block; height:100%; width:0; background:var(--accent); }
+</style>
+
+</head>
+<body>
+<script src="/i18n.js"></script>
+<header>
+  <div class="logo">♪</div>
+  <div><h1 data-i18n="titre">Orgue à 18 LED</h1><div class="sub" data-i18n="soustitre">Studio 360 pour Sirius — projet indépendant</div></div>
+  <div class="spacer"></div>
+  <a class="link" href="/" target="_top" data-i18n="nav.principale">← Interface principale</a>
+  <a class="link" href="/accueil" target="_top" data-i18n="nav.outils">Tous les outils</a>
+  <span class="chip"><i class="dot" id="dot-link"></i><span id="lbl-link">liaison…</span></span>
+  <button id="langue" title="Switch to English" style="min-height:34px;padding:6px 10px">EN</button>
+  <button id="theme" data-i18n-attr="title:aide.theme" title="Thème" style="min-height:34px;padding:6px 10px">◐</button>
+</header>
+
+<main>
+  <div class="banner">
+    <span class="ico">ⓘ</span>
+    <div data-i18n-html="bandeau"><b>Douze LED de tête et six de corps, pilotées une par une.</b>
+      L'éditeur officiel du constructeur n'en adresse que deux plus six ; la cartographie des douze
+      mini-LED d'oreilles a été relevée sur le robot le 29/07, et l'API interne de son propre agent
+      la confirme (<code>led.set_array</code>, 12 + 6). Le son est analysé <b>dans le navigateur</b> :
+      rien de ce que capte le micro ne quitte cette machine, seules les couleurs partent vers le robot.
+      <b>Aucun moteur n'est sollicité.</b></div>
+  </div>
+
+  <section class="card">
+    <h2><span data-i18n="carte.source">La source sonore</span>
+      <span class="chip" id="chip-etat">à l'arrêt</span>
+      <span class="chip" id="chip-hz">— Hz</span></h2>
+    <div class="row">
+      <button id="micro" class="primary" type="button" data-i18n="bouton.micro">Écouter le micro</button>
+      <input type="file" id="fichier" accept="audio/*">
+      <span class="hint" id="etat-source"></span>
+    </div>
+    <div class="row" style="margin-top:12px;align-items:center">
+      <div id="niveau" style="flex:1 1 auto"><i></i></div>
+      <span class="hint" id="v-niveau" style="width:52px;text-align:right">—</span>
+    </div>
+    <div class="hint" id="diagnostic" style="color:var(--warning);display:none"></div>
+    <div class="hint" data-i18n-html="aide.micro">Le micro n'est accordé par le navigateur que sur une adresse
+      sûre : il fonctionne sur <code>127.0.0.1</code>, mais pas depuis le téléphone en http. Un fichier
+      audio, lui, marche partout. <b>Gardez cet onglet au premier plan</b> : les navigateurs ralentissent
+      fortement une page cachée, et l'orgue suivrait le son au ralenti.</div>
+  </section>
+
+  <section class="card">
+    <h2><span data-i18n="carte.reglages">Réglages</span></h2>
+    <div class="reglages">
+      <label class="reglage"><span data-i18n="reg.mode">Mode</span>
+        <select id="mode">
+          <option value="spectre" data-i18n="mode.spectre">Spectre — 18 bandes</option>
+          <option value="graves" data-i18n="mode.graves">Graves au corps, aigus aux oreilles</option>
+          <option value="vu" data-i18n="mode.vu">VU-mètre</option>
+        </select></label>
+      <label class="reglage"><span><span data-i18n="reg.lum">Luminosité maximale</span> <b class="v" id="v-lum">45 %</b></span>
+        <input type="range" id="lum" min="5" max="100" value="45"></label>
+      <label class="reglage"><span><span data-i18n="reg.sens">Sensibilité</span> <b class="v" id="v-sens">2,2×</b></span>
+        <input type="range" id="sens" min="20" max="600" value="220"></label>
+      <label class="reglage"><span><span data-i18n="reg.plancher">Plancher de bruit</span> <b class="v" id="v-plancher">6 %</b></span>
+        <input type="range" id="plancher" min="0" max="60" value="6"></label>
+      <label class="reglage"><span><span data-i18n="reg.lissage">Lissage</span> <b class="v" id="v-lissage">0,70</b></span>
+        <input type="range" id="lissage" min="0" max="95" value="70"></label>
+      <label class="reglage"><span><span data-i18n="reg.cadence">Cadence</span> <b class="v" id="v-cadence">25 Hz</b></span>
+        <input type="range" id="cadence" min="5" max="40" value="25"></label>
+    </div>
+    <div class="row">
+      <label style="font-size:13px;color:var(--text-secondary);display:flex;align-items:center;gap:7px">
+        <input type="checkbox" id="symetrie" checked><span data-i18n="reg.symetrie">Oreilles symétriques</span></label>
+      <span class="hint" id="etat-canal" style="flex:1 1 200px"></span>
+      <button id="essai" type="button" data-i18n="bouton.essai">Essai sans son (balayage)</button>
+      <button id="eteindre" type="button" data-i18n="bouton.eteindre">Éteindre</button>
+      <button id="origine" type="button" data-i18n="bouton.origine">Couleur d'origine</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span data-i18n="carte.apercu">Ce qui part vers le robot</span>
+      <span class="chip" id="chip-trames">0 trame</span></h2>
+    <div class="apercu">
+      <div class="rangee"><span class="etq" data-i18n="etq.droite">Oreille droite</span><span id="or-d"></span></div>
+      <div class="rangee"><span class="etq" data-i18n="etq.gauche">Oreille gauche</span><span id="or-g"></span></div>
+      <div class="rangee"><span class="etq" data-i18n="etq.dos">Dos</span><span id="dos"></span></div>
+    </div>
+    <div class="hint" data-i18n="aide.apercu">L'aperçu montre exactement la trame envoyée, dans l'ordre relevé
+      sur le robot : la droite D1→D6, puis la gauche G1, G6, G5, G4, G3, G2.</div>
+  </section>
+
+  <footer data-i18n-html="pied">Studio 360 pour Sirius — projet indépendant d'explorations360, sans lien avec Hengbot.
+    Le canal UDP des LED ne renvoie aucun accusé : « envoyé » veut dire que la trame est partie.</footer>
+</main>
+
+<script>
+"use strict";
+/* ══════════════════════════════════════════════════════════════════════════
+   L'orgue a 18 LED — cote navigateur.
+
+   Le son est analyse ICI, dans la page : le micro ne sort jamais de la
+   machine. Seules dix-huit couleurs partent, sur un WebSocket dedie que le
+   helper limite en cadence et qui n'accepte QUE des couleurs.
+
+   Cartographie des LED de tete, relevee sur le robot le 29/07 :
+     head[0..5]  = oreille DROITE  D1..D6
+     head[6]=G1, head[7]=G6, head[8]=G5, head[9]=G4, head[10]=G3, head[11]=G2
+   D'ou le mode « oreilles symetriques » : pour que les deux oreilles montrent
+   la meme chose, la gauche doit etre ecrite a l'envers. C'est exactement le
+   genre de detail que seule une cartographie mesuree permet.
+   ══════════════════════════════════════════════════════════════════════════ */
+if (window.self !== window.top) document.body.classList.add("embed");
+
+const API = location.origin;
+const $ = (s) => document.querySelector(s);
+const TETE = 12, CORPS = 6;
+
+const DICO = {
+  /* Les clés « js.* », « etat.* » et « lien.* » sont fabriquées par le script :
+     sans repli dans le HTML, elles existent donc dans les DEUX langues. */
+  fr: {
+    "js.trame": " trame", "js.trames": " trames",
+    "js.refuse": "refusé", "js.ecoute": "micro en écoute — rien n'est enregistré",
+    "js.pasDeMicro": "le navigateur n'accorde pas le micro sur cette adresse "
+      + "(il faut 127.0.0.1 ou https) — utilisez un fichier audio",
+    "erreur.pas_de_robot": "aucun robot connecté — connecte-le dans le kit",
+    "etat.marche": "en marche", "etat.arret": "à l'arrêt",
+    "lien.connecte": "robot connecté", "lien.deconnecte": "robot déconnecté",
+    "msg.injoignable": "helper injoignable",
+    /* Écrites aussi dans le HTML, et néanmoins nécessaires ici : S360.t() ne
+       lit que le dictionnaire, jamais le repli du HTML. Sans elles, le bouton
+       afficherait « bouton.micro » en français. */
+    "bouton.micro": "Écouter le micro", "bouton.arreter": "Arrêter",
+    "bouton.essai": "Essai sans son (balayage)",
+    "canal.pret": "canal ouvert vers {ip} (UDP {port})",
+    "canal.ferme": "canal fermé",
+    "canal.essai": "essai en HTTP, sans le canal audio",
+    "canal.attente": "ouverture du canal audio...",
+    "diag.noir": "Le son est entendu mais la sortie reste eteinte : baissez le plancher de bruit, ou montez la sensibilite.",
+    "diag.silence": "Aucun son entendu : verifiez la source, ou montez la sensibilite.",
+    "canal.muet": "le canal audio ne s'ouvre pas - le son est analyse, mais rien ne part vers le robot",
+    "erreur.couleur": "couleur refusée par le helper"
+  },
+  en: {
+    "js.trame": " frame", "js.trames": " frames",
+    "js.refuse": "refused", "js.ecoute": "microphone listening — nothing is recorded",
+    "js.pasDeMicro": "the browser does not grant the microphone on this address "
+      + "(127.0.0.1 or https is required) — use an audio file instead",
+    "erreur.pas_de_robot": "no robot connected — connect it in the kit",
+    "etat.marche": "running", "etat.arret": "stopped",
+    "lien.connecte": "robot connected", "lien.deconnecte": "robot disconnected",
+    "msg.injoignable": "helper unreachable",
+    "titre": "18-LED organ", "soustitre": "Studio 360 for Sirius — independent project",
+    "nav.principale": "← Main interface", "nav.outils": "All tools", "aide.theme": "Theme",
+    "bandeau": "<b>Twelve head LEDs and six body LEDs, driven one by one.</b> The manufacturer's own editor addresses only two plus six; the map of the twelve ear micro-LEDs was measured on the robot on 29/07, and the internal API of its own agent confirms it (<code>led.set_array</code>, 12 + 6). Sound is analysed <b>in the browser</b>: nothing the microphone hears leaves this machine, only colours go to the robot. <b>No motor is involved.</b>",
+    "carte.source": "Sound source", "carte.reglages": "Settings",
+    "carte.apercu": "What is sent to the robot",
+    "bouton.micro": "Listen to the microphone", "bouton.arreter": "Stop",
+    "bouton.essai": "Test without sound (sweep)", "bouton.eteindre": "Turn off",
+    "bouton.origine": "Factory colour",
+    "canal.pret": "channel open to {ip} (UDP {port})",
+    "canal.ferme": "channel closed",
+    "canal.essai": "testing over HTTP, without the audio channel",
+    "canal.attente": "opening the audio channel...",
+    "diag.noir": "Sound is heard but the output stays dark: lower the noise floor, or raise the sensitivity.",
+    "diag.silence": "No sound heard: check the source, or raise the sensitivity.",
+    "canal.muet": "the audio channel will not open - sound is analysed, but nothing reaches the robot",
+    "erreur.couleur": "colour refused by the helper",
+    "aide.micro": "Browsers only grant the microphone on a secure address: it works on <code>127.0.0.1</code>, but not from the phone over http. An audio file works everywhere. <b>Keep this tab in the foreground</b>: browsers heavily throttle a hidden page, and the organ would follow the sound in slow motion.",
+    "reg.mode": "Mode", "reg.lum": "Maximum brightness", "reg.sens": "Sensitivity",
+    "reg.plancher": "Noise floor", "reg.lissage": "Smoothing", "reg.cadence": "Rate",
+    "reg.symetrie": "Symmetric ears",
+    "mode.spectre": "Spectrum — 18 bands",
+    "mode.graves": "Bass on the body, treble on the ears",
+    "mode.vu": "VU meter",
+    "etq.droite": "Right ear", "etq.gauche": "Left ear", "etq.dos": "Back",
+    "aide.apercu": "The preview shows exactly the frame sent, in the order measured on the robot: right D1→D6, then left G1, G6, G5, G4, G3, G2.",
+    "pied": "Studio 360 for Sirius — an independent explorations360 project, unaffiliated with Hengbot. The LED UDP channel returns no acknowledgement: \u00ab sent \u00bb means the frame left."
+  }
+};
+
+(function theme() {
+  const CLE = "sirius.theme";
+  const applique = (v) => {
+    const sys = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    document.documentElement.dataset.theme = (v === "auto" ? sys : v);
+  };
+  let v = "dark";
+  try { v = localStorage.getItem(CLE) || "dark"; } catch (e) {}
+  applique(v);
+  $("#theme").onclick = () => {
+    v = v === "dark" ? "light" : (v === "light" ? "auto" : "dark");
+    try { localStorage.setItem(CLE, v); } catch (e) {}
+    applique(v);
+  };
+})();
+
+/* ── les diodes de l'apercu ───────────────────────────────────────────── */
+function diodes(hote, n, petite) {
+  hote.innerHTML = "";
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement("i");
+    d.className = "diode" + (petite ? " petite" : "");
+    hote.appendChild(d); out.push(d);
+  }
+  return out;
+}
+const dD = diodes($("#or-d"), 6, true);
+const dG = diodes($("#or-g"), 6, true);
+const dB = diodes($("#dos"), 6, false);
+
+/* ── le canal vers le helper ──────────────────────────────────────────── */
+let canal = null, trames = 0;
+function ouvre() {
+  if (canal && canal.readyState <= 1) return canal;
+  etatCanal(S360.t("canal.attente"));
+  canal = new WebSocket(API.replace(/^http/, "ws") + "/ws/orgue");
+  /* Un canal qui ne s'ouvre pas est SILENCIEUX : la page continue d'analyser
+     le son, les diodes de l'apercu s'animent, et rien ne part vers le robot.
+     C'est exactement ainsi que l'orgue a paru « ne pas marcher » le 06/09.
+     On laisse deux secondes, puis on le dit. */
+  const ouvertureLancee = canal;
+  setTimeout(function () {
+    if (canal === ouvertureLancee && canal.readyState !== 1) {
+      etatCanal(S360.t("canal.muet"));
+    }
+  }, 2000);
+  canal.onmessage = (e) => {
+    let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+    if (m.ok === false) {
+      /* le helper envoie un code : on traduit le code, sa phrase sert de repli */
+      etatCanal(m.code ? S360.t("erreur." + m.code, m.erreur)
+                       : (m.erreur || S360.t("js.refuse")));
+      return;
+    }
+    /* Le helper annonce l'ouverture avec l'adresse et le port qu'il emploie :
+       sans ça, un canal ouvert et un canal muet se ressemblent trop. */
+    if (m.code === "pret") {
+      etatCanal(S360.t("canal.pret").replace("{ip}", m.ip).replace("{port}", m.port));
+    }
+  };
+  canal.onclose = () => { canal = null; etatCanal(S360.t("canal.ferme")); };
+  canal.onerror = () => { etatCanal(S360.t("canal.ferme")); };
+  return canal;
+}
+function envoie(head, body) {
+  const c = ouvre();
+  if (!c || c.readyState !== 1) return;
+  c.send(JSON.stringify({head: head, body: body}));
+  trames++;
+  $("#chip-trames").textContent = trames + S360.t(trames > 1 ? "js.trames" : "js.trame");
+}
+
+function etatCanal(t) {
+  var e = $("#etat-canal");
+  if (e) e.textContent = t;
+}
+
+/* Une trame par HTTP, sans WebSocket : c'est le chemin de l'essai de câblage.
+   Séparer les deux couches est ce qui permet de dire, quand rien ne s'allume,
+   si c'est le canal audio ou le chemin des LED qui est en cause. */
+async function envoieHttp(head, body) {
+  try {
+    const r = await fetch(API + "/api/orgue/trame", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({head: head, body: body})
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { etatCanal((d && d.detail) || ("HTTP " + r.status)); return false; }
+    trames++;
+    $("#chip-trames").textContent = trames + S360.t(trames > 1 ? "js.trames" : "js.trame");
+    etatCanal(S360.t("canal.pret").replace("{ip}", d.ip).replace("{port}", d.port));
+    return true;
+  } catch (e) { etatCanal(String(e.message || e)); return false; }
+}
+
+/* ── couleurs ─────────────────────────────────────────────────────────── */
+function tsv(h, s, v) {           /* h 0-1, s 0-1, v 0-1 -> [r,g,b] 0-255 */
+  const i = Math.floor(h * 6), f = h * 6 - i;
+  const p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+  let r, g, b;
+  switch (i % 6) {
+    case 0: r = v; g = t; b = p; break;
+    case 1: r = q; g = v; b = p; break;
+    case 2: r = p; g = v; b = t; break;
+    case 3: r = p; g = q; b = v; break;
+    case 4: r = t; g = p; b = v; break;
+    default: r = v; g = p; b = q;
+  }
+  return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+}
+const peint = (el, c) => { el.style.background = "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")"; };
+
+/* ── l'analyse ────────────────────────────────────────────────────────── */
+let ctxAudio = null, analyseur = null, source = null, spectre = null, boucle = null;
+/* Le flux du micro se garde DANS SA PROPRE VARIABLE.
+   Defaut trouve le 06/09 dans Chrome, present depuis le premier jour :
+   on l'accrochait au noeud audio par `source.mediaStream = flux`. Or
+   MediaStreamAudioSourceNode POSSEDE DEJA une propriete `mediaStream`, en
+   lecture seule — et cette page est en mode strict, ou ecrire dans un
+   accesseur sans setter leve une TypeError. getUserMedia reussissait, la ligne
+   suivante jetait, le bouton ne basculait jamais. C'est tout le mode micro qui
+   n'a jamais demarre. */
+let fluxMicro = null;
+let dernierEnvoi = 0, lissees = new Array(18).fill(0);
+
+/* Dix-huit bandes espacees en LOGARITHME de la frequence : l'oreille entend
+   ainsi, et une repartition lineaire mettrait seize bandes sur des aigus que
+   la musique n'occupe presque pas. */
+function bandes() {
+  if (!analyseur || !ctxAudio) return new Array(18).fill(0);
+  analyseur.getByteFrequencyData(spectre);
+  const nyquist = ctxAudio.sampleRate / 2;
+  const parCase = spectre.length / nyquist;
+  const f0 = 40, f1 = 12000, out = [];
+  for (let i = 0; i < 18; i++) {
+    const a = f0 * Math.pow(f1 / f0, i / 18);
+    const b = f0 * Math.pow(f1 / f0, (i + 1) / 18);
+    let i0 = Math.max(0, Math.floor(a * parCase));
+    let i1 = Math.min(spectre.length - 1, Math.ceil(b * parCase));
+    if (i1 <= i0) i1 = i0 + 1;
+    let somme = 0;
+    for (let k = i0; k < i1; k++) somme += spectre[k];
+    out.push(somme / (i1 - i0) / 255);
+  }
+  return out;
+}
+
+function trame() {
+  const lum = +$("#lum").value / 100;
+  const sens = +$("#sens").value / 100;
+  const plancher = +$("#plancher").value / 100;
+  const a = +$("#lissage").value / 100;
+  const mode = $("#mode").value;
+  const brut = bandes();
+
+  let niv = 0;
+  for (let i = 0; i < 18; i++) {
+    let v = Math.max(0, (brut[i] * sens - plancher) / Math.max(0.05, 1 - plancher));
+    v = Math.min(1, v);
+    lissees[i] = a * lissees[i] + (1 - a) * v;      /* lissage exponentiel */
+    niv = Math.max(niv, lissees[i]);
+  }
+  $("#niveau").firstElementChild.style.width = Math.round(niv * 100) + "%";
+  $("#v-niveau").textContent = Math.round(niv * 100) + " %";
+  /* Un orgue muet a deux causes tres differentes, et il faut les distinguer :
+     soit on n'entend rien, soit on entend et le reglage eteint tout. */
+  const brutMax = Math.max.apply(null, brut);
+  const d = $("#diagnostic");
+  if (niv < 0.01 && brutMax > 0.04) { d.textContent = S360.t("diag.noir"); d.style.display = ""; }
+  else if (brutMax <= 0.04) { d.textContent = S360.t("diag.silence"); d.style.display = ""; }
+  else { d.style.display = "none"; }
+
+  let oreille = [], dos = [];
+  if (mode === "spectre") {
+    /* les six graves au dos, les douze suivantes aux oreilles */
+    for (let i = 0; i < 6; i++) dos.push(tsv(0.62 - 0.10 * i, 1, lum * lissees[i]));
+    for (let i = 0; i < 6; i++) oreille.push(tsv(0.16 - 0.16 * i / 6 + 0.02, 1, lum * lissees[6 + i]));
+  } else if (mode === "graves") {
+    const grave = (lissees[0] + lissees[1] + lissees[2] + lissees[3]) / 4;
+    const aigu = (lissees[12] + lissees[13] + lissees[14] + lissees[15] + lissees[16] + lissees[17]) / 6;
+    for (let i = 0; i < 6; i++) dos.push(tsv(0.02, 1, lum * Math.min(1, grave * (1.25 - i * 0.05))));
+    for (let i = 0; i < 6; i++) oreille.push(tsv(0.52, 1, lum * Math.min(1, aigu * (1.25 - i * 0.05))));
+  } else {                                             /* VU-metre */
+    const n = niv * 6;
+    for (let i = 0; i < 6; i++) {
+      const plein = Math.max(0, Math.min(1, n - i));
+      dos.push(tsv(0.33 - 0.33 * i / 6, 1, lum * plein));
+      oreille.push(tsv(0.33 - 0.33 * i / 6, 1, lum * plein));
+    }
+  }
+
+  /* La gauche est cablee a l'envers (G1, G6, G5, G4, G3, G2) : pour que les
+     deux oreilles montrent la meme chose, il faut ecrire le miroir. */
+  const gauche = $("#symetrie").checked
+    ? [oreille[0], oreille[5], oreille[4], oreille[3], oreille[2], oreille[1]]
+    : oreille.slice();
+  const head = oreille.concat(gauche);
+
+  for (let i = 0; i < 6; i++) { peint(dD[i], oreille[i]); peint(dG[i], gauche[i]); peint(dB[i], dos[i]); }
+
+  const hz = +$("#cadence").value;
+  const t = performance.now();
+  if (t - dernierEnvoi >= 1000 / hz) { dernierEnvoi = t; envoie(head, dos); }
+}
+
+function demarre() {
+  if (boucle) return;
+  /* Un intervalle, et non requestAnimationFrame.
+     Mesure du 06/09 dans Chrome : rAF ne s'execute PAS quand l'onglet n'est
+     pas au premier plan — un tour programme, zero execute. L'orgue s'arretait
+     donc des qu'on regardait ailleurs, sans rien dire. Un intervalle est
+     ralenti en arriere-plan (le navigateur le limite a environ 1 Hz) mais il
+     ne s'arrete pas. Et il vaut mieux ici : rAF liait la cadence d'envoi au
+     rafraichissement de l'ecran, qu'on filtrait ensuite — deux cadences pour
+     un seul besoin. La cadence choisie reste appliquee par `trame()`. */
+  boucle = setInterval(trame, 20);
+  $("#chip-etat").textContent = S360.t("etat.marche");
+}
+function arrete() {
+  if (boucle) clearInterval(boucle);
+  boucle = null;
+  $("#chip-etat").textContent = S360.t("etat.arret");
+  $("#micro").textContent = S360.t("bouton.micro");
+  $("#micro").classList.add("primary");
+  if (fluxMicro) {
+    try { fluxMicro.getTracks().forEach((t) => t.stop()); } catch (e) {}
+    fluxMicro = null;
+  }
+  if (canal && canal.readyState === 1) { try { canal.send(JSON.stringify({stop: true})); } catch (e) {} }
+}
+
+async function contexte() {
+  if (!ctxAudio) {
+    ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
+    analyseur = ctxAudio.createAnalyser();
+    analyseur.fftSize = 2048;
+    analyseur.smoothingTimeConstant = 0.5;
+    spectre = new Uint8Array(analyseur.frequencyBinCount);
+  }
+  if (ctxAudio.state === "suspended") await ctxAudio.resume();
+  return ctxAudio;
+}
+
+$("#micro").onclick = async () => {
+  if (boucle) { arrete(); return; }
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error(S360.t("js.pasDeMicro"));
+    }
+    const flux = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false,
+      noiseSuppression: false, autoGainControl: false}});
+    await contexte();
+    if (source) { try { source.disconnect(); } catch (e) {} }
+    source = ctxAudio.createMediaStreamSource(flux);
+    fluxMicro = flux;
+    source.connect(analyseur);          /* pas de connexion vers les haut-parleurs :
+                                           on ne renvoie pas le micro dans la piece */
+    $("#etat-source").textContent = S360.t("js.ecoute");
+    $("#micro").textContent = S360.t("bouton.arreter");
+    $("#micro").classList.remove("primary");
+    demarre();
+  } catch (e) { $("#etat-source").textContent = String(e.message || e); }
+};
+
+$("#fichier").onchange = async (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  try {
+    await contexte();
+    const audio = new Audio(URL.createObjectURL(f));
+    audio.loop = true; audio.crossOrigin = "anonymous";
+    if (source) { try { source.disconnect(); } catch (err) {} }
+    source = ctxAudio.createMediaElementSource(audio);
+    source.connect(analyseur);
+    analyseur.connect(ctxAudio.destination);   /* la, on veut l'entendre */
+    await audio.play();
+    $("#etat-source").textContent = f.name;
+    demarre();
+  } catch (err) { $("#etat-source").textContent = String(err.message || err); }
+};
+
+/* Un balayage sans son : de quoi verifier la cartographie des LED une par une,
+   et voir tout de suite si une oreille est cablee a l'envers. */
+let essai = null;
+$("#essai").onclick = () => {
+  if (essai) { clearInterval(essai); essai = null; $("#essai").textContent = S360.t("bouton.essai"); return; }
+  let k = 0;
+  $("#essai").textContent = S360.t("bouton.arreter");
+  essai = setInterval(() => {
+    const lum = +$("#lum").value / 100;
+    const head = [], dos = [];
+    for (let i = 0; i < TETE; i++) head.push(i === (k % TETE) ? tsv(i / TETE, 1, lum) : [0, 0, 0]);
+    for (let i = 0; i < CORPS; i++) dos.push(i === (k % CORPS) ? tsv(0.33, 1, lum) : [0, 0, 0]);
+    for (let i = 0; i < 6; i++) { peint(dD[i], head[i]); peint(dG[i], head[6 + i]); peint(dB[i], dos[i]); }
+    envoieHttp(head, dos);
+    k++;
+  }, 350);
+  etatCanal(S360.t("canal.essai"));
+};
+
+$("#eteindre").onclick = () => {
+  arrete();
+  const noir = [];
+  for (let i = 0; i < TETE; i++) noir.push([0, 0, 0]);
+  envoieHttp(noir, [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]);
+  for (let i = 0; i < 6; i++) { peint(dD[i], [0, 0, 0]); peint(dG[i], [0, 0, 0]); peint(dB[i], [0, 0, 0]); }
+};
+$("#origine").onclick = async () => {
+  arrete();
+  try { await fetch(API + "/api/led/defaut", {method: "POST"}); } catch (e) {}
+  for (let i = 0; i < 6; i++) { peint(dD[i], [194, 0, 0]); peint(dG[i], [194, 0, 0]); peint(dB[i], [194, 0, 0]); }
+};
+
+/* ── etiquettes vivantes des reglages ─────────────────────────────────── */
+const maj = () => {
+  $("#v-lum").textContent = $("#lum").value + " %";
+  $("#v-sens").textContent = (+$("#sens").value / 100).toFixed(1).replace(".", ",") + "×";
+  $("#v-plancher").textContent = $("#plancher").value + " %";
+  $("#v-lissage").textContent = (+$("#lissage").value / 100).toFixed(2).replace(".", ",");
+  $("#v-cadence").textContent = $("#cadence").value + " Hz";
+  $("#chip-hz").textContent = $("#cadence").value + " Hz";
+};
+["lum", "sens", "plancher", "lissage", "cadence"].forEach((k) => { $("#" + k).oninput = maj; });
+maj();
+
+async function ping() {
+  try {
+    const r = await fetch(API + "/api/orgue", {cache: "no-store"});
+    const j = await r.json();
+    $("#dot-link").style.background = j.robot_connecte ? "var(--good)" : "var(--critical)";
+    $("#lbl-link").textContent = S360.t(j.robot_connecte ? "lien.connecte" : "lien.deconnecte");
+  } catch (e) {
+    $("#dot-link").style.background = "var(--critical)";
+    $("#lbl-link").textContent = S360.t("msg.injoignable");
+  }
+}
+addEventListener("beforeunload", () => { try { arrete(); } catch (e) {} });
+
+S360.init(DICO, maj);
+ping(); setInterval(ping, 5000);
+</script>
+</body>
+</html>

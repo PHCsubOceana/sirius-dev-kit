@@ -1,10 +1,11 @@
-<!doctype html>
-<html lang="fr" data-theme="dark">
+<!DOCTYPE html>
+
+<html data-theme="dark" lang="fr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>Déambulation libre — Studio 360</title>
-<link rel="icon" href="/favicon.svg">
+<link href="/favicon.svg" rel="icon"/>
 <style>
   /* Jetons repris de Studio 360 : la page doit se sentir chez elle. */
   :root {
@@ -206,185 +207,175 @@
 </style>
 </head>
 <body>
+<script src="/i18n.js"></script>
 <header>
-  <div class="logo">◎</div>
-  <div>
-    <h1>Déambulation libre</h1>
-    <div class="sub">Studio 360 pour Sirius — projet indépendant</div>
-  </div>
-  <div class="spacer"></div>
-  <span class="chip"><i class="dot" id="dot-link"></i><span id="lbl-link">liaison…</span></span>
-  <span class="chip" id="chip-ver">—</span>
-  <button id="theme" title="Thème" style="padding:8px 12px;min-height:38px">◐</button>
+<div class="logo">◎</div>
+<div>
+<h1 data-i18n="deambulation.001">Déambulation libre</h1>
+<div class="sub" data-i18n="deambulation.002">Studio 360 pour Sirius — projet indépendant</div>
+</div>
+<div class="spacer"></div>
+<span class="chip"><i class="dot" id="dot-link"></i><span data-i18n="deambulation.003" id="lbl-link">liaison…</span></span>
+<span class="chip" id="chip-ver">—</span>
+<button id="langue" style="padding:8px 12px;min-height:38px" title="Switch to English">EN</button>
+<button data-i18n-attr="title:aide.theme" id="theme" style="padding:8px 12px;min-height:38px" title="Thème">◐</button>
 </header>
-
 <main>
-  <div class="fw-alert" id="fw-alert">
-    <span class="ico">⏸</span>
-    <div>
-      <b>Le firmware de ce robot a désactivé le capteur de distance.</b>
-      <span id="fw-detail">La Déambulation est donc suspendue : sans télémètre, le robot
+<div class="fw-alert" id="fw-alert">
+<span class="ico">⏸</span>
+<div>
+<b data-i18n="deambulation.004">Le firmware de ce robot a désactivé le capteur de distance.</b>
+<span data-i18n="deambulation.005" id="fw-detail">La Déambulation est donc suspendue : sans télémètre, le robot
       ne voit pas les obstacles, et rien ne démarrera.</span>
-      Ce n'est pas une panne de votre robot ni de cet outil : depuis le firmware 2.5.5,
+<span data-i18n="deambulation.056">Ce n'est pas une panne de votre robot ni de cet outil : depuis le firmware 2.5.5,
       le pilote bas niveau coupe l'évitement à chaque démarrage, et ce firmware n'offre
       aucun moyen de le rallumer. La fonction n'est pas périmée — elle remarcherait telle
-      quelle si le capteur revenait.
-      <a href="https://explorations360.com/sirius" target="_blank" rel="noopener">Le relevé complet ↗</a>
-    </div>
-  </div>
-
-  <div class="svc-alert" id="svc-alert">
-    <span class="ico">⛔</span>
-    <div>
-      <b>La déambulation ne démarre pas tant que le service n’est pas lancé sur le robot.</b>
-      L’évitement d’obstacles tourne <b>à bord du robot</b>. Une route réseau existe bien (<code>GET /api/v1/sensor/tof</code>), mais le calcul, lui, se fait à bord.
-      À faire une fois par démarrage : double-clic sur <code>deambulation_robot.bat</code>,
-      ou en SSH <code>python3 /root/deambulation.py --service</code>.
-      <a href="https://explorations360.com/sirius" target="_blank" rel="noopener">Explications sur le wiki ↗</a>
-    </div>
-  </div>
-
-  <div class="barre">
-    <button id="go">Démarrer</button>
-    <button id="stop">Arrêter</button>
-    <button id="wake" title="Réveille et fige le robot debout (comportement autonome en pause, mode sol)">Réveil / Debout</button>
-    <div class="slider">
-      <label for="sp">Vitesse</label>
-      <input type="range" id="sp" min="0.10" max="0.80" step="0.05" value="0.45">
-      <label id="spval" style="min-width:38px;text-align:right">0.45</label>
-    </div>
-    <span class="sep"></span>
-    <span class="liens">
-      <a class="editlink" href="/" target="_top">← Interface principale</a>
-      <a class="editlink" href="/accueil" target="_top">Tous les outils ↗</a>
-    </span>
-  </div>
-
-  <div class="avert">
-    <span class="ico">⚠</span>
-    <div>
-      <b>Sol plat et dégagé, loin de tout bord ou escalier.</b> <b>Arrêter</b> coupe la marche.
-      <details><summary>pourquoi cette prudence</summary>
-        Le robot évite les obstacles et surveille le vide, mais la détection de vide
-        <b>n'a jamais été éprouvée au bord d'une vraie table</b> : ne le laisse pas circuler
-        près d'un dénivelé, et garde une main à portée.</details>
-    </div>
-  </div>
-
-  <div class="cols3">
-    <!-- colonne 1 : voir -->
-    <div class="stack">
-      <section class="card">
-        <div class="cardhead">
-          <h2>Ce qu'il voit</h2>
-          <button id="cam" class="switch" type="button" role="switch" aria-pressed="false"
-                  title="Allumer / éteindre la caméra du robot">
-            <span class="knob" aria-hidden="true"></span><span class="lbl">Caméra éteinte</span>
-          </button>
-        </div>
-        <div class="videowrap">
-          <video id="vid" autoplay playsinline muted></video>
-          <div class="vidmsg" id="vidmsg">Caméra éteinte — appuie sur « Caméra » pour voir le flux.</div>
-        </div>
-        <div class="hero" style="margin-top:13px">
-          <span class="etat" id="etat">—</span>
-          <span class="chip" id="chip-marche">à l'arrêt</span>
-        </div>
-        <div class="motif" id="motif">En attente du service de déambulation…</div>
-        <div class="tiles">
-          <div class="tile"><div class="k">Obstacle</div>
-            <div class="v" id="t-obst">—<span class="u"> mm</span></div></div>
-          <div class="tile"><div class="k">Consigne</div>
-            <div class="v" id="t-vx">—</div></div>
-          <div class="tile"><div class="k">Mesuré</div>
-            <div class="v" id="t-mes">—</div></div>
-          <div class="tile"><div class="k">Batterie</div>
-            <div class="v" id="t-bat">—<span class="u"> %</span></div></div>
-          <div class="tile"><div class="k">Fraîcheur ToF</div>
-            <div class="v" id="t-fr">—<span class="u"> s</span></div></div>
-        </div>
-      </section>
-    </div>
-
-    <!-- colonne 2 : mesurer -->
-    <div class="stack">
-      <section class="card">
-        <h2>Champ du capteur — 16 distances (mm)</h2>
-        <div class="rowlabel">haut du champ — l'horizon, tout obstacle vertical</div>
-        <div class="grid4" id="grid"></div>
-        <div class="rowlabel">bas du champ — le sol devant les pattes</div>
-        <div class="legend">
-          <span>proche</span>
-          <span class="ramp">
-            <i style="background:var(--d1)"></i><i style="background:var(--d2)"></i>
-            <i style="background:var(--d3)"></i><i style="background:var(--d4)"></i>
-            <i style="background:var(--d5)"></i><i style="background:var(--d6)"></i>
-          </span>
-          <span>loin</span>
-          <span style="margin-left:4px">· ∞ = aucune cible</span>
-        </div>
-        <div class="statuskey">
-          <span><i class="sq" style="box-shadow:inset 0 0 0 2px var(--warning)"></i> ⬤ obstacle</span>
-          <span><i class="sq" style="box-shadow:inset 0 0 0 2px var(--critical)"></i> ▼ vide</span>
-        </div>
-        <details>
-          <summary>Voir les valeurs en tableau</summary>
-          <table class="tv" id="tv">
-            <thead><tr><th>Zone</th><th>Distance</th><th>Fond appris</th><th>État</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </details>
-      </section>
-    </div>
-
-    <!-- colonne 3 : agir -->
-    <div class="stack">
-      <section class="card">
-        <div class="cardhead"><h2>Marche pas-à-pas</h2></div>
-        <div class="sub" style="margin:-6px 0 10px">Déplacements bornés : le robot compte ses foulées et s'arrête seul.</div>
-        <div class="steprow">
-          <label class="sub">Foulées</label>
-          <div class="stepsel" id="stepsel">
-            <button data-steps="1" class="on">1</button><button data-steps="2">2</button>
-            <button data-steps="3">3</button><button data-steps="5">5</button>
-          </div>
-        </div>
-        <div class="pad3">
-          <button class="pd" data-dir="pivL" title="pivoter à gauche">↺</button>
-          <button class="pd" data-dir="fwd" title="avancer">▲</button>
-          <button class="pd" data-dir="pivR" title="pivoter à droite">↻</button>
-          <button class="pd" data-dir="left" title="pas à gauche">◀</button>
-          <button class="pd" data-dir="back" title="reculer">▼</button>
-          <button class="pd" data-dir="right" title="pas à droite">▶</button>
-        </div>
-        <div class="sub" id="step-status" style="margin-top:8px">Prêt.</div>
-      </section>
-
-      <section class="card" id="anim-card">
-        <div class="cardhead"><h2>Animations d'évitement</h2>
-          <span class="sub" id="anim-note"></span></div>
-        <div class="sub" style="margin:-6px 0 10px">
+      quelle si le capteur revenait.</span>
+<a data-i18n="deambulation.006" href="https://explorations360.com/sirius" rel="noopener" target="_blank">Le relevé complet ↗</a>
+</div>
+</div>
+<div class="svc-alert" id="svc-alert">
+<span class="ico">⛔</span>
+<div>
+<b data-i18n="deambulation.007">La déambulation ne démarre pas tant que le service n’est pas lancé sur le robot.</b>
+<span data-i18n="deambulation.057">L’évitement d’obstacles tourne</span> <b data-i18n="deambulation.008">à bord du robot</b><span data-i18n="deambulation.058">. Une route réseau existe bien (</span><code data-i18n="deambulation.009">GET /api/v1/sensor/tof</code><span data-i18n="deambulation.059">), mais le calcul, lui, se fait à bord.
+      À faire une fois par démarrage : double-clic sur</span> <code data-i18n="deambulation.010">deambulation_robot.bat</code><span data-i18n="deambulation.060">,
+      ou en SSH</span> <code data-i18n="deambulation.011">python3 /root/deambulation.py --service</code>.
+      <a data-i18n="deambulation.012" href="https://explorations360.com/sirius" rel="noopener" target="_blank">Explications sur le wiki ↗</a>
+</div>
+</div>
+<div class="barre">
+<button data-i18n="deambulation.013" id="go">Démarrer</button>
+<button data-i18n="deambulation.014" id="stop">Arrêter</button>
+<button data-i18n="deambulation.015" id="wake" title="Réveille et fige le robot debout (comportement autonome en pause, mode sol)">Réveil / Debout</button>
+<div class="slider">
+<label data-i18n="deambulation.016" for="sp">Vitesse</label>
+<input id="sp" max="0.80" min="0.10" step="0.05" type="range" value="0.45"/>
+<label id="spval" style="min-width:38px;text-align:right">0.45</label>
+</div>
+<span class="sep"></span>
+<span class="liens">
+<a class="editlink" data-i18n="deambulation.017" href="/" target="_top">← Interface principale</a>
+<a class="editlink" data-i18n="deambulation.018" href="/accueil" target="_top">Tous les outils ↗</a>
+</span>
+</div>
+<div class="avert">
+<span class="ico">⚠</span>
+<div>
+<b data-i18n="deambulation.019">Sol plat et dégagé, loin de tout bord ou escalier.</b> <b data-i18n="deambulation.020">Arrêter</b> <span data-i18n="deambulation.061">coupe la marche.</span>
+<details><summary data-i18n="deambulation.021">pourquoi cette prudence</summary>
+<span data-i18n="deambulation.062">Le robot évite les obstacles et surveille le vide, mais la détection de vide</span>
+<b data-i18n="deambulation.022">n'a jamais été éprouvée au bord d'une vraie table</b> <span data-i18n="deambulation.063">: ne le laisse pas circuler
+        près d'un dénivelé, et garde une main à portée.</span></details>
+</div>
+</div>
+<div class="cols3">
+<!-- colonne 1 : voir -->
+<div class="stack">
+<section class="card">
+<div class="cardhead">
+<h2 data-i18n="deambulation.023">Ce qu'il voit</h2>
+<button aria-pressed="false" class="switch" id="cam" role="switch" title="Allumer / éteindre la caméra du robot" type="button">
+<span aria-hidden="true" class="knob"></span><span class="lbl" data-i18n="deambulation.024">Caméra éteinte</span>
+</button>
+</div>
+<div class="videowrap">
+<video autoplay="" id="vid" muted="" playsinline=""></video>
+<div class="vidmsg" data-i18n="deambulation.025" id="vidmsg">Caméra éteinte — appuie sur « Caméra » pour voir le flux.</div>
+</div>
+<div class="hero" style="margin-top:13px">
+<span class="etat" id="etat">—</span>
+<span class="chip" data-i18n="deambulation.026" id="chip-marche">à l'arrêt</span>
+</div>
+<div class="motif" data-i18n="deambulation.027" id="motif">En attente du service de déambulation…</div>
+<div class="tiles">
+<div class="tile"><div class="k" data-i18n="deambulation.028">Obstacle</div>
+<div class="v" id="t-obst">—<span class="u" data-i18n="deambulation.029"> mm</span></div></div>
+<div class="tile"><div class="k" data-i18n="deambulation.030">Consigne</div>
+<div class="v" id="t-vx">—</div></div>
+<div class="tile"><div class="k" data-i18n="deambulation.031">Mesuré</div>
+<div class="v" id="t-mes">—</div></div>
+<div class="tile"><div class="k" data-i18n="deambulation.032">Batterie</div>
+<div class="v" id="t-bat">—<span class="u"> %</span></div></div>
+<div class="tile"><div class="k" data-i18n="deambulation.033">Fraîcheur ToF</div>
+<div class="v" id="t-fr">—<span class="u" data-i18n="deambulation.034"> s</span></div></div>
+</div>
+</section>
+</div>
+<!-- colonne 2 : mesurer -->
+<div class="stack">
+<section class="card">
+<h2 data-i18n="deambulation.035">Champ du capteur — 16 distances (mm)</h2>
+<div class="rowlabel" data-i18n="deambulation.036">haut du champ — l'horizon, tout obstacle vertical</div>
+<div class="grid4" id="grid"></div>
+<div class="rowlabel" data-i18n="deambulation.037">bas du champ — le sol devant les pattes</div>
+<div class="legend">
+<span data-i18n="deambulation.038">proche</span>
+<span class="ramp">
+<i style="background:var(--d1)"></i><i style="background:var(--d2)"></i>
+<i style="background:var(--d3)"></i><i style="background:var(--d4)"></i>
+<i style="background:var(--d5)"></i><i style="background:var(--d6)"></i>
+</span>
+<span data-i18n="deambulation.039">loin</span>
+<span data-i18n="deambulation.040" style="margin-left:4px">· ∞ = aucune cible</span>
+</div>
+<div class="statuskey">
+<span data-i18n-html="deambulation.041"><i class="sq" style="box-shadow:inset 0 0 0 2px var(--warning)"></i> ⬤ obstacle</span>
+<span data-i18n-html="deambulation.042"><i class="sq" style="box-shadow:inset 0 0 0 2px var(--critical)"></i> ▼ vide</span>
+</div>
+<details>
+<summary data-i18n="deambulation.043">Voir les valeurs en tableau</summary>
+<table class="tv" id="tv">
+<thead><tr><th data-i18n="deambulation.044">Zone</th><th data-i18n="deambulation.045">Distance</th><th data-i18n="deambulation.046">Fond appris</th><th data-i18n="deambulation.047">État</th></tr></thead>
+<tbody></tbody>
+</table>
+</details>
+</section>
+</div>
+<!-- colonne 3 : agir -->
+<div class="stack">
+<section class="card">
+<div class="cardhead"><h2 data-i18n="deambulation.048">Marche pas-à-pas</h2></div>
+<div class="sub" data-i18n="deambulation.049" style="margin:-6px 0 10px">Déplacements bornés : le robot compte ses foulées et s'arrête seul.</div>
+<div class="steprow">
+<label class="sub" data-i18n="deambulation.050">Foulées</label>
+<div class="stepsel" id="stepsel">
+<button class="on" data-steps="1">1</button><button data-steps="2">2</button>
+<button data-steps="3">3</button><button data-steps="5">5</button>
+</div>
+</div>
+<div class="pad3">
+<button class="pd" data-dir="pivL" title="pivoter à gauche">↺</button>
+<button class="pd" data-dir="fwd" title="avancer">▲</button>
+<button class="pd" data-dir="pivR" title="pivoter à droite">↻</button>
+<button class="pd" data-dir="left" title="pas à gauche">◀</button>
+<button class="pd" data-dir="back" title="reculer">▼</button>
+<button class="pd" data-dir="right" title="pas à droite">▶</button>
+</div>
+<div class="sub" data-i18n="deambulation.051" id="step-status" style="margin-top:8px">Prêt.</div>
+</section>
+<section class="card" id="anim-card">
+<div class="cardhead"><h2 data-i18n="deambulation.052">Animations d'évitement</h2>
+<span class="sub" id="anim-note"></span></div>
+<div class="sub" data-i18n="deambulation.053" style="margin:-6px 0 10px">
           Jouée à l'approche d'un obstacle, avant le recul. Jamais au bord d'un vide.
         </div>
-        <div id="anim-rows"></div>
-        <div style="display:flex;gap:10px;align-items:center;margin-top:10px">
-          <button id="anim-save">Enregistrer</button>
-          <span class="sub" id="anim-status"></span>
-        </div>
-      </section>
-    </div>
-  </div>
-
-  <footer>
-    <b>Studio 360 pour Sirius</b> est un projet indépendant d'explorations360, sans lien
+<div id="anim-rows"></div>
+<div style="display:flex;gap:10px;align-items:center;margin-top:10px">
+<button data-i18n="deambulation.054" id="anim-save">Enregistrer</button>
+<span class="sub" id="anim-status"></span>
+</div>
+</section>
+</div>
+</div>
+<footer data-i18n-html="deambulation.055">
+<b>Studio 360 pour Sirius</b> est un projet indépendant d'explorations360, sans lien
     ni affiliation avec Hengbot. Sirius et Hengbot sont des marques de leurs propriétaires
     respectifs. Ce kit est le fruit d'un travail de rétro-ingénierie de l'API du robot :
     il n'est ni fourni, ni approuvé, ni soutenu par le constructeur.
   </footer>
 </main>
-
 <div id="tip" role="tooltip"></div>
-
 <script>
 "use strict";
 const API = "";                      // le helper sert cette page : chemins relatifs
@@ -494,11 +485,11 @@ function rendu(s){
   // est à l'arrêt : hors marche, le nœud DÉCIDE sans publier de consigne.
   $("#etat").textContent = etat;
   $("#etat").style.color = marche ? "" : "var(--text-secondary)";
-  $("#motif").textContent = (marche ? "" : "Il ne bouge pas — ce qu'il ferait : ")
+  $("#motif").textContent = (marche ? "" : S360.t("js.neBougePas"))
                           + (s.motif || "");
   $("#chip-marche").textContent = marche
-    ? (s.sol_appris ? "en marche" : "apprentissage du sol…")
-    : "à l'arrêt — observation";
+    ? (s.sol_appris ? S360.t("js.enMarche") : S360.t("js.apprentissage"))
+    : S360.t("js.observation");
   $("#go").disabled = marche;
   $("#chip-ver").textContent = "v" + (s.version || "").split("—")[0].trim();
 
@@ -518,12 +509,12 @@ function rendu(s){
   const tb = $("#tv tbody");
   tb.innerHTML = ORDRE.map(i => {
     const mm = grille[i], e = env[String(i)];
-    const st = vide.has(i) ? "vide" : obst.has(i) ? "obstacle" : "—";
+    const st = vide.has(i) ? S360.t("js.tabVide") : obst.has(i) ? S360.t("js.tabObstacle") : "—";
     return `<tr><td>${i}</td><td>${mm == null ? "—" : (mm >= HORS_PORTEE ? "∞" : mm)}</td>`
          + `<td>${e ? e[0]+"–"+e[1] : "—"}</td><td>${st}</td></tr>`;
   }).join("");
 
-  lien(true, s.geometrie_douteuse ? "géométrie douteuse" : "service en ligne");
+  lien(true, s.geometrie_douteuse ? S360.t("js.geoDouteuse") : S360.t("js.serviceEnLigne"));
 }
 
 const fmt = (v) => (typeof v === "number" ? (v >= 0 ? "+" : "") + v.toFixed(2) : "—");
@@ -533,6 +524,140 @@ function masqueBande(mm){
   const b = (dernier && dernier.masque_bande) || null;
   return !!b && mm >= b[0] && mm <= b[1];
 }
+
+
+/* ── dictionnaire ─────────────────────────────────────────────────────────── */
+/* Le francais des elements de page est dans le HTML et sert de repli : seules
+   les chaines construites en JavaScript ont besoin d'une entree "fr". */
+const DICO = {
+  fr: {
+    "lien.connecte": "robot connecté", "lien.deconnecte": "robot déconnecté",
+    "js.neBougePas": "Il ne bouge pas — ce qu'il ferait : ",
+    "js.enMarche": "en marche", "js.apprentissage": "apprentissage du sol…",
+    "js.observation": "à l'arrêt — observation",
+    "js.zone": "Zone", "js.pasDeMesure": "pas de mesure",
+    "js.aucuneCible": "aucune cible (∞)", "js.fondAppris": "fond appris : ",
+    "js.tipVide": "▼ <b>vide</b> — le sol a disparu", "js.tipObstacle": "⬤ <b>obstacle</b>",
+    "js.rienASignaler": "rien à signaler", "js.admiseVide": "admise à déclarer un vide",
+    "js.bandeMasque": "dans la bande du masque : à cette distance, c'est souvent la mâchoire du robot",
+    "js.tabVide": "vide", "js.tabObstacle": "obstacle",
+    "js.geoDouteuse": "géométrie douteuse", "js.serviceEnLigne": "service en ligne",
+    "js.serviceNonLance": "service de déambulation non lancé",
+    "js.motifNonLance": "L'évitement tourne <b>à bord du robot</b> et n'y est pas encore lancé. Une fois : <code>scp deambulation.py root@&lt;IP&gt;:/root/</code> puis <code>python3 /root/deambulation.py --service</code>. Le reste de l'interface fonctionne normalement.",
+    "js.commandeRefusee": "commande refusée",
+    "js.reveil": "Réveil…",
+    "js.debout": "Debout — comportement autonome en pause, mode sol. (Premier réveil : balaie d'abord l'écran de la tête vers le haut.)",
+    "js.reveilKo": "Réveil/Debout : le robot est-il connecté dans Studio 360 ?",
+    "js.stepEnCours": "En marche…", "js.foulee": "foulée", "js.foulees": "foulées",
+    "js.pret": "Prêt.", "js.stepEchec": "échec — robot connecté et en mode « sol » ?",
+    "js.allumage": "Allumage…", "js.extinction": "Extinction…",
+    "js.camAllumee": "Caméra allumée", "js.camEteinte": "Caméra éteinte",
+    "js.camEteinteMsg": "Caméra éteinte — appuie sur « Caméra » pour voir le flux.",
+    "js.connexionFlux": "Connexion au flux vidéo…",
+    "js.robotNonConnecte": "Robot non connecté — connecte-le d'abord dans Studio 360.",
+    "js.fluxInjoignable": "Flux vidéo injoignable.", "js.fluxFerme": "Flux vidéo fermé.",
+    "js.echecNego": "Échec de la négociation vidéo.",
+    "js.camImpossible": "Impossible d'allumer la caméra — robot connecté dans Studio 360 ?",
+    "js.animApproche": "À l'approche d'un obstacle", "js.animBloque": "Quand il est coincé",
+    "js.paquetAbsent": "paquet websocket-client absent sur le robot — animations inactives",
+    "js.animNonConnecte": "robot non connecté — connecte-le pour choisir une animation",
+    "js.apercuTitre": "Jouer l'action une fois", "js.apercu": "Aperçu",
+    "js.apercuEnvoye": "aperçu envoyé", "js.apercuIndispo": "aperçu indisponible",
+    "js.enregistre": "enregistré ✓", "js.echecEnr": "échec de l'enregistrement",
+    "js.serviceInjoignable": "service injoignable",
+    "js.routeAbsente": "La route de lecture du capteur n'est pas joignable sur ce firmware ; la Déambulation reste tributaire du nœud embarqué.",
+    "js.goIndispo": "Indisponible : le firmware a désactivé le capteur de distance."
+  },
+  en: {
+    "deambulation.001": "Free wandering",
+    "deambulation.002": "Studio 360 for Sirius — independent project",
+    "deambulation.003": "link…",
+    "deambulation.004": "This robot's firmware has switched the distance sensor off.",
+    "deambulation.005": "Wandering is therefore suspended: without the rangefinder the robot cannot see obstacles, and nothing will start.",
+    "deambulation.006": "The full report ↗",
+    "deambulation.007": "Wandering will not start until the service is running on the robot.",
+    "deambulation.008": "on board the robot",
+    "deambulation.012": "Explanations on the wiki ↗",
+    "deambulation.013": "Start", "deambulation.014": "Stop",
+    "deambulation.015": "Wake / Stand", "deambulation.016": "Speed",
+    "deambulation.017": "← Main interface", "deambulation.018": "All tools ↗",
+    "deambulation.019": "Flat, clear ground, far from any edge or stairs.",
+    "deambulation.020": "Stop",
+    "deambulation.021": "why this caution",
+    "deambulation.022": "has never been tried at the edge of a real table",
+    "deambulation.023": "What it sees",
+    "deambulation.024": "Camera off",
+    "deambulation.025": "Camera off — press \"Camera\" to see the stream.",
+    "deambulation.026": "stopped",
+    "deambulation.027": "Waiting for the wandering service…",
+    "deambulation.028": "Obstacle", "deambulation.029": "mm",
+    "deambulation.030": "Command", "deambulation.031": "Measured",
+    "deambulation.032": "Battery", "deambulation.033": "ToF freshness",
+    "deambulation.034": "s",
+    "deambulation.035": "Sensor field — 16 distances (mm)",
+    "deambulation.036": "top of the field — the horizon, any vertical obstacle",
+    "deambulation.037": "bottom of the field — the ground in front of the legs",
+    "deambulation.038": "near", "deambulation.039": "far",
+    "deambulation.040": "· ∞ = no target",
+    "deambulation.041": "<i class=\"sq\" style=\"box-shadow:inset 0 0 0 2px var(--warning)\"></i> ⬤ obstacle",
+    "deambulation.042": "<i class=\"sq\" style=\"box-shadow:inset 0 0 0 2px var(--critical)\"></i> ▼ drop",
+    "deambulation.043": "Show the values as a table",
+    "deambulation.044": "Zone", "deambulation.045": "Distance",
+    "deambulation.046": "Learned background", "deambulation.047": "State",
+    "deambulation.048": "Step-by-step walk",
+    "deambulation.049": "Bounded moves: the robot counts its strides and stops on its own.",
+    "deambulation.050": "Strides", "deambulation.051": "Ready.",
+    "deambulation.052": "Avoidance animations",
+    "deambulation.053": "Played when approaching an obstacle, before backing off. Never at the edge of a drop.",
+    "deambulation.054": "Save",
+    "deambulation.055": "<b>Studio 360 for Sirius</b> is an independent explorations360 project, unaffiliated with Hengbot. Sirius and Hengbot are trademarks of their respective owners. This kit is the result of reverse-engineering the robot's API: it is neither provided, nor approved, nor supported by the manufacturer.",
+    "deambulation.056": "This is not a fault of your robot or of this tool: since firmware 2.5.5 the low-level driver switches avoidance off at every boot, and this firmware offers no way to turn it back on. The feature is not obsolete — it would work again as-is if the sensor came back.",
+    "deambulation.057": "Obstacle avoidance runs",
+    "deambulation.058": ". A network route does exist (",
+    "deambulation.059": "), but the computation happens on board. To be done once per boot: double-click on",
+    "deambulation.060": ", or over SSH",
+    "deambulation.061": "stops the walk.",
+    "deambulation.062": "The robot avoids obstacles and watches for drops, but drop detection",
+    "deambulation.063": ": do not let it roam near a step, and keep a hand within reach.",
+    "aide.theme": "Theme",
+    "lien.connecte": "robot connected", "lien.deconnecte": "robot disconnected",
+    "js.neBougePas": "It is not moving — what it would do: ",
+    "js.enMarche": "walking", "js.apprentissage": "learning the ground…",
+    "js.observation": "stopped — observing",
+    "js.zone": "Zone", "js.pasDeMesure": "no reading",
+    "js.aucuneCible": "no target (∞)", "js.fondAppris": "learned background: ",
+    "js.tipVide": "▼ <b>drop</b> — the ground is gone", "js.tipObstacle": "⬤ <b>obstacle</b>",
+    "js.rienASignaler": "nothing to report", "js.admiseVide": "allowed to declare a drop",
+    "js.bandeMasque": "inside the mask band: at this distance it is often the robot's jaw",
+    "js.tabVide": "drop", "js.tabObstacle": "obstacle",
+    "js.geoDouteuse": "questionable geometry", "js.serviceEnLigne": "service online",
+    "js.serviceNonLance": "wandering service not started",
+    "js.motifNonLance": "Avoidance runs <b>on board the robot</b> and is not started there yet. Once: <code>scp deambulation.py root@&lt;IP&gt;:/root/</code> then <code>python3 /root/deambulation.py --service</code>. The rest of the interface works normally.",
+    "js.commandeRefusee": "command refused",
+    "js.reveil": "Waking…",
+    "js.debout": "Standing — autonomous behaviour paused, ground mode. (First wake-up: swipe the head screen upwards first.)",
+    "js.reveilKo": "Wake/Stand: is the robot connected in Studio 360?",
+    "js.stepEnCours": "Walking…", "js.foulee": "stride", "js.foulees": "strides",
+    "js.pret": "Ready.", "js.stepEchec": "failed — robot connected and in \"ground\" mode?",
+    "js.allumage": "Turning on…", "js.extinction": "Turning off…",
+    "js.camAllumee": "Camera on", "js.camEteinte": "Camera off",
+    "js.camEteinteMsg": "Camera off — press \"Camera\" to see the stream.",
+    "js.connexionFlux": "Connecting to the video stream…",
+    "js.robotNonConnecte": "Robot not connected — connect it first in Studio 360.",
+    "js.fluxInjoignable": "Video stream unreachable.", "js.fluxFerme": "Video stream closed.",
+    "js.echecNego": "Video negotiation failed.",
+    "js.camImpossible": "Cannot turn the camera on — is the robot connected in Studio 360?",
+    "js.animApproche": "When approaching an obstacle", "js.animBloque": "When it gets stuck",
+    "js.paquetAbsent": "websocket-client package missing on the robot — animations inactive",
+    "js.animNonConnecte": "robot not connected — connect it to choose an animation",
+    "js.apercuTitre": "Play the action once", "js.apercu": "Preview",
+    "js.apercuEnvoye": "preview sent", "js.apercuIndispo": "preview unavailable",
+    "js.enregistre": "saved ✓", "js.echecEnr": "saving failed",
+    "js.serviceInjoignable": "service unreachable",
+    "js.routeAbsente": "The sensor read route is not reachable on this firmware; Wandering still depends on the on-board node.",
+    "js.goIndispo": "Unavailable: the firmware has switched the distance sensor off."
+  }
+};
 
 function lien(ok, txt){
   $("#dot-link").style.background = ok ? "var(--good)" : "var(--critical)";
@@ -548,13 +673,12 @@ function montreTip(e, i, clavier){
   const obst = (dernier.zones_obstacle||[]).includes(i);
   const elig = (dernier.eligibles_vide||[]).includes(i);
   const t = $("#tip");
-  t.innerHTML = `<b>Zone ${i}</b> — ${mm==null?"pas de mesure":(mm>=HORS_PORTEE?"aucune cible (∞)":mm+" mm")}`
-    + `<br>fond appris : ${env ? env[0]+"–"+env[1]+" mm" : "—"}`
-    + `<br>${vide ? "▼ <b>vide</b> — le sol a disparu" : obst ? "⬤ <b>obstacle</b>" : "rien à signaler"}`
-    + (elig ? "<br><span style='opacity:.7'>admise à déclarer un vide</span>" : "")
+  t.innerHTML = `<b>${S360.t("js.zone")} ${i}</b> — ${mm==null?S360.t("js.pasDeMesure"):(mm>=HORS_PORTEE?S360.t("js.aucuneCible"):mm+" mm")}`
+    + `<br>${S360.t("js.fondAppris")}${env ? env[0]+"–"+env[1]+" mm" : "—"}`
+    + `<br>${vide ? S360.t("js.tipVide") : obst ? S360.t("js.tipObstacle") : S360.t("js.rienASignaler")}`
+    + (elig ? "<br><span style='opacity:.7'>" + S360.t("js.admiseVide") + "</span>" : "")
     + (mm != null && mm < HORS_PORTEE && masqueBande(mm)
-        ? "<br><span style='opacity:.7'>dans la bande du masque : à cette distance,"
-          + " c'est souvent la mâchoire du robot</span>" : "");
+        ? "<br><span style='opacity:.7'>" + S360.t("js.bandeMasque") + "</span>" : "");
   const r = clavier ? e.target.getBoundingClientRect() : null;
   const x = clavier ? r.left : e.clientX, y = clavier ? r.top : e.clientY;
   t.style.opacity = 1;
@@ -584,11 +708,8 @@ async function tic(){
     rendu(await r.json());
     ok = true;
   } catch (err) {
-    lien(false, "service de déambulation non lancé");
-    $("#motif").innerHTML = "L'évitement tourne <b>à bord du robot</b> et n'y est pas "
-      + "encore lancé. Une fois : <code>scp deambulation.py root@&lt;IP&gt;:/root/</code> "
-      + "puis <code>python3 /root/deambulation.py --service</code>. "
-      + "Le reste de l'interface fonctionne normalement.";
+    lien(false, S360.t("js.serviceNonLance"));
+    $("#motif").innerHTML = S360.t("js.motifNonLance");
   }
   // succès → cadence nominale ; échec → on double l'attente, jusqu'à 5 s
   const _svcAlert = document.getElementById("svc-alert");
@@ -596,13 +717,14 @@ async function tic(){
   periode = ok ? PERIODE_OK : Math.min(PERIODE_MAX, Math.max(1000, periode * 2));
   ticArme = setTimeout(tic, periode);
 }
+S360.init(DICO, () => { if (typeof batiAnimations === "function") batiAnimations(); });
 tic();
 
 async function envoie(chemin){
   try {
     const r = await fetch(API + "/api/deambulation/" + chemin, {method:"POST"});
     if (r.ok) rendu(await r.json());
-  } catch (e) { lien(false, "commande refusée"); }
+  } catch (e) { lien(false, S360.t("js.commandeRefusee")); }
 }
 $("#go").onclick   = () => envoie("demarrer");
 $("#stop").onclick = () => envoie("arreter");
@@ -614,14 +736,13 @@ $("#sp").onchange  = (e) => envoie("vitesse?v=" + encodeURIComponent(e.target.va
 // balayage de l'écran de la tête, quand un simple « Debout » ne suffit pas.
 $("#wake").onclick = async () => {
   const b = $("#wake"); b.disabled = true;
-  const avant = b.textContent; b.textContent = "Réveil…";
+  const avant = b.textContent; b.textContent = S360.t("js.reveil");
   try {
     const r = await fetch(API + "/api/reveil_debout", {method:"POST"});
     $("#motif").textContent = r.ok
-      ? "Debout — comportement autonome en pause, mode sol. (Premier réveil : "
-        + "balaie d'abord l'écran de la tête vers le haut.)"
-      : "Réveil/Debout : le robot est-il connecté dans Studio 360 ?";
-  } catch (e) { lien(false, "commande refusée"); }
+      ? S360.t("js.debout")
+      : S360.t("js.reveilKo");
+  } catch (e) { lien(false, S360.t("js.commandeRefusee")); }
   b.disabled = false; b.textContent = avant;
 };
 
@@ -647,7 +768,7 @@ document.querySelectorAll(".pad3 .pd").forEach(b => b.onclick = async () => {
   stepBusy = true; padDispo(false);
   const body = Object.assign({linear_x:0, linear_y:0, angular_z:0},
                              STEP_DIRS[b.dataset.dir] || {}, {steps: stepN});
-  $("#step-status").textContent = "En marche… (" + stepN + " foulée" + (stepN>1?"s":"") + ")";
+  $("#step-status").textContent = S360.t("js.stepEnCours") + " (" + stepN + " " + S360.t(stepN>1 ? "js.foulees" : "js.foulee") + ")";
   let ok = false;
   try {
     const r = await fetch(API + "/api/step", {method:"POST",
@@ -658,7 +779,7 @@ document.querySelectorAll(".pad3 .pd").forEach(b => b.onclick = async () => {
   const attente = ok ? stepN * MS_PAR_FOULEE : 0;
   setTimeout(() => {
     stepBusy = false; padDispo(true);
-    $("#step-status").textContent = ok ? "Prêt." : "échec — robot connecté et en mode « sol » ?";
+    $("#step-status").textContent = ok ? S360.t("js.pret") : S360.t("js.stepEchec");
   }, attente);
 });
 
@@ -684,8 +805,8 @@ function majBoutonCam(){
   b.setAttribute("aria-pressed", camOn ? "true" : "false");
   b.disabled = camBusy;
   b.querySelector(".lbl").textContent = camBusy
-    ? (camOn ? "Allumage…" : "Extinction…")
-    : (camOn ? "Caméra allumée" : "Caméra éteinte");
+    ? (camOn ? S360.t("js.allumage") : S360.t("js.extinction"))
+    : (camOn ? S360.t("js.camAllumee") : S360.t("js.camEteinte"));
 }
 
 async function ipDuRobot(){
@@ -704,14 +825,14 @@ function fermeFlux(){
   if (v.srcObject) { try { v.srcObject.getTracks().forEach(t => t.stop()); } catch (e) {} v.srcObject = null; }
   const msg = $("#vidmsg");
   msg.style.display = "";
-  msg.textContent = "Caméra éteinte — appuie sur « Caméra » pour voir le flux.";
+  msg.textContent = S360.t("js.camEteinteMsg");
 }
 
 async function ouvreFlux(){
   const msg = $("#vidmsg");
-  msg.style.display = ""; msg.textContent = "Connexion au flux vidéo…";
+  msg.style.display = ""; msg.textContent = S360.t("js.connexionFlux");
   const ip = await ipDuRobot();
-  if (!ip) { msg.textContent = "Robot non connecté — connecte-le d'abord dans Studio 360."; return; }
+  if (!ip) { msg.textContent = S360.t("js.robotNonConnecte"); return; }
 
   pc = new RTCPeerConnection({iceServers: []});
   ws = new WebSocket(`ws://${ip}:8766`);
@@ -731,8 +852,8 @@ async function ouvreFlux(){
       laLiaison.send(JSON.stringify({type:"webrtc_ice", client_id:clientId,
         candidate:e.candidate.candidate, sdpMid:e.candidate.sdpMid}));
   };
-  ws.onerror = () => { if (camOn) msg.textContent = "Flux vidéo injoignable."; };
-  ws.onclose = () => { if (camOn && !$("#vid").srcObject) msg.textContent = "Flux vidéo fermé."; };
+  ws.onerror = () => { if (camOn) msg.textContent = S360.t("js.fluxInjoignable"); };
+  ws.onclose = () => { if (camOn && !$("#vid").srcObject) msg.textContent = S360.t("js.fluxFerme"); };
   ws.onmessage = async (ev) => {
     if (laLiaison !== ws) return;           // message d'une liaison déjà fermée
     let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
@@ -747,7 +868,7 @@ async function ouvreFlux(){
       try {
         await pc.setRemoteDescription({type:"answer", sdp:m.sdp});
         for (const c of enAttente.splice(0)) await pc.addIceCandidate(c).catch(()=>{});
-      } catch (e) { if (camOn) msg.textContent = "Échec de la négociation vidéo."; }
+      } catch (e) { if (camOn) msg.textContent = S360.t("js.echecNego"); }
       return;
     }
     if (m.type === "webrtc_ice" && typeof m.candidate === "string") {
@@ -776,8 +897,7 @@ async function regleCamera(on){
   const ok = await commandeCamera(on);
   if (on) {
     if (ok) { await ouvreFlux(); }
-    else { camOn = false; $("#vidmsg").textContent =
-             "Impossible d'allumer la caméra — robot connecté dans Studio 360 ?"; }
+    else { camOn = false; $("#vidmsg").textContent = S360.t("js.camImpossible"); }
   } else {
     fermeFlux();
   }
@@ -803,8 +923,8 @@ addEventListener("pagehide", () => {
    peuplés depuis /api/actions (le robot doit être connecté dans Studio 360) ;
    le réglage est envoyé au nœud embarqué via /api/deambulation/animations. */
 const ANIM_EVTS = [
-  ["approche", "À l'approche d'un obstacle"],
-  ["bloque",   "Quand il est coincé"],
+  ["approche", "js.animApproche"],
+  ["bloque",   "js.animBloque"],
 ];
 let ACTIONS = [];
 const nomAction = (a) => a.id || a.name || a.filename || a.file || "";
@@ -836,21 +956,21 @@ async function batiAnimations(){
   await chargeActions();
   const {map, actif} = await animCourantes();
   $("#anim-note").textContent = (actif === false)
-    ? "paquet websocket-client absent sur le robot — animations inactives"
-    : (ACTIONS.length ? "" : "robot non connecté — connecte-le pour choisir une animation");
+    ? S360.t("js.paquetAbsent")
+    : (ACTIONS.length ? "" : S360.t("js.animNonConnecte"));
   $("#anim-rows").innerHTML = ANIM_EVTS.map(([cle,label]) =>
     `<div class="animrow">
-       <label class="lab">${label}</label>
+       <label class="lab">${S360.t(label)}</label>
        <select data-evt="${cle}">${optionsPour(map[cle]||"")}</select>
-       <button type="button" data-preview="${cle}" title="Jouer l'action une fois">Aperçu</button>
+       <button type="button" data-preview="${cle}" title="${S360.t("js.apercuTitre")}">${S360.t("js.apercu")}</button>
      </div>`).join("");
   $("#anim-rows").querySelectorAll("[data-preview]").forEach(b => b.onclick = () => {
     const sel = $(`select[data-evt="${b.dataset.preview}"]`).value;
     if (!sel) return;
     fetch(API + "/api/action/play", {method:"POST",
       headers:{"Content-Type":"application/json"}, body:JSON.stringify({name:sel})})
-      .then(r => { $("#anim-status").textContent = r.ok ? "aperçu envoyé" : "aperçu indisponible"; })
-      .catch(() => { $("#anim-status").textContent = "aperçu indisponible"; });
+      .then(r => { $("#anim-status").textContent = r.ok ? S360.t("js.apercuEnvoye") : S360.t("js.apercuIndispo"); })
+      .catch(() => { $("#anim-status").textContent = S360.t("js.apercuIndispo"); });
   });
 }
 
@@ -860,8 +980,8 @@ $("#anim-save").onclick = async () => {
   try {
     const r = await fetch(API + "/api/deambulation/animations", {method:"POST",
       headers:{"Content-Type":"application/json"}, body:JSON.stringify(map)});
-    $("#anim-status").textContent = r.ok ? "enregistré ✓" : "échec de l'enregistrement";
-  } catch (e) { $("#anim-status").textContent = "service injoignable"; }
+    $("#anim-status").textContent = r.ok ? S360.t("js.enregistre") : S360.t("js.echecEnr");
+  } catch (e) { $("#anim-status").textContent = S360.t("js.serviceInjoignable"); }
 };
 
 batiAnimations();
@@ -882,14 +1002,11 @@ async function verifieToF() {
     const bandeau = $("#fw-alert");
     if (!tofDispo) {
       if (j.motif === "route_absente" || j.motif === "route_injoignable") {
-        $("#fw-detail").textContent =
-          "La route de lecture du capteur n'est pas joignable sur ce firmware ; " +
-          "la Déambulation reste tributaire du nœud embarqué.";
+        $("#fw-detail").textContent = S360.t("js.routeAbsente");
       }
       bandeau.classList.add("on");
       const go = $("#go");
-      if (go) { go.disabled = true; go.title =
-        "Indisponible : le firmware a désactivé le capteur de distance."; }
+      if (go) { go.disabled = true; go.title = S360.t("js.goIndispo"); }
     } else {
       bandeau.classList.remove("on");
       const go = $("#go"); if (go) { go.disabled = false; go.title = ""; }
