@@ -282,6 +282,26 @@ ecran_tete.sh                head-screen diagnostics (advanced, SSH)
 
 ---
 
+## What's new in v2.9.3
+
+**No more raw keys on screen.** In v2.9.2 the LED card of the *Robot life* tab
+showed eight key names (`js.ledToutes`, `js.ledUni`…) instead of its labels, in
+French and in English alike. The grid was drawn at page load, before the page's
+dictionary was installed. Every page now hands its dictionary to
+`S360.charge()` as soon as it is defined, and the grid's labels are retranslated
+on every language switch without redrawing the card.
+
+**English is complete on all nine pages.** A systematic pass in the browser,
+page by page, rendered text and tooltips included: the *Perception* page (Faces /
+Gestures / Objects), the *Black box* sizes (KB, MB), the tooltips of the
+*Wander* step pad, and a dozen labels in *Sequences* and *Eyes* were still in
+French.
+
+**One more check before every release.** `verif_coherence.py` checks that every
+page loads its dictionary before any translation call, and that every key in use
+exists in French AND in English. It caught a slip while this very version was
+being written.
+
 ## What's new in v2.9.2
 
 **The tools finally open on top of the interface.** Six of the kit's pages were

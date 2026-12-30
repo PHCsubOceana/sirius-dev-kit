@@ -267,6 +267,10 @@ const DICO = {
       + "but it is coarse. Bring this tab back to the front."
   }
 };
+/* Le dictionnaire est charge AVANT tout code de la page : un S360.t()
+   appele avant S360.init (une grille peinte au chargement) rend ainsi le
+   bon texte, jamais la cle brute. Controle n. 39 de verif_coherence.py. */
+S360.charge(DICO);
 
 /* La virgule en francais, le point en anglais : un « 7,38 kHz » dans une phrase
    anglaise se lit comme une erreur. Defini ICI, au niveau du script : place au

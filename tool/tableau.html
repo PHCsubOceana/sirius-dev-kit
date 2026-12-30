@@ -181,7 +181,7 @@
         Nécessite le service embarqué (<code>deambulation.py --service</code>).
       </div>
 <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-<input id="ecr-texte" placeholder="Message à afficher…" style="flex:1;min-width:150px;min-height:40px;border-radius:9px;padding:0 10px;
+<input id="ecr-texte" placeholder="Message à afficher…" data-i18n-attr="placeholder:ph.ecrTexte" style="flex:1;min-width:150px;min-height:40px;border-radius:9px;padding:0 10px;
                       border:1px solid var(--border-strong);background:var(--surface-2);
                       color:var(--text-primary);font:inherit" type="text"/>
 <button data-i18n="tableau.031" id="ecr-envoyer">Afficher</button>
@@ -347,6 +347,7 @@ if (window.self !== window.top) document.body.classList.add("embed");
 /* ── dictionnaire ─────────────────────────────────────────────────────────── */
 const DICO = {
   fr: {
+    "ph.ecrTexte": "Message à afficher…",
     "lien.connecte": "robot connecté", "lien.deconnecte": "robot déconnecté",
     "js.connecte": "connecté", "js.evenement": "événement",
     "js.pasHumeur": "Aucune donnée d'humeur reçue (le robot ne pousse peut-être pas encore emotion-update).",
@@ -411,6 +412,7 @@ const DICO = {
     "creux.vision503": "503 = aucun résultat sur ce firmware, pas une panne"
   },
   en: {
+    "ph.ecrTexte": "Message to display…",
     "tableau.001": "Robot life",
     "tableau.002": "Studio 360 for Sirius — independent project",
     "tableau.003": "← Main interface", "tableau.004": "All tools",
@@ -525,6 +527,10 @@ const DICO = {
     "creux.vision503": "503 = no result on this firmware, not a failure"
   }
 };
+/* Le dictionnaire est charge AVANT tout code de la page : un S360.t()
+   appele avant S360.init (une grille peinte au chargement) rend ainsi le
+   bon texte, jamais la cle brute. Controle n. 39 de verif_coherence.py. */
+S360.charge(DICO);
 
 function lien(ok,txt){ $("#dot-link").style.background=ok?"var(--good)":"var(--critical)"; $("#lbl-link").textContent=txt; }
 const num = (x)=> (typeof x==="number" && isFinite(x));
@@ -677,6 +683,15 @@ const LED_DEFS = [
   {grp:"body", i:4,  nom:"Dos 5", zone:"Dos"},
   {grp:"body", i:5,  nom:"Dos 6", zone:"Dos"},
 ];
+/* La grille est peinte AVANT S360.init (ses gestionnaires sont poses juste
+   apres). Ses textes portent donc des data-i18n : i18n.js les memorise a
+   l'init et les retraduit a chaque bascule, sans repeindre la grille ni
+   perdre les gestionnaires. fr() ecrit le texte francais d'origine, qui sert
+   de repli. Defaut de la v2.9.2 : ces huit textes etaient produits par
+   S360.t() avant l'init, donc avec un dictionnaire vide, et la cle brute
+   partait a l'ecran (le crochet peintLed() appele apres l'init n'existait pas). */
+const fr = (cle) => (DICO.fr && DICO.fr[cle]) || cle;
+
 // — rendu : deux cercles d'oreille (6 points, 1 = midi, sens horaire) + le dos en rangée —
 const ledGrid = $("#led-grid");
 const CERCLE = 168, RAYON = 52, PT = 30, RLAB = 74;   // px
@@ -703,10 +718,10 @@ function celluleOreille(zone){
   // que le titre affiche.
   const pts = LED_DEFS.map((d,n)=>({d,n})).filter(x=>x.d.zone===zone)
                       .map(({d,n})=>pointOreille(d,n)).join("");
-  const titre = zone === "Oreille gauche" ? S360.t("js.ledGauche")
-              : zone === "Oreille droite" ? S360.t("js.ledDroite") : zone;
+  const cle = zone === "Oreille gauche" ? "js.ledGauche"
+            : zone === "Oreille droite" ? "js.ledDroite" : null;
   return `<div class="ledgrp" style="text-align:center">
-    <div class="ledtitre">${titre}</div>
+    <div class="ledtitre"${cle ? ` data-i18n="${cle}"` : ""}>${cle ? fr(cle) : zone}</div>
     <div style="position:relative;width:${CERCLE}px;height:${CERCLE}px;margin:4px auto;
                 border:1px dashed var(--border);border-radius:50%">${pts}</div>
   </div>`;
@@ -721,21 +736,21 @@ function celluleDos(){
       <span class="muted" style="font-size:12px">${d.nom}</span>
     </div>`).join("");
   return `<div class="ledgrp">
-    <div class="ledtitre">${S360.t("js.ledDos")} <span class="muted" style="font-weight:400">${S360.t("js.ledHaut")}</span></div>
+    <div class="ledtitre"><span data-i18n="js.ledDos">${fr("js.ledDos")}</span> <span class="muted" style="font-weight:400" data-i18n="js.ledHaut">${fr("js.ledHaut")}</span></div>
     ${lignes}</div>`;
 }
 function celluleActions(){
   return `<div class="ledgrp" style="display:flex;flex-direction:column;gap:8px">
-    <div class="ledtitre">${S360.t("js.ledToutes")}</div>
+    <div class="ledtitre" data-i18n="js.ledToutes">${fr("js.ledToutes")}</div>
     <div style="display:flex;gap:6px;align-items:center">
       <input type="color" id="led-uniforme-pick" value="#22d3ee"
-             title="${S360.t("js.ledPickTitre")}"
+             title="${fr("js.ledPickTitre")}" data-i18n-attr="title:js.ledPickTitre"
              style="width:42px;height:38px;padding:2px;border-radius:9px;
                     border:1px solid var(--border-strong);background:var(--surface-3);cursor:pointer">
-      <button id="led-uniforme" style="flex:1" title="${S360.t("js.ledUniTitre")}">${S360.t("js.ledUni")}</button>
+      <button id="led-uniforme" style="flex:1" title="${fr("js.ledUniTitre")}" data-i18n="js.ledUni" data-i18n-attr="title:js.ledUniTitre">${fr("js.ledUni")}</button>
     </div>
-    <button id="led-defaut" title="${S360.t("js.ledDefTitre")}">${S360.t("js.ledDef")}</button>
-    <button id="led-off" class="danger">${S360.t("js.ledOff")}</button>
+    <button id="led-defaut" title="${fr("js.ledDefTitre")}" data-i18n="js.ledDef" data-i18n-attr="title:js.ledDefTitre">${fr("js.ledDef")}</button>
+    <button id="led-off" class="danger" data-i18n="js.ledOff">${fr("js.ledOff")}</button>
   </div>`;
 }
 ledGrid.innerHTML =
@@ -865,7 +880,6 @@ S360.init(DICO, () => {
   /* Redessiner TOUT ce qui est construit en JavaScript : la grille des LED et
      les libelles d'axes de l'humeur. Oubli du 02/09 : apres bascule FR/EN, les
      axes restaient en anglais parce que humPeint() n'etait pas rappele. */
-  try { if (typeof peintLed === "function") peintLed(); } catch (e) {}
   try { if (typeof humPeint === "function") humPeint(); } catch (e) {}
 });
 

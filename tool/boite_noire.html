@@ -135,7 +135,7 @@
 
   <div class="banner">
     <span class="ico">ⓘ</span>
-    <div data-i18n-html="bandeau"><b>Onze flux, enregistrés tels qu'ils passent.</b> Le robot pousse son état
+    <div data-i18n-html="bandeau"><b>Douze flux, enregistrés tels qu'ils passent.</b> Le robot pousse son état
       sur un seul canal temps réel ; le helper les note ici au vol, sans rien lui demander de plus.
       <b>Le rejeu ne parle jamais au robot</b> : il réémet vers le navigateur des trames déjà écrites,
       marquées comme telles. Et « couper » écrit un <b>nouveau</b> fichier — l'original ne se réécrit pas.</div>
@@ -236,6 +236,7 @@ const DICO = {
      elles n'ont aucun repli dans le HTML, donc elles existent dans les DEUX
      langues. Tout le reste est écrit en français dans la page et traduit ici. */
   fr: {
+    "u.octet": "o", "u.ko": "ko", "u.mo": "Mo",
     "js.evenements": " événements · ", "js.arrete": "arrêté : ",
     "js.fichier": " fichier", "js.fichiers": " fichiers", "js.ev": " év.",
     "js.coupe": "coupe écrite : ", "js.coupeEv": " événements, ",
@@ -255,6 +256,7 @@ const DICO = {
     "rejeu.pause": "Pause", "liste.vide": "Aucun enregistrement."
   },
   en: {
+    "u.octet": "B", "u.ko": "KB", "u.mo": "MB",
     "js.evenements": " events · ", "js.arrete": "stopped: ",
     "js.fichier": " file", "js.fichiers": " files", "js.ev": " ev.",
     "js.coupe": "cut saved: ", "js.coupeEv": " events, ",
@@ -272,7 +274,7 @@ const DICO = {
     "nav.principale": "← Main interface", "nav.outils": "All tools",
     "nav.perception": "Perception", "nav.tableau": "Dashboard",
     "aide.theme": "Theme",
-    "bandeau": "<b>Eleven streams, recorded as they pass.</b> The robot pushes its state on a single real-time channel; the helper notes them here on the fly, asking it for nothing more. <b>Replay never talks to the robot</b>: it re-emits already-written frames to the browser, flagged as such. And \u00ab cut \u00bb writes a <b>new</b> file — the original is never rewritten.",
+    "bandeau": "<b>Twelve streams, recorded as they pass.</b> The robot pushes its state on a single real-time channel; the helper notes them here on the fly, asking it for nothing more. <b>Replay never talks to the robot</b>: it re-emits already-written frames to the browser, flagged as such. And \u00ab cut \u00bb writes a <b>new</b> file — the original is never rewritten.",
     "rejeu.titre": "REPLAY running.",
     "rejeu.texte": "The values shown in the other tabs are the recording's, not the robot's right now.",
     "rejeu.pause": "Pause", "rejeu.stop": "Stop",
@@ -289,6 +291,10 @@ const DICO = {
     "pied": "Studio 360 for Sirius — an independent explorations360 project, unaffiliated with Hengbot. Recordings are <code>.jsonl</code> files in the kit's <code>enregistrements/</code> folder."
   }
 };
+/* Le dictionnaire est charge AVANT tout code de la page : un S360.t()
+   appele avant S360.init (une grille peinte au chargement) rend ainsi le
+   bon texte, jamais la cle brute. Controle n. 39 de verif_coherence.py. */
+S360.charge(DICO);
 
 /* ── theme, repris des autres pages autonomes ─────────────────────────── */
 (function theme() {
@@ -308,16 +314,16 @@ const DICO = {
 })();
 
 /* ── etat local ───────────────────────────────────────────────────────── */
-let PISTES = [];          // les onze flux connus du helper
+let PISTES = [];          // les douze flux connus du helper
 let choix = null;         // enregistrement selectionne
 let resume = null;        // son resume
 let dens = null;          // sa densite
 let enPause = false;
 
 function fmtOctets(n) {
-  if (n < 1024) return n + " o";
-  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + " ko";
-  return (n / 1048576).toFixed(1) + " Mo";
+  if (n < 1024) return n + " " + S360.t("u.octet", "o");
+  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + " " + S360.t("u.ko", "ko");
+  return (n / 1048576).toFixed(1) + " " + S360.t("u.mo", "Mo");
 }
 function fmtDuree(ms) {
   const s = ms / 1000;

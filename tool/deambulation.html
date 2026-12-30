@@ -247,7 +247,7 @@
 <div class="barre">
 <button data-i18n="deambulation.013" id="go">Démarrer</button>
 <button data-i18n="deambulation.014" id="stop">Arrêter</button>
-<button data-i18n="deambulation.015" id="wake" title="Réveille et fige le robot debout (comportement autonome en pause, mode sol)">Réveil / Debout</button>
+<button data-i18n="deambulation.015" id="wake" title="Réveille et fige le robot debout (comportement autonome en pause, mode sol)" data-i18n-attr="title:tt.wake">Réveil / Debout</button>
 <div class="slider">
 <label data-i18n="deambulation.016" for="sp">Vitesse</label>
 <input id="sp" max="0.80" min="0.10" step="0.05" type="range" value="0.45"/>
@@ -275,7 +275,7 @@
 <section class="card">
 <div class="cardhead">
 <h2 data-i18n="deambulation.023">Ce qu'il voit</h2>
-<button aria-pressed="false" class="switch" id="cam" role="switch" title="Allumer / éteindre la caméra du robot" type="button">
+<button aria-pressed="false" class="switch" id="cam" role="switch" title="Allumer / éteindre la caméra du robot" data-i18n-attr="title:tt.cam" type="button">
 <span aria-hidden="true" class="knob"></span><span class="lbl" data-i18n="deambulation.024">Caméra éteinte</span>
 </button>
 </div>
@@ -345,12 +345,12 @@
 </div>
 </div>
 <div class="pad3">
-<button class="pd" data-dir="pivL" title="pivoter à gauche">↺</button>
-<button class="pd" data-dir="fwd" title="avancer">▲</button>
-<button class="pd" data-dir="pivR" title="pivoter à droite">↻</button>
-<button class="pd" data-dir="left" title="pas à gauche">◀</button>
-<button class="pd" data-dir="back" title="reculer">▼</button>
-<button class="pd" data-dir="right" title="pas à droite">▶</button>
+<button class="pd" data-dir="pivL" title="pivoter à gauche" data-i18n-attr="title:tt.pivL">↺</button>
+<button class="pd" data-dir="fwd" title="avancer" data-i18n-attr="title:tt.fwd">▲</button>
+<button class="pd" data-dir="pivR" title="pivoter à droite" data-i18n-attr="title:tt.pivR">↻</button>
+<button class="pd" data-dir="left" title="pas à gauche" data-i18n-attr="title:tt.left">◀</button>
+<button class="pd" data-dir="back" title="reculer" data-i18n-attr="title:tt.back">▼</button>
+<button class="pd" data-dir="right" title="pas à droite" data-i18n-attr="title:tt.right">▶</button>
 </div>
 <div class="sub" data-i18n="deambulation.051" id="step-status" style="margin-top:8px">Prêt.</div>
 </section>
@@ -531,6 +531,8 @@ function masqueBande(mm){
    les chaines construites en JavaScript ont besoin d'une entree "fr". */
 const DICO = {
   fr: {
+    "tt.fwd": "avancer", "tt.back": "reculer",
+    "tt.wake": "Réveille et fige le robot debout (comportement autonome en pause, mode sol)", "tt.cam": "Allumer / éteindre la caméra du robot", "tt.pivL": "pivoter à gauche", "tt.pivR": "pivoter à droite", "tt.left": "pas à gauche", "tt.right": "pas à droite",
     "lien.connecte": "robot connecté", "lien.deconnecte": "robot déconnecté",
     "js.neBougePas": "Il ne bouge pas — ce qu'il ferait : ",
     "js.enMarche": "en marche", "js.apprentissage": "apprentissage du sol…",
@@ -569,6 +571,8 @@ const DICO = {
     "js.goIndispo": "Indisponible : le firmware a désactivé le capteur de distance."
   },
   en: {
+    "tt.fwd": "forward", "tt.back": "backward",
+    "tt.wake": "Wakes the robot and holds it standing (autonomous behaviour paused, floor mode)", "tt.cam": "Turn the robot camera on / off", "tt.pivL": "turn left", "tt.pivR": "turn right", "tt.left": "step left", "tt.right": "step right",
     "deambulation.001": "Free wandering",
     "deambulation.002": "Studio 360 for Sirius — independent project",
     "deambulation.003": "link…",
@@ -658,6 +662,10 @@ const DICO = {
     "js.goIndispo": "Unavailable: the firmware has switched the distance sensor off."
   }
 };
+/* Le dictionnaire est charge AVANT tout code de la page : un S360.t()
+   appele avant S360.init (une grille peinte au chargement) rend ainsi le
+   bon texte, jamais la cle brute. Controle n. 39 de verif_coherence.py. */
+S360.charge(DICO);
 
 function lien(ok, txt){
   $("#dot-link").style.background = ok ? "var(--good)" : "var(--critical)";

@@ -113,6 +113,10 @@ const DICO = {
     "msg.injoignable": "helper unreachable"
   }
 };
+/* Le dictionnaire est charge AVANT tout code de la page : un S360.t()
+   appele avant S360.init (une grille peinte au chargement) rend ainsi le
+   bon texte, jamais la cle brute. Controle n. 39 de verif_coherence.py. */
+S360.charge(DICO);
 
 const VUES = ["deambulation","enchainements","tableau","yeux","perception","boite","orgue"];
 const DEFAUT = "deambulation";

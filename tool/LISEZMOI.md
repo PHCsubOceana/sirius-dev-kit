@@ -292,6 +292,26 @@ ecran_tete.sh                diagnostic de l'écran de la tête (avancé, SSH)
 
 ---
 
+## Nouveautés de la v2.9.3
+
+**Plus aucune clé brute à l'écran.** En v2.9.2, la carte LED de l'onglet *Vie du
+robot* affichait huit noms de clés (`js.ledToutes`, `js.ledUni`…) au lieu de ses
+textes, en français comme en anglais. La grille était dessinée au chargement,
+avant que le dictionnaire de la page ne soit installé. Chaque page confie
+désormais son dictionnaire à `S360.charge()` dès qu'il est défini, et les textes
+de la grille se retraduisent à chaque bascule de langue sans redessiner la carte.
+
+**L'anglais est complet sur les neuf pages.** Passage systématique dans le
+navigateur, page par page, texte rendu et infobulles compris : la page
+*Perception* (Faces / Gestures / Objects), les tailles de la *Boîte noire*
+(KB, MB), les infobulles du pavé de marche de la *Déambulation*, et une dizaine
+de libellés des *Enchaînements* et des *Yeux* restaient en français.
+
+**Un contrôle de plus avant chaque publication.** `verif_coherence.py` vérifie
+que chaque page charge son dictionnaire avant tout appel de traduction, et que
+chaque clé utilisée existe en français ET en anglais. Il a attrapé un oubli
+pendant l'écriture même de cette version.
+
 ## Nouveautés de la v2.9.2
 
 **Les outils s'ouvrent enfin par-dessus l'interface.** Six pages du kit étaient

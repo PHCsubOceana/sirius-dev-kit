@@ -268,6 +268,10 @@ const DICO = {
     "pied": "Studio 360 for Sirius — an independent explorations360 project, unaffiliated with Hengbot. The LED UDP channel returns no acknowledgement: \u00ab sent \u00bb means the frame left."
   }
 };
+/* Le dictionnaire est charge AVANT tout code de la page : un S360.t()
+   appele avant S360.init (une grille peinte au chargement) rend ainsi le
+   bon texte, jamais la cle brute. Controle n. 39 de verif_coherence.py. */
+S360.charge(DICO);
 
 (function theme() {
   const CLE = "sirius.theme";
@@ -301,7 +305,7 @@ const dG = diodes($("#or-g"), 6, true);
 const dB = diodes($("#dos"), 6, false);
 
 /* ── le canal vers le helper ──────────────────────────────────────────── */
-let canal = null, trames = 0;
+/* declares avant `maj`, qui les lit au chargement */
 function ouvre() {
   if (canal && canal.readyState <= 1) return canal;
   etatCanal(S360.t("canal.attente"));
@@ -584,6 +588,8 @@ $("#origine").onclick = async () => {
 };
 
 /* ── etiquettes vivantes des reglages ─────────────────────────────────── */
+let canal = null, trames = 0;
+
 const maj = () => {
   $("#v-lum").textContent = $("#lum").value + " %";
   $("#v-sens").textContent = (+$("#sens").value / 100).toFixed(1).replace(".", ",") + "×";
@@ -591,6 +597,14 @@ const maj = () => {
   $("#v-lissage").textContent = (+$("#lissage").value / 100).toFixed(2).replace(".", ",");
   $("#v-cadence").textContent = $("#cadence").value + " Hz";
   $("#chip-hz").textContent = $("#cadence").value + " Hz";
+  /* ★ 06/09 : ces deux pastilles sont ECRITES PAR LE SCRIPT et n'ont pas de
+     `data-i18n` — donc rien ne les traduisait tant qu'un evenement ne les
+     avait pas reecrites. En anglais, la page s'ouvrait sur « à l'arrêt » et
+     « 0 trame ». Vu sur une capture destinee au public. `maj` etant le rappel
+     de S360.init, les poser ici les traduit au chargement ET a chaque bascule
+     de langue. Regle : un texte ecrit par le script se pose aussi a l'init. */
+  $("#chip-etat").textContent = S360.t(canal ? "etat.marche" : "etat.arret");
+  $("#chip-trames").textContent = trames + S360.t(trames > 1 ? "js.trames" : "js.trame");
 };
 ["lum", "sens", "plancher", "lissage", "cadence"].forEach((k) => { $("#" + k).oninput = maj; });
 maj();

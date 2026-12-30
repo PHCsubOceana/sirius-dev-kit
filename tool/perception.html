@@ -136,21 +136,21 @@
     </h2>
     <div class="tuiles">
       <div class="tuile" id="t-visages">
-        <div class="nom">Visages</div><div class="val" id="v-visages">—</div>
-        <div class="etat" id="e-visages">en attente</div>
+        <div class="nom" data-i18n="cls.face">Visages</div><div class="val" id="v-visages">—</div>
+        <div class="etat" id="e-visages" data-i18n="etat.attente">en attente</div>
       </div>
       <div class="tuile" id="t-gestes">
-        <div class="nom">Gestes</div><div class="val" id="v-gestes">—</div>
-        <div class="etat" id="e-gestes">en attente</div>
+        <div class="nom" data-i18n="cls.gesture">Gestes</div><div class="val" id="v-gestes">—</div>
+        <div class="etat" id="e-gestes" data-i18n="etat.attente">en attente</div>
       </div>
       <div class="tuile" id="t-objets">
-        <div class="nom">Objets</div><div class="val" id="v-objets">—</div>
-        <div class="etat" id="e-objets">en attente</div>
+        <div class="nom" data-i18n="cls.object">Objets</div><div class="val" id="v-objets">—</div>
+        <div class="etat" id="e-objets" data-i18n="etat.attente">en attente</div>
       </div>
     </div>
     <div class="row">
       <button id="bascule" type="button" data-i18n="bouton.suspendre">Suspendre</button>
-      <span class="hint" id="etat-boucle">relevé chaque seconde</span>
+      <span class="hint" id="etat-boucle" data-i18n="msg.boucleInit">relevé chaque seconde</span>
     </div>
     <p class="hint" style="margin-bottom:0">
       <span data-i18n-html="carte2.aide"><b>Un piège du firmware, neutralisé ici.</b> La route des visages répond
@@ -231,12 +231,16 @@ if (window.self !== window.top) document.body.classList.add("embed");
    laisse la phrase francaise en place plutot que de la faire disparaitre. */
 const DICO = {
   fr: {
+    "msg.boucleInit": "relevé chaque seconde",
     "ges.horsligne": "hors ligne", "ges.ecoute": "à l'écoute",
     "ges.ecouter": "Écouter les gestes", "ges.arreter": "Arrêter l'écoute",
     "ges.branche": "branché — fais un signe au robot",
     "ges.ferme": "écoute arrêtée", "ges.jamais": "jamais vu",
     "ges.coucou": "Coucou", "ges.levee": "Main levée",
     "ges.balayage": "Balayage", "ges.approche": "Main qui approche",
+    "etat.attente": "en attente",
+    "note.vision_503_vide": "503 renvoyé alors que la route fonctionne : sur ce "
+      + "firmware, c'est ainsi qu'elle code l'absence de résultat. Vérifié le 02/09/2026.",
     "etat.vignettes.arrete": "flux arrêté",
     "etat.vignettes.champ": "dans le champ",
     "etat.vignettes.vide": "rien dans le champ",
@@ -283,6 +287,7 @@ const DICO = {
     "lien.helperHttp": "helper HTTP "
   },
   en: {
+    "msg.boucleInit": "read every second",
     "ges.titre": "Home-made gestures",
     "ges.aide": "The firmware detects a hand — class <code>hand</code>, never documented — but <b>classifies no gesture</b>: its <code>/vision/gestures</code> route stays empty. So the kit does the recognition here, from the <b>trajectory of the hand's box</b>, at 31 frames per second. Four gestures, and no more: the robot's skeleton stops at the wrists, so <b>no thumbs-up and no fingers</b> — we only promise what we can hold.",
     "ges.limites": "The hand carries <b>no tracking id</b> in this stream — verified 2026-09-02: detections only carry <code>class_id</code>, <code>class_name</code>, <code>confidence</code> and <code>rect</code>. So the kit follows <b>a single hand</b>, by positional continuity. With two people in frame the gestures become doubtful, and that is written here rather than discovered in use.",
@@ -308,6 +313,9 @@ const DICO = {
     "carte3.titre": "The robot's working memory",
     "carte3.aide": "The robot keeps a short list of perceived facts, each with the date of its last change and a <b>lifetime</b> declared by the firmware. At boot these facts are set once and do not move until something is perceived — that is how we saw <code>sees_face</code> stuck at <code>false</code> for nearly two hours. This reading goes through SSH — the channel is not exposed on the network — and therefore needs the passwordless key.",
     "pied": "<b>Studio 360 for Sirius</b> — an independent explorations360 project, unaffiliated with Hengbot.",
+    "etat.attente": "waiting",
+    "note.vision_503_vide": "503 returned even though the route works: on this "
+      + "firmware that is how it encodes an empty result. Verified 2026-09-02.",
     "etat.vignettes.arrete": "stream stopped",
     "etat.vignettes.champ": "in view",
     "etat.vignettes.vide": "nothing in view",
@@ -355,6 +363,10 @@ const DICO = {
     "lien.helperHttp": "helper HTTP "
   }
 };
+/* Le dictionnaire est charge AVANT tout code de la page : un S360.t()
+   appele avant S360.init (une grille peinte au chargement) rend ainsi le
+   bon texte, jamais la cle brute. Controle n. 39 de verif_coherence.py. */
+S360.charge(DICO);
 
 function lien(ok,txt){ $("#dot-link").style.background=ok?"var(--good)":"var(--critical)"; $("#lbl-link").textContent=txt; }
 async function ping(){ try{const r=await fetch(API+"/api/status",{cache:"no-store"});
@@ -507,18 +519,27 @@ $("#detection").onclick = () => detection(!demande);
 /* ── comparaison : les routes REST ────────────────────────────────────────── */
 const CLES = [["visages","Visages"],["gestes","Gestes"],["objets","Objets"]];
 
+/* La note vient du helper. S'il envoie un CODE, on le traduit ; s'il envoie
+   une phrase (helper anterieur), on l'affiche telle quelle plutot que rien. */
+function note(v){
+  if (!v) return null;
+  if (v.note_code) return S360.t("note." + v.note_code, v.note || v.note_code);
+  return v.note || null;
+}
+
 function peintTuile(cle, v){
   const tuile = $("#t-"+cle), val = $("#v-"+cle), etat = $("#e-"+cle);
+  const n = note(v);
   tuile.classList.remove("vu","hs");
   if(!v || v.nombre === null || v.nombre === undefined){
     val.textContent = "—";
-    etat.textContent = (v && v.note) ? v.note : S360.t("msg.indisponible");
+    etat.textContent = n || S360.t("msg.indisponible");
     tuile.classList.add("hs");
     return;
   }
   val.textContent = v.nombre;
   if(v.nombre > 0) tuile.classList.add("vu");
-  etat.textContent = v.note ? v.note : (v.nombre > 0 ? S360.t("etat.vignettes.champ") : S360.t("etat.vignettes.vide"));
+  etat.textContent = n || (v.nombre > 0 ? S360.t("etat.vignettes.champ") : S360.t("etat.vignettes.vide"));
 }
 
 let enMarche = true, minuteur = null;

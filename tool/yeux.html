@@ -171,7 +171,7 @@
 <select id="anim" style="min-width:min(420px,70vw);padding:9px 10px;border-radius:9px;
                 background:var(--surface-2);color:var(--text-primary);
                 border:1px solid var(--border-strong);font:inherit">
-<option value="">— charge la liste —</option>
+<option value="" data-i18n="opt.chargeListe">— charge la liste —</option>
 </select>
 <button data-i18n="yeux.026" id="anim-recharge" type="button">Actualiser</button>
 </div>
@@ -216,6 +216,7 @@ if (window.self !== window.top) document.body.classList.add("embed");
    seules les chaines construites en JavaScript ont besoin d'une entree "fr". */
 const DICO = {
   fr: {
+    "opt.chargeListe": "— charge la liste —",
     "lien.connecte": "robot connecté",
     "lien.deconnecte": "robot déconnecté",
     "msg.injoignable": "helper injoignable",
@@ -242,6 +243,7 @@ const DICO = {
     "anim.echecArret": "échec de l'arrêt"
   },
   en: {
+    "opt.chargeListe": "— loading the list —",
     "yeux.001": "Robot eyes",
     "yeux.002": "Studio 360 for Sirius — independent project",
     "yeux.003": "← Main interface",
@@ -305,6 +307,10 @@ const DICO = {
     "anim.echecArret": "stop failed"
   }
 };
+/* Le dictionnaire est charge AVANT tout code de la page : un S360.t()
+   appele avant S360.init (une grille peinte au chargement) rend ainsi le
+   bon texte, jamais la cle brute. Controle n. 39 de verif_coherence.py. */
+S360.charge(DICO);
 
 function lien(ok,txt){ $("#dot-link").style.background=ok?"var(--good)":"var(--critical)"; $("#lbl-link").textContent=txt; }
 async function ping(){ try{const r=await fetch(API+"/api/status",{cache:"no-store"});

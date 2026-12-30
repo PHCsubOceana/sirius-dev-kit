@@ -139,7 +139,7 @@
 <label class="inline"><input id="loop" type="checkbox"/> <span data-i18n="enchainements.025">Boucler au début</span></label>
 <span class="hint" data-i18n="enchainements.011">(décoché = s'arrête en fin de cycle)</span>
 <div class="spacer"></div>
-<button data-i18n="enchainements.012" id="wake" title="Réveille et fige le robot debout, de façon robuste">Réveil / Debout</button>
+<button data-i18n="enchainements.012" id="wake" title="Réveille et fige le robot debout, de façon robuste" data-i18n-attr="title:enchainements.012t">Réveil / Debout</button>
 </div>
 <div data-i18n="enchainements.013" id="status">Prêt.</div>
 </section>
@@ -154,10 +154,10 @@
 <label class="inline"><span data-i18n="enchainements.026">Ajouter :</span>
 <select id="add-type">
 <option value="anim">Animation</option>
-<option value="group">Groupe (aléatoire)</option>
+<option value="group" data-i18n="opt.groupe">Groupe (aléatoire)</option>
 <option value="pause">Pause</option>
 <option value="wander">Auto-wander</option>
-<option value="stand">Réveil / Debout</option>
+<option value="stand" data-i18n="js.reveilDebout">Réveil / Debout</option>
 </select>
 </label>
 <span id="add-value-wrap"></span>
@@ -180,7 +180,7 @@
 </div>
 <div id="groups"></div>
 <div class="row" style="margin-top:8px">
-<input id="grp-name" placeholder="Nom du groupe (ex. IdleGroup01)" style="flex:1;min-width:200px" type="text"/>
+<input id="grp-name" placeholder="Nom du groupe (ex. IdleGroup01)" data-i18n-attr="placeholder:ph.grpNom" style="flex:1;min-width:200px" type="text"/>
 <button class="small" data-i18n="enchainements.020" id="grp-add">+ Nouveau groupe</button>
 </div>
 </section>
@@ -278,6 +278,11 @@ const groupe = (id) => data.groups.find(g => g.id === id);
 /* ── dictionnaire ─────────────────────────────────────────────────────────── */
 const DICO = {
   fr: {
+    "enchainements.015": "s (vide = 1 lecture)", "js.durOblig": "s (obligatoire)",
+    "js.mvAvant": "reculer", "js.mvApres": "avancer",
+    "js.grpSupprimer": "Supprimer", "js.grpVide": "vide — ajoute des animations",
+    "ph.grpNom": "Nom du groupe (ex. IdleGroup01)", "js.ajoutGroupe": "+ Ajouter au groupe",
+    "opt.groupe": "Groupe (aléatoire)", "enchainements.012t": "Réveille et fige le robot debout, de façon robuste",
     "lien.connecte": "robot connecté", "lien.deconnecte": "robot déconnecté",
     "js.nonConnecte": "robot non connecté",
     "js.savPc": "✓ Enregistré sur le PC (partagé, indépendant du navigateur).",
@@ -299,6 +304,11 @@ const DICO = {
     "js.echecConnecte": "Échec — robot connecté ?"
   },
   en: {
+    "js.durOblig": "s (required)",
+    "js.mvAvant": "move earlier", "js.mvApres": "move later",
+    "js.grpSupprimer": "Delete", "js.grpVide": "empty — add some animations",
+    "ph.grpNom": "Group name (e.g. IdleGroup01)", "js.ajoutGroupe": "+ Add to group",
+    "opt.groupe": "Group (random)", "enchainements.012t": "Wakes the robot and holds it standing, robustly",
     "enchainements.001": "Sequences — Play Blocks",
     "enchainements.002": "Studio 360 for Sirius — independent project",
     "enchainements.003": "← Main interface", "enchainements.004": "All tools",
@@ -341,6 +351,10 @@ const DICO = {
     "js.echecConnecte": "Failed — robot connected?"
   }
 };
+/* Le dictionnaire est charge AVANT tout code de la page : un S360.t()
+   appele avant S360.init (une grille peinte au chargement) rend ainsi le
+   bon texte, jamais la cle brute. Controle n. 39 de verif_coherence.py. */
+S360.charge(DICO);
 
 function lien(ok, txt){
   $("#dot-link").style.background = ok ? "var(--good)" : "var(--critical)";
@@ -394,12 +408,12 @@ function majAddControls(){
   if (t === "pause" || t === "wander"){
     dur.style.display = "";
     $("#add-dur").value = (t === "wander" ? 60 : 5);
-    $("#add-dur-unit").textContent = "s (obligatoire)";
+    $("#add-dur-unit").textContent = S360.t("js.durOblig");
   } else if (t === "stand"){
     dur.style.display = "none";
   } else {
     dur.style.display = ""; $("#add-dur").value = "";
-    $("#add-dur-unit").textContent = "s (vide = 1 lecture)";
+    $("#add-dur-unit").textContent = S360.t("enchainements.015");
   }
 }
 
@@ -431,8 +445,8 @@ function renduSequence(courant){
         <div class="dur">${texteDuree(b)}</div>
         ${durInput}
         <div class="ctl">
-          <button class="small" data-mv="${i}" data-d="-1" title="reculer">◀</button>
-          <button class="small" data-mv="${i}" data-d="1" title="avancer">▶</button>
+          <button class="small" data-mv="${i}" data-d="-1" title="${S360.t("js.mvAvant")}">◀</button>
+          <button class="small" data-mv="${i}" data-d="1" title="${S360.t("js.mvApres")}">▶</button>
           <button class="small" data-rm="${i}" title="retirer">✕</button>
         </div>
       </div>`;
@@ -460,14 +474,14 @@ function renduGroupes(){
         <span class="nm">${g.name}</span>
         <span class="hint">${g.members.length} animation(s)</span>
         <span class="spacer" style="flex:1"></span>
-        <button class="small" data-gdel="${g.id}">Supprimer</button>
+        <button class="small" data-gdel="${g.id}">${S360.t("js.grpSupprimer")}</button>
       </div>
       <div class="members">${g.members.map(m =>
         `<span class="memb">${m}<button data-gmrm="${g.id}|${m}" title="${S360.t("js.retirer")}">×</button></span>`).join("")
-        || '<span class="hint">vide — ajoute des animations</span>'}</div>
+        || '<span class="hint">' + S360.t("js.grpVide") + '</span>'}</div>
       <div class="row">
         <select data-gsel="${g.id}">${optionsActions()}</select>
-        <button class="small" data-gadd="${g.id}">+ Ajouter au groupe</button>
+        <button class="small" data-gadd="${g.id}">${S360.t("js.ajoutGroupe")}</button>
       </div>
     </div>`).join("");
   c.querySelectorAll("[data-gdel]").forEach(b => b.onclick = () => {

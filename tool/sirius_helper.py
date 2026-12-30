@@ -1786,9 +1786,11 @@ async def _vision_une(c, ip: str, chemin: str) -> dict:
     except Exception as e:
         return {"nombre": None, "etat": "injoignable", "note": str(e)[:160]}
     if r.status_code == 503:
-        return {"nombre": 0, "etat": "vide",
-                "note": ("503 renvoye alors que la route fonctionne : sur ce firmware "
-                         "elle code ainsi l'absence de resultat. Verifie le 02/09/2026.")}
+        # Le helper ne renvoie plus une phrase francaise que la page devrait
+        # reconnaitre : il renvoie un CODE, et la page le traduit. Regle posee
+        # le 02/09, appliquee ici le 06/09 apres qu'une capture anglaise ait
+        # montre cette phrase en francais.
+        return {"nombre": 0, "etat": "vide", "note_code": "vision_503_vide"}
     if r.status_code != 200:
         return {"nombre": None, "etat": "erreur", "note": f"HTTP {r.status_code}"}
     d = _json_or_text(r)
@@ -3247,7 +3249,7 @@ async def set_volume(p: VolumeIn):
 
 
 # ═══════════════════════════ La Boîte noire ═══════════════════════════
-# Enregistrement et rejeu des onze flux poussés par le robot.
+# Enregistrement et rejeu des douze flux poussés par le robot.
 #
 # Deux principes tiennent toute cette section :
 #   1. Le rejeu ne parle JAMAIS au robot. Il réémet vers le navigateur des

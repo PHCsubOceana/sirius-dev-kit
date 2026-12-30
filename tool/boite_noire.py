@@ -4,7 +4,7 @@ La Boîte noire — enregistrement et rejeu des flux poussés par le robot.
 
 Studio 360 pour Sirius — projet indépendant, sans lien avec Hengbot.
 
-Le robot pousse onze flux d'événements sur son WebSocket 8765. Ils passent
+Le robot pousse douze flux d'événements sur son WebSocket 8765. Ils passent
 tous par `apply_event()` du helper, qui les relaie au navigateur. Ce module
 s'intercale à cet endroit précis, en lecture : il note ce qui passe, et sait
 le rejouer plus tard.

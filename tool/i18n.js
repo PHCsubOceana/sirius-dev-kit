@@ -115,12 +115,21 @@
       return v === null ? (repli === undefined ? cle : repli) : v;
     },
 
-    init: function (dictionnaire, rappel) {
+    /* charge(d) donne le dictionnaire et la langue SANS toucher au DOM. Une
+       page l'appelle juste apres avoir defini son DICO, pour que tout
+       S360.t() execute avant init() rende un texte et non une cle. Defaut de
+       la v2.9.2 : la grille LED du tableau etait peinte avant init(), avec un
+       dictionnaire vide, et huit cles brutes partaient a l'ecran. */
+    charge: function (dictionnaire) {
       dico = dictionnaire || { fr: {}, en: {} };
       if (!dico.fr) dico.fr = {};
       if (!dico.en) dico.en = {};
-      apresChangement = rappel || null;
       S360.langue = lire();
+    },
+
+    init: function (dictionnaire, rappel) {
+      S360.charge(dictionnaire);
+      apresChangement = rappel || null;
       applique();
 
       var b = document.getElementById("langue");
