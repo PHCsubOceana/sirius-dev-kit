@@ -166,7 +166,7 @@
     <!-- ═══════════════════════════════════════════════════════════════════
          Les outils du kit, ouverts DANS l'interface.
 
-         POURQUOI IL EXISTE. Le helper sert sept pages autonomes ; le bundle
+         POURQUOI IL EXISTE. Le helper sert des pages autonomes ; le bundle
          React, lui, n'en connaît aucune — pas même la coquille « Tous les
          outils ». On ne pouvait y arriver qu'en tapant l'adresse. Trois
          récidives de la même faute (l'onglet Yeux en v2.9.1, puis la Boîte
@@ -214,8 +214,8 @@
           dfr: "Composer des suites d'actions",      den: "Compose sequences of actions" },
         { route: "/tableau",       ico: "❤", fr: "Vie du robot",  en: "Robot life",
           dfr: "Humeur, plateau, disponibilité",     den: "Mood, stage mode, availability" },
-        { route: "/yeux",          ico: "◕", fr: "Yeux",          en: "Eyes",
-          dfr: "Visage et animations de l'écran",    den: "Face and screen animations" },
+        { route: "/yeux",          ico: "◕", fr: "Yeux et visage", en: "Eyes and face",
+          dfr: "Créer un regard, afficher une animation", den: "Make a look, show an animation" },
         { route: "/perception",    ico: "◉", fr: "Perception",    en: "Perception",
           dfr: "Ce que le robot voit, en direct",    den: "What the robot sees, live" },
         { route: "/boite",         ico: "⏺", fr: "Boîte noire",   en: "Black box",
@@ -223,7 +223,15 @@
         { route: "/orgue",         ico: "♪", fr: "Orgue à LED",   en: "LED organ",
           dfr: "Les 18 LED au rythme du son",        den: "The 18 LEDs follow the sound" },
         { route: "/sifflement",    ico: "〰", fr: "Sonomètre",     en: "Sound meter",
-          dfr: "Le sifflement des servos, mesuré",  den: "The servo whine, measured" }
+          dfr: "Le sifflement des servos, mesuré",  den: "The servo whine, measured" },
+        { route: "/editeur",       ico: "⌇", fr: "Éditeur d'actions", en: "Action editor",
+          dfr: "Composer un mouvement pose par pose", den: "Build a movement pose by pose" },
+        { route: "/miroir",        ico: "⇋", fr: "Le Miroir",     en: "The Mirror",
+          dfr: "Le robot imite votre posture",       den: "The robot imitates your posture" },
+        { route: "/pilote",        ico: "✦", fr: "Pilotage par IA", en: "AI piloting",
+          dfr: "Demander à Claude, le robot le fait", den: "Ask Claude, the robot does it" },
+        { route: "/coffre",        ico: "▣", fr: "Le Coffre",     en: "The Vault",
+          dfr: "Sauvegarder le robot sur le PC",     den: "Back the robot up to the PC" }
       ];
       var MOTS = {
         fr: { titre: "Outils", aide: "Les outils du kit, ouverts par-dessus l'interface",
@@ -271,7 +279,7 @@
         pilule.setAttribute("title", M.aide);
 
         menu.style.cssText =
-          "display:" + (menuOuvert ? "block" : "none") + ";width:290px;max-width:82vw;" +
+          "display:" + (menuOuvert ? "block" : "none") + ";width:300px;max-width:82vw;max-height:calc(100vh - 90px);overflow-y:auto;" +
           "padding:6px;border-radius:14px;border:1px solid " + p.bord + ";background:" +
           p.fond + ";box-shadow:0 12px 38px " + p.ombre + ";";
         var html = "";

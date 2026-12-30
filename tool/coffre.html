@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Coffre — Studio 360</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+  :root {
+    color-scheme: dark;
+    --plane:#0b0d10; --surface-1:#141619; --surface-2:#1c2026; --surface-3:#232830;
+    --text-primary:#fff; --text-secondary:#b4bcc8; --text-muted:#7d8794;
+    --border:#ffffff17; --border-strong:#ffffff29;
+    --accent:#22d3ee; --accent-fill:#18a5c4; --accent-soft:#22d3ee1f;
+    --good:#0ca30c; --warning:#fab219; --critical:#d03b3b;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --plane:#f2f4f6; --surface-1:#fcfcfb; --surface-2:#f1f2f4; --surface-3:#e7e9ec;
+    --text-primary:#0b0b0b; --text-secondary:#52514e; --text-muted:#6b7280;
+    --border:#0b0b0b1c; --border-strong:#0b0b0b33;
+    --accent:#0891b2; --accent-fill:#0891b2; --accent-soft:#0891b21a;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--plane); color:var(--text-primary);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+           padding:14px 18px; background:var(--surface-1); border-bottom:1px solid var(--border); }
+  .logo { width:34px;height:34px;border-radius:9px;background:var(--accent-soft);
+          display:grid;place-items:center;color:var(--accent);flex:none; }
+  h1 { font-size:17px; margin:0; font-weight:650; }
+  .sub { color:var(--text-muted); font-size:12px; }
+  .spacer { flex:1 1 auto; }
+  a.link { color:var(--accent); text-decoration:none; font-size:13px; font-weight:600; margin-left:4px; }
+  a.link:hover { text-decoration:underline; }
+  .chip { display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+          background:var(--surface-2);border:1px solid var(--border);font-size:13px;color:var(--text-secondary); }
+  .dot { width:8px;height:8px;border-radius:50%;background:var(--text-muted);flex:none; }
+  main { padding:16px; max-width:1000px; margin:0 auto; }
+  .banner { display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:11px;
+            background:color-mix(in srgb, var(--accent) 10%, var(--surface-1));
+            border:1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+            margin-bottom:16px; font-size:13.5px; color:var(--text-secondary); }
+  .banner b { color:var(--text-primary); } .banner .ico { color:var(--accent); flex:none; }
+  .card { background:var(--surface-1);border:1px solid var(--border);border-radius:13px;padding:15px;margin-bottom:16px; }
+  .card h2 { font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);
+             margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:9px;flex-wrap:wrap; }
+  button { font:inherit;font-weight:600;border-radius:10px;cursor:pointer;padding:9px 14px;
+           border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text-primary);min-height:40px; }
+  button:hover:not(:disabled){ background:var(--surface-3); }
+  button.primary { background:var(--accent-fill);border-color:transparent;color:#04161b; }
+  button:disabled { opacity:.5; cursor:default; }
+  .tuiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  @media (max-width:520px){ .tuiles{ grid-template-columns:1fr; } }
+  .tuile { background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px;
+           display:flex;flex-direction:column;gap:6px;min-height:132px; }
+  .tuile .nom { font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);font-weight:600; }
+  .tuile .val { font-size:38px;line-height:1.05;font-weight:680;font-variant-numeric:tabular-nums; }
+  .tuile .etat { font-size:12.5px;color:var(--text-muted); }
+  .tuile.vu { border-color:color-mix(in srgb,var(--good) 55%,transparent);
+              background:color-mix(in srgb,var(--good) 10%,var(--surface-2)); }
+  .tuile.vu .val { color:var(--good); }
+  .tuile.hs { border-color:color-mix(in srgb,var(--critical) 45%,transparent); }
+  .tuile.hs .val { color:var(--critical); }
+  table { width:100%;border-collapse:collapse;font-size:13.5px; }
+  th,td { text-align:left;padding:8px 10px;border-bottom:1px solid var(--border); }
+  th { color:var(--text-muted);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600; }
+  td.num { text-align:right;font-variant-numeric:tabular-nums; }
+  .frais { color:var(--good);font-weight:600; }
+  .perime { color:var(--warning);font-weight:600; }
+  .hint { color:var(--text-muted);font-size:12.5px;margin-top:8px; }
+  .row { display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px; }
+  code { background:var(--surface-3);padding:1px 5px;border-radius:5px;font-size:12.5px; }
+  footer { text-align:center;color:var(--text-muted);font-size:11.5px;padding:22px 16px 30px; }
+  body.embed > header, body.embed footer { display:none; } body.embed main { padding:0; }
+  select, input[type=text] { font:inherit; padding:8px 10px; border-radius:9px; min-height:40px;
+      border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text-primary); }
+  input[type=range] { accent-color:var(--accent); width:100%; }
+  .reg { display:grid; grid-template-columns:minmax(110px,150px) 1fr 58px; gap:10px; align-items:center;
+         font-size:13px; color:var(--text-secondary); margin:7px 0; }
+  .reg .v { text-align:right; font-variant-numeric:tabular-nums; color:var(--text-primary); font-weight:600; }
+  .coche { display:flex; gap:9px; align-items:flex-start; font-size:13.5px; color:var(--text-secondary); margin:9px 0; }
+  .coche input { margin-top:4px; flex:none; }
+  .deux { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px; }
+  .deux > .card { margin-bottom:0; } .deux { margin-bottom:16px; }
+  button.stop { background:var(--critical); border-color:transparent; color:#fff; }
+  .attention { border-color:color-mix(in srgb,var(--warning) 45%,transparent);
+               background:color-mix(in srgb,var(--warning) 10%,var(--surface-1)); }
+  .attention .ico { color:var(--warning); }
+  .bon { color:var(--good); } .mauvais { color:var(--critical); }
+  .hint { overflow-wrap:anywhere; }
+  .liste { margin:6px 0 10px;padding-left:18px;font-size:12.5px;color:var(--text-secondary);overflow-wrap:anywhere; } .liste:empty { display:none; }
+  .barre { height:8px;border-radius:5px;background:var(--surface-3);overflow:hidden;margin-top:14px; }
+  .barre i { display:block;height:100%;width:0;background:var(--accent);transition:width .4s; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<script src="/i18n.js"></script>
+<header>
+  <div class="logo">▣</div>
+  <div><h1 data-i18n="titre">Le Coffre</h1><div class="sub" data-i18n="soustitre">Studio 360 pour Sirius — projet indépendant</div></div>
+  <div class="spacer"></div>
+  <a class="link" href="/" target="_top" data-i18n="nav.principale">← Interface principale</a>
+  <a class="link" href="/accueil" target="_top" data-i18n="nav.outils">Tous les outils</a>
+  <span class="chip"><i class="dot" id="dot-link"></i><span id="lbl-link" data-i18n="lien.attente">liaison…</span></span>
+  <button id="langue" title="Switch to English" style="min-height:34px;padding:6px 10px">EN</button>
+  <button id="theme" data-i18n-attr="title:aide.theme" title="Thème" style="min-height:34px;padding:6px 10px">◐</button>
+</header>
+<main>
+
+  <div class="banner"><span class="ico">ⓘ</span><div data-i18n-html="bandeau"><b>Une copie de votre robot, sur votre ordinateur.</b>
+    Le serveur de mise à jour du constructeur ne répondait plus fin 2026 : ce qui est dans le robot n'est peut-être plus
+    téléchargeable ailleurs. Sauvegarder ne modifie rien dans le robot.</div></div>
+  <section class="card">
+    <h2 data-i18n="c.choix">Que sauvegarder ?</h2>
+    <label class="coche"><input type="checkbox" value="actions" checked><span><b data-i18n="lot.actions">Actions et visages</b> <span class="hint" id="t-actions"></span><br><span data-i18n="lot.actions.d">La bibliothèque de mouvements, de sons et d'animations d'écran.</span></span></label>
+    <label class="coche"><input type="checkbox" value="reglages" checked><span><b data-i18n="lot.reglages">Réglages et mémoire</b> <span class="hint" id="t-reglages"></span><br><span data-i18n="lot.reglages.d">Vos fichiers et votre configuration. Peut contenir le mot de passe du Wi-Fi, des clés d'API et vos conversations avec le robot.</span></span></label>
+    <label class="coche"><input type="checkbox" value="systeme" checked><span><b data-i18n="lot.systeme">Logiciel du robot</b> <span class="hint" id="t-systeme"></span><br><span data-i18n="lot.systeme.d">Le programme du constructeur, tel qu'il tourne aujourd'hui.</span></span></label>
+    <label class="coche"><input type="checkbox" value="ota"><span><b data-i18n="lot.ota">Version précédente</b> <span class="hint" id="t-ota"></span><br><span data-i18n="lot.ota.d">La sauvegarde que le robot a gardée de sa dernière mise à jour.</span></span></label>
+    <div class="row"><button id="mesurer" type="button" data-i18n="b.mesurer">Mesurer les tailles</button>
+      <button id="sauver" class="primary" type="button" data-i18n="b.sauver">Sauvegarder</button>
+      <button id="annuler" type="button" data-i18n="b.annuler" hidden>Annuler</button></div>
+    <div class="barre"><i id="barre"></i></div>
+    <div class="hint" id="etat"></div>
+  </section>
+  <section class="card"><h2 data-i18n="c.copies">Mes copies</h2>
+    <div class="hint" id="racine"></div>
+    <table id="table"><thead><tr><th data-i18n="th.date">Date</th><th>Firmware</th><th data-i18n="th.contenu">Contenu</th><th data-i18n="th.taille">Taille</th></tr></thead><tbody id="copies"></tbody></table>
+  </section>
+  <section class="card" id="c-rest"><h2 data-i18n="c.rest">Restaurer</h2>
+    <div class="row"><select id="r-copie"></select><select id="r-lot"></select>
+      <button id="comparer" type="button" data-i18n="b.comparer">Comparer avec le robot</button></div>
+    <div class="hint" id="r-etat"></div>
+    <ul class="liste" id="r-liste"></ul>
+    <div id="r-suite" hidden>
+      <label class="coche"><input type="checkbox" id="r-ok"><span data-i18n="r.ok">Remettre ces fichiers dans le robot. Il restera allumé et relié au réseau jusqu'à la fin.</span></label>
+      <label class="coche" id="r-lcouche"><input type="checkbox" id="r-couche"><span data-i18n="r.couche">Le robot est couché au sol. Son logiciel va s'arrêter puis redémarrer.</span></label>
+      <div class="row"><button id="restaurer" class="primary" type="button" data-i18n="b.restaurer" disabled>Restaurer</button></div></div>
+    <div class="hint" data-i18n="r.aide">Seuls les fichiers manquants ou modifiés sont renvoyés. Ceux qu'on remplace sont d'abord copiés ici, donc une restauration peut se défaire. Rien n'est supprimé du robot.</div>
+  </section>
+  <div class="banner attention"><span class="ico">⚠</span><div data-i18n-html="limites"><b>Le logiciel se répare, il ne change pas de version.</b>
+    Il ne se remet que sur un robot resté dans la même version. Pour revenir en arrière après une mise à jour, il faut le paquet
+    officiel du constructeur. Ces copies sont personnelles : elles contiennent son logiciel, ne les partagez pas.</div></div>
+
+  <footer data-i18n="pied">Studio 360 pour Sirius — projet indépendant d'explorations360, sans lien avec Hengbot.</footer>
+</main>
+<script>
+"use strict";
+if (window.self !== window.top) document.body.classList.add("embed");
+const $ = (s) => document.querySelector(s);
+(function(){ const k="sirius.theme";
+  const res=(v)=>(v==="auto"||v==="system")?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):v;
+  const app=()=>{let v=null;try{v=new URLSearchParams(location.search).get("theme")||localStorage.getItem(k);}catch(e){}
+    const t=res(v); if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;};
+  app(); addEventListener("storage",e=>{if(e.key===k)app();});
+  $("#theme").onclick=()=>{const el=document.documentElement;const t=el.dataset.theme==="light"?"dark":"light";
+    el.dataset.theme=t;try{localStorage.setItem(k,t);}catch(e){}};
+})();
+const DICO = {
+  fr: {
+    "lien.attente": "liaison…", "lien.connecte": "robot connecté", "lien.deconnecte": "robot déconnecté",
+    "msg.injoignable": "helper injoignable", "msg.encours": "en cours…",
+    "nom.actions": "actions et visages",
+    "nom.reglages": "réglages et mémoire",
+    "nom.systeme": "logiciel",
+    "nom.ota": "version précédente",
+    "m.mesure": "Mesure en cours, jusqu'à une minute…",
+    "m.libre": "Place libre sur le PC : ",
+    "m.mo": " Mo",
+    "m.go": " Go",
+    "m.encours": "Copie : ",
+    "m.sur": " sur environ ",
+    "m.relit": " — compressé, donc plus petit que l'original",
+    "m.fini": "Copie terminée et relue en entier : ",
+    "m.fichiers": " fichiers.",
+    "m.annule": "Annulé. Ce qui était terminé est gardé.",
+    "m.rien": "Choisissez au moins un lot.",
+    "m.aucune": "Aucune copie pour l'instant.",
+    "m.dossier": "Dossier : ",
+    "m.incomplet": " (incomplète)",
+    "m.absent": "absent du robot",
+    "m.avant": "avant restauration du ",
+    "k.encours": "Comparaison en cours, une à deux minutes pour les gros lots…",
+    "k.egal": "Le robot est identique à cette copie. Rien à restaurer.",
+    "k.manque": "Manquants : ",
+    "k.change": " · modifiés : ",
+    "k.idem": " · identiques : ",
+    "k.plus": " · propres au robot, laissés en place : ",
+    "k.dossiers": "Il ne manque que des dossiers vides.",
+    "k.lm": "manque : ",
+    "k.lc": "modifié : ",
+    "p.comparer": "Je compare…",
+    "p.precaution": "Je garde une copie de ce qui va être remplacé…",
+    "p.envoyer": "J'envoie les fichiers…",
+    "p.remettre": "Je les remets en place…",
+    "p.verifier": "Je relis tout…",
+    "k.fini": "Restauré et vérifié : le robot est identique à la copie.",
+    "k.reste": "Restauré. Des réglages ont déjà changé depuis, le robot les réécrit en marchant : ",
+    "k.rallume": " Éteignez puis rallumez le robot pour qu'il les relise.",
+    "k.attends": " Son logiciel redémarre, comptez une minute.",
+  },
+  en: {
+    "soustitre": "Studio 360 for Sirius — independent project", "nav.principale": "← Main interface",
+    "nav.outils": "All tools", "aide.theme": "Theme",
+    "pied": "Studio 360 for Sirius — an independent project by explorations360, not affiliated with Hengbot.",
+    "lien.attente": "link…", "lien.connecte": "robot connected", "lien.deconnecte": "robot disconnected",
+    "msg.injoignable": "helper unreachable", "msg.encours": "working…",
+    "titre": "The Vault",
+    "bandeau": "<b>A copy of your robot, on your computer.</b> The manufacturer's update server had stopped responding by late 2026: what is inside your robot may no longer be downloadable anywhere else. Saving changes nothing on the robot.",
+    "c.choix": "What should be saved?",
+    "lot.actions": "Actions and faces",
+    "lot.actions.d": "The library of movements, sounds and screen animations.",
+    "lot.reglages": "Settings and memory",
+    "lot.reglages.d": "Your files and configuration. May contain your Wi-Fi password, API keys and your conversations with the robot.",
+    "lot.systeme": "Robot software",
+    "lot.systeme.d": "The manufacturer's program, exactly as it runs today.",
+    "lot.ota": "Previous version",
+    "lot.ota.d": "The backup the robot kept from its last update.",
+    "b.mesurer": "Measure sizes",
+    "b.sauver": "Save",
+    "b.annuler": "Cancel",
+    "c.copies": "My copies",
+    "th.date": "Date",
+    "th.contenu": "Contents",
+    "th.taille": "Size",
+    "limites": "<b>Software can be repaired, not moved to another version.</b> It only goes back onto a robot still on the same version. To go back after an update, you need the manufacturer's official package. These copies are personal: they contain its software, so do not share them.",
+    "c.rest": "Restore",
+    "b.comparer": "Compare with the robot",
+    "b.restaurer": "Restore",
+    "r.ok": "Put these files back into the robot. It will stay on and connected until the end.",
+    "r.couche": "The robot is lying on the floor. Its software will stop, then restart.",
+    "r.aide": "Only missing or changed files are sent back. Those being replaced are first copied here, so a restore can be undone. Nothing is deleted from the robot.",
+    "nom.actions": "actions and faces",
+    "nom.reglages": "settings and memory",
+    "nom.systeme": "software",
+    "nom.ota": "previous version",
+    "m.mesure": "Measuring, up to a minute…",
+    "m.libre": "Free space on this PC: ",
+    "m.mo": " MB",
+    "m.go": " GB",
+    "m.encours": "Copying: ",
+    "m.sur": " of about ",
+    "m.relit": " — compressed, so smaller than the original",
+    "m.fini": "Copy finished and read back in full: ",
+    "m.fichiers": " files.",
+    "m.annule": "Cancelled. Whatever had finished is kept.",
+    "m.rien": "Choose at least one item.",
+    "m.aucune": "No copies yet.",
+    "m.dossier": "Folder: ",
+    "m.incomplet": " (incomplete)",
+    "m.absent": "not on the robot",
+    "m.avant": "before restore of ",
+    "k.encours": "Comparing, one to two minutes for the large items…",
+    "k.egal": "The robot is identical to this copy. Nothing to restore.",
+    "k.manque": "Missing: ",
+    "k.change": " · changed: ",
+    "k.idem": " · identical: ",
+    "k.plus": " · only on the robot, left in place: ",
+    "k.dossiers": "Only empty folders are missing.",
+    "k.lm": "missing: ",
+    "k.lc": "changed: ",
+    "p.comparer": "Comparing…",
+    "p.precaution": "Keeping a copy of what is about to be replaced…",
+    "p.envoyer": "Sending the files…",
+    "p.remettre": "Putting them back…",
+    "p.verifier": "Reading everything again…",
+    "k.fini": "Restored and checked: the robot is identical to the copy.",
+    "k.reste": "Restored. Some settings have already changed since, the robot rewrites them as it runs: ",
+    "k.rallume": " Switch the robot off and on so it reads them again.",
+    "k.attends": " Its software is restarting, allow a minute.",
+  }
+};
+/* Le dictionnaire est charge AVANT tout code de la page (verif_coherence.py). */
+S360.charge(DICO);
+
+/* Tout texte ecrit par le script passe par dire() : il est ainsi repose dans la
+   bonne langue quand on bascule, au lieu de rester dans l'ancienne. */
+const DITS = new Map();
+function dire(sel, f, classe){ DITS.set(sel, [f, classe||""]); const e=$(sel);
+  e.textContent = f ? f() : ""; e.classList.remove("bon","mauvais"); if(classe) e.classList.add(classe); }
+function redire(){ DITS.forEach(([f,c],s)=>dire(s,f,c)); }
+const nb = (x,d) => Number(x).toLocaleString(S360.langue==="en"?"en-GB":"fr-FR",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});
+async function api(methode, route, corps){
+  let r; try { r = await fetch(route,{method:methode,cache:"no-store",
+      headers:corps===undefined?{}:{"Content-Type":"application/json"},
+      body:corps===undefined?undefined:JSON.stringify(corps)}); }
+  catch(e){ throw new Error(S360.t("msg.injoignable")); }
+  let j=null; try { j = await r.json(); } catch(e){}
+  if(!r.ok){ let d=(j && typeof j.detail==="string" && j.detail) || ("HTTP "+r.status);
+    try{ const k=JSON.parse(d); if(k && k.error) d=String(k.error); }catch(e){} throw new Error(d); }
+  return j; }
+async function ping(){ try{ const j=await api("GET","/api/status"); const c=!!j.connected;
+    $("#dot-link").style.background=c?"var(--good)":"var(--critical)";
+    $("#lbl-link").textContent=c?S360.t("lien.connecte"):S360.t("lien.deconnecte"); }
+  catch(e){ $("#dot-link").style.background="var(--critical)"; $("#lbl-link").textContent=S360.t("msg.injoignable"); } }
+
+const nomLot = { actions:()=>S360.t("nom.actions"), reglages:()=>S360.t("nom.reglages"), systeme:()=>S360.t("nom.systeme"), ota:()=>S360.t("nom.ota") };
+const taille = (o)=> o>=1e9 ? nb(o/1e9,1)+S360.t("m.go") : nb(o/1e6,o<1e7?1:0)+S360.t("m.mo");
+let dernier=null, enCours=false, mesure=false;
+async function mesurer(){ mesure=true; $("#mesurer").disabled=$("#sauver").disabled=true; dire("#etat",()=>S360.t("m.mesure"));
+  try{ const j=await api("GET","/api/coffre/inventaire");
+    for(const l in nomLot) dire("#t-"+l,()=> j.tailles[l] ? taille(j.tailles[l]) : S360.t("m.absent"));
+    dire("#etat",()=>S360.t("m.libre")+taille(j.libre)); }
+  catch(e){ dire("#etat",()=>e.message,"mauvais"); } mesure=false; $("#mesurer").disabled=$("#sauver").disabled=false; }
+function copies(){ if(!dernier) return; const T=$("#copies"); T.textContent="";
+  dire("#racine",()=>dernier.copies.length ? S360.t("m.dossier")+dernier.racine : S360.t("m.aucune"));
+  $("#table").hidden=!dernier.copies.length;
+  dernier.copies.forEach(c=>{ const tr=document.createElement("tr");
+    [(c.avant?S360.t("m.avant"):"")+c.date+(c.complet?"":S360.t("m.incomplet")), c.firmware||"—", c.lots.map(l=>nomLot[l]?nomLot[l]():l).join(", "), taille(c.octets)]
+      .forEach(t=>{const td=document.createElement("td");td.textContent=t;tr.appendChild(td);}); tr.title=c.dossier; T.appendChild(tr); }); choix(); }
+async function suivre(){ let j; try{ j=await api("GET","/api/coffre"); }catch(e){ return; }
+  dernier=j; $("#sauver").disabled=$("#mesurer").disabled=j.actif||mesure; $("#annuler").hidden=!j.actif;
+  if(j.actif){ enCours=true; const p=j.attendu?Math.min(98,100*j.octets/j.attendu):3; $("#barre").style.width=p+"%";
+    dire("#etat",()=>S360.t("m.encours")+(j.lot&&nomLot[j.lot]?nomLot[j.lot]():"…")+" — "+taille(j.octets)+(j.attendu?S360.t("m.sur")+taille(j.attendu)+S360.t("m.relit"):"")); }
+  else if(enCours){ enCours=false; $("#barre").style.width=j.erreur?"0":"100%";
+    if(j.erreur==="annule") dire("#etat",()=>S360.t("m.annule"));
+    else if(j.erreur) dire("#etat",()=>j.erreur,"mauvais");
+    else { const n=j.faits.reduce((a,f)=>a+(f.fichiers||0),0); dire("#etat",()=>S360.t("m.fini")+nb(n)+S360.t("m.fichiers"),"bon"); } }
+  copies(); }
+$("#mesurer").onclick=mesurer;
+$("#sauver").onclick=async()=>{ const lots=[...document.querySelectorAll(".coche input:checked")].map(i=>i.value);
+  if(!lots.length){ dire("#etat",()=>S360.t("m.rien"),"mauvais"); return; }
+  $("#sauver").disabled=true; dire("#etat",()=>S360.t("m.mesure"));
+  try{ await api("POST","/api/coffre/sauver",{lots}); enCours=true; suivre(); }
+  catch(e){ dire("#etat",()=>e.message,"mauvais"); $("#sauver").disabled=false; } };
+$("#annuler").onclick=()=>api("POST","/api/coffre/annuler",{}).catch(()=>{});
+/* ── restauration ── */
+let R=null, vu=null, prets="", attenteR=false;
+function choix(){ const s=$("#r-copie"), v=s.value, sig=S360.langue+dernier.copies.map(c=>c.id).join(); $("#c-rest").hidden=!dernier.copies.length; if(sig===vu) return; vu=sig;
+  s.textContent=""; dernier.copies.forEach(c=>s.add(new Option((c.avant?S360.t("m.avant"):"")+c.date,c.id))); if([...s.options].some(o=>o.value===v)) s.value=v; lots(); }
+function lots(){ const s=$("#r-lot"), v=s.value, c=dernier.copies.find(x=>x.id===$("#r-copie").value); s.textContent=""; if(!c) return;
+  c.lots.filter(l=>l!=="ota").forEach(l=>s.add(new Option(nomLot[l](),l))); if([...s.options].some(o=>o.value===v)) s.value=v; }
+const cleR=()=>$("#r-copie").value+"/"+$("#r-lot").value;
+const PAS={comparer:()=>S360.t("p.comparer"),precaution:()=>S360.t("p.precaution"),envoyer:()=>S360.t("p.envoyer"),remettre:()=>S360.t("p.remettre"),verifier:()=>S360.t("p.verifier")};
+function boutonsR(){ const o=!!(R&&R.actif)||attenteR; $("#comparer").disabled=o; const pret=prets===cleR()&&!o; $("#r-suite").hidden=!pret; $("#r-lcouche").hidden=$("#r-lot").value!=="systeme";
+  $("#restaurer").disabled=!(pret&&$("#r-ok").checked&&($("#r-lot").value!=="systeme"||$("#r-couche").checked)); }
+function verdict(){ const p=R.plan, L=$("#r-liste"); L.textContent="";
+  if(R.erreur){ dire("#r-etat",()=>R.erreur,"mauvais"); return; }
+  if(R.fini){ dire("#r-etat",()=>(R.reste?S360.t("k.reste")+nb(R.reste)+".":S360.t("k.fini"))+(R.service?S360.t("k.attends"):R.lot==="reglages"?S360.t("k.rallume"):""),"bon"); return; }
+  if(!p) return; const n=p.manquants+p.modifies; if(!n&&!p.dossiers){ dire("#r-etat",()=>S360.t("k.egal"),"bon"); return; }
+  prets=R.copie+"/"+R.lot; dire("#r-etat",()=>(n?S360.t("k.manque")+nb(p.manquants)+S360.t("k.change")+nb(p.modifies)+S360.t("k.idem")+nb(p.identiques):S360.t("k.dossiers"))+(p.en_plus?S360.t("k.plus")+nb(p.en_plus):""));
+  p.exemples.forEach(([k,f])=>{ const li=document.createElement("li"); li.textContent=(k==="manque"?S360.t("k.lm"):S360.t("k.lc"))+"/"+f; L.appendChild(li); }); }
+async function suivreR(){ if(attenteR) return; let j; try{ j=await api("GET","/api/coffre/restauration"); }catch(e){ return; } const etait=R&&R.actif; R=j;
+  if(j.actif) dire("#r-etat",()=>PAS[j.etape]?PAS[j.etape]():S360.t("k.encours")); else if(etait) verdict(); boutonsR(); }
+async function lanceR(route,plus){ attenteR=true; prets=""; $("#r-liste").textContent=""; boutonsR(); dire("#r-etat",()=>S360.t("k.encours"));
+  try{ R=await api("POST",route,{copie:$("#r-copie").value,lot:$("#r-lot").value,...plus}); R.actif=true; }catch(e){ R=null; dire("#r-etat",()=>e.message,"mauvais"); } attenteR=false; $("#r-ok").checked=$("#r-couche").checked=false; boutonsR(); }
+$("#comparer").onclick=()=>lanceR("/api/coffre/comparer",{});
+$("#restaurer").onclick=()=>lanceR("/api/coffre/restaurer",{confirme:true,couche:$("#r-couche").checked});
+$("#r-copie").onchange=()=>{ lots(); $("#r-liste").textContent=""; dire("#r-etat",null); boutonsR(); }; $("#r-lot").onchange=()=>{ $("#r-liste").textContent=""; dire("#r-etat",null); boutonsR(); };
+$("#r-ok").onchange=$("#r-couche").onchange=boutonsR;
+setInterval(suivreR,1000);
+setInterval(suivre,1000); suivre();
+function apres(){ copies(); if(R&&!R.actif) verdict(); }
+
+S360.init(DICO, () => { redire(); ping(); if (typeof apres === "function") apres(); });
+setInterval(ping, 3000);
+</script>
+</body>
+</html>

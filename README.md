@@ -153,7 +153,7 @@ the ROS services `/lvgl_gui_node/play_gif` and `play_lottie`, which take an
 absolute path — the manufacturer's own service comment documents `/tmp/*.gif` as
 the intended use — plus position, size, infinite loop and an eye-layer hide flag.
 Screen is **240 × 284**. Tested successfully on 2026-09-01; the kit ships it as
-the *Visage — animations* section of the Eyes tab. Details:
+the *Eyes and face* page, which also builds your own looks. Details:
 [`docs/CONTROLE_VISAGE_20260901.md`](docs/CONTROLE_VISAGE_20260901.md).
 
 ## The control tool

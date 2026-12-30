@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Miroir — Studio 360</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+  :root {
+    color-scheme: dark;
+    --plane:#0b0d10; --surface-1:#141619; --surface-2:#1c2026; --surface-3:#232830;
+    --text-primary:#fff; --text-secondary:#b4bcc8; --text-muted:#7d8794;
+    --border:#ffffff17; --border-strong:#ffffff29;
+    --accent:#22d3ee; --accent-fill:#18a5c4; --accent-soft:#22d3ee1f;
+    --good:#0ca30c; --warning:#fab219; --critical:#d03b3b;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --plane:#f2f4f6; --surface-1:#fcfcfb; --surface-2:#f1f2f4; --surface-3:#e7e9ec;
+    --text-primary:#0b0b0b; --text-secondary:#52514e; --text-muted:#6b7280;
+    --border:#0b0b0b1c; --border-strong:#0b0b0b33;
+    --accent:#0891b2; --accent-fill:#0891b2; --accent-soft:#0891b21a;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--plane); color:var(--text-primary);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+           padding:14px 18px; background:var(--surface-1); border-bottom:1px solid var(--border); }
+  .logo { width:34px;height:34px;border-radius:9px;background:var(--accent-soft);
+          display:grid;place-items:center;color:var(--accent);flex:none; }
+  h1 { font-size:17px; margin:0; font-weight:650; }
+  .sub { color:var(--text-muted); font-size:12px; }
+  .spacer { flex:1 1 auto; }
+  a.link { color:var(--accent); text-decoration:none; font-size:13px; font-weight:600; margin-left:4px; }
+  a.link:hover { text-decoration:underline; }
+  .chip { display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+          background:var(--surface-2);border:1px solid var(--border);font-size:13px;color:var(--text-secondary); }
+  .dot { width:8px;height:8px;border-radius:50%;background:var(--text-muted);flex:none; }
+  main { padding:16px; max-width:1000px; margin:0 auto; }
+  .banner { display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:11px;
+            background:color-mix(in srgb, var(--accent) 10%, var(--surface-1));
+            border:1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+            margin-bottom:16px; font-size:13.5px; color:var(--text-secondary); }
+  .banner b { color:var(--text-primary); } .banner .ico { color:var(--accent); flex:none; }
+  .card { background:var(--surface-1);border:1px solid var(--border);border-radius:13px;padding:15px;margin-bottom:16px; }
+  .card h2 { font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);
+             margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:9px;flex-wrap:wrap; }
+  button { font:inherit;font-weight:600;border-radius:10px;cursor:pointer;padding:9px 14px;
+           border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text-primary);min-height:40px; }
+  button:hover:not(:disabled){ background:var(--surface-3); }
+  button.primary { background:var(--accent-fill);border-color:transparent;color:#04161b; }
+  button:disabled { opacity:.5; cursor:default; }
+  .tuiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  @media (max-width:520px){ .tuiles{ grid-template-columns:1fr; } }
+  .tuile { background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px;
+           display:flex;flex-direction:column;gap:6px;min-height:132px; }
+  .tuile .nom { font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);font-weight:600; }
+  .tuile .val { font-size:38px;line-height:1.05;font-weight:680;font-variant-numeric:tabular-nums; }
+  .tuile .etat { font-size:12.5px;color:var(--text-muted); }
+  .tuile.vu { border-color:color-mix(in srgb,var(--good) 55%,transparent);
+              background:color-mix(in srgb,var(--good) 10%,var(--surface-2)); }
+  .tuile.vu .val { color:var(--good); }
+  .tuile.hs { border-color:color-mix(in srgb,var(--critical) 45%,transparent); }
+  .tuile.hs .val { color:var(--critical); }
+  table { width:100%;border-collapse:collapse;font-size:13.5px; }
+  th,td { text-align:left;padding:8px 10px;border-bottom:1px solid var(--border); }
+  th { color:var(--text-muted);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600; }
+  td.num { text-align:right;font-variant-numeric:tabular-nums; }
+  .frais { color:var(--good);font-weight:600; }
+  .perime { color:var(--warning);font-weight:600; }
+  .hint { color:var(--text-muted);font-size:12.5px;margin-top:8px; }
+  .row { display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px; }
+  code { background:var(--surface-3);padding:1px 5px;border-radius:5px;font-size:12.5px; }
+  footer { text-align:center;color:var(--text-muted);font-size:11.5px;padding:22px 16px 30px; }
+  body.embed > header, body.embed footer { display:none; } body.embed main { padding:0; }
+  select, input[type=text] { font:inherit; padding:8px 10px; border-radius:9px; min-height:40px;
+      border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text-primary); }
+  input[type=range] { accent-color:var(--accent); width:100%; }
+  .reg { display:grid; grid-template-columns:minmax(110px,150px) 1fr 58px; gap:10px; align-items:center;
+         font-size:13px; color:var(--text-secondary); margin:7px 0; }
+  .reg .v { text-align:right; font-variant-numeric:tabular-nums; color:var(--text-primary); font-weight:600; }
+  .coche { display:flex; gap:9px; align-items:flex-start; font-size:13.5px; color:var(--text-secondary); margin:9px 0; }
+  .coche input { margin-top:4px; flex:none; }
+  .deux { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px; }
+  .deux > .card { margin-bottom:0; } .deux { margin-bottom:16px; }
+  button.stop { background:var(--critical); border-color:transparent; color:#fff; }
+  .attention { border-color:color-mix(in srgb,var(--warning) 45%,transparent);
+               background:color-mix(in srgb,var(--warning) 10%,var(--surface-1)); }
+  .attention .ico { color:var(--warning); }
+  .bon { color:var(--good); } .mauvais { color:var(--critical); }
+  .hint { overflow-wrap:anywhere; }
+  .etapes { margin:0 0 12px;padding-left:18px;font-size:13.5px;color:var(--text-secondary); } .etapes li { margin:5px 0; }
+  .grand { font-size:26px;font-weight:680;margin:2px 0 14px;min-height:36px; }
+  .jauge { position:relative;height:12px;border-radius:6px;background:var(--surface-3);overflow:hidden; }
+  .jauge::after { content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--border-strong); }
+  .jauge i { position:absolute;top:0;bottom:0;background:var(--accent);transition:all .15s linear; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<script src="/i18n.js"></script>
+<header>
+  <div class="logo">⇋</div>
+  <div><h1 data-i18n="titre">Le Miroir</h1><div class="sub" data-i18n="soustitre">Studio 360 pour Sirius — projet indépendant</div></div>
+  <div class="spacer"></div>
+  <a class="link" href="/" target="_top" data-i18n="nav.principale">← Interface principale</a>
+  <a class="link" href="/accueil" target="_top" data-i18n="nav.outils">Tous les outils</a>
+  <span class="chip"><i class="dot" id="dot-link"></i><span id="lbl-link" data-i18n="lien.attente">liaison…</span></span>
+  <button id="langue" title="Switch to English" style="min-height:34px;padding:6px 10px">EN</button>
+  <button id="theme" data-i18n-attr="title:aide.theme" title="Thème" style="min-height:34px;padding:6px 10px">◐</button>
+</header>
+<main>
+
+  <div class="banner"><span class="ico">ⓘ</span><div data-i18n-html="bandeau"><b>Placez-vous devant le robot, il vous imite.</b>
+    Penchez-vous de côté, il se tourne du même côté. Penchez-vous en avant, il plonge. Ses pieds restent en place.</div></div>
+  <div class="deux">
+  <section class="card"><h2 data-i18n="c.depart">Avant de commencer</h2>
+    <ul class="etapes"><li data-i18n="p1">Vous à 2 ou 3 mètres, face à lui. Robot au sol, ou mieux, à hauteur de poitrine sur un support large et stable : il voit alors bien plus nettement quand vous vous penchez en avant.</li>
+      <li data-i18n="p2">Il doit voir votre torse en entier, des épaules aux hanches.</li>
+      <li data-i18n="p3">Restez droit et immobile jusqu'à « il vous suit » : c'est votre pose de repos.</li>
+      <li data-i18n="p4">Penchez le buste sans déplacer les pieds. Faire un pas de côté ne compte pas.</li></ul>
+    <label class="coche"><input type="checkbox" id="ok"><span data-i18n="ok">Le robot est stable, dégagé et à portée de main. Il va se mettre debout.</span></label>
+    <div class="row"><button id="go" class="primary" type="button" data-i18n="b.go" disabled>Démarrer</button>
+      <button id="fin" type="button" data-i18n="b.fin" disabled>Terminer</button>
+      <button id="stop" class="stop" type="button" data-i18n="b.stop">Arrêt immédiat</button></div>
+    <div class="hint" id="etat"></div></section>
+  <section class="card"><h2 data-i18n="c.direct">En direct</h2>
+    <div class="grand" id="phase">—</div>
+    <div class="reg"><span data-i18n="a.cote">Côté</span><div class="jauge"><i id="j-yaw"></i></div><span class="v" id="v-yaw">0°</span></div>
+    <div class="reg"><span data-i18n="a.avant">Avant</span><div class="jauge"><i id="j-pitch"></i></div><span class="v" id="v-pitch">0°</span></div>
+    <div class="reg" id="l-tete"><span data-i18n="a.tete">Tête</span><div class="jauge"><i id="j-tete"></i></div><span class="v" id="v-tete">0°</span></div>
+    <div class="hint" data-i18n="vie">Votre silhouette n'est ni enregistrée ni affichée : seuls ces angles sortent du calcul.</div></section>
+  </div>
+  <section class="card"><h2 data-i18n="c.reg">Réglages</h2>
+    <div class="reg"><span data-i18n="r.ampl">Amplitude</span><input type="range" id="ampl" min="20" max="100" step="5" value="100"><span class="v" id="v-ampl"></span></div>
+    <div class="reg"><span data-i18n="r.delai">Temps pour se placer</span><input type="range" id="delai" min="3" max="20" value="6"><span class="v" id="v-delai"></span></div>
+    <label class="coche"><input type="checkbox" id="i-cote"><span data-i18n="r.icote">Inverser le côté</span></label>
+    <label class="coche"><input type="checkbox" id="i-avant"><span data-i18n="r.iavant">Inverser l'avant et l'arrière</span></label>
+    <label class="coche"><input type="checkbox" id="tete"><span data-i18n="r.tete">La tête aussi (à l'essai : son sens n'est pas encore vérifié)</span></label>
+    <label class="coche"><input type="checkbox" id="i-tete"><span data-i18n="r.itete">Inverser la tête</span></label>
+    <div class="hint" data-i18n="r.aide">Les réglages s'appliquent au prochain démarrage. Le miroir s'arrête seul au bout de cinq minutes, ou si cette page se ferme.</div></section>
+
+  <footer data-i18n="pied">Studio 360 pour Sirius — projet indépendant d'explorations360, sans lien avec Hengbot.</footer>
+</main>
+<script>
+"use strict";
+if (window.self !== window.top) document.body.classList.add("embed");
+const $ = (s) => document.querySelector(s);
+(function(){ const k="sirius.theme";
+  const res=(v)=>(v==="auto"||v==="system")?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):v;
+  const app=()=>{let v=null;try{v=new URLSearchParams(location.search).get("theme")||localStorage.getItem(k);}catch(e){}
+    const t=res(v); if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;};
+  app(); addEventListener("storage",e=>{if(e.key===k)app();});
+  $("#theme").onclick=()=>{const el=document.documentElement;const t=el.dataset.theme==="light"?"dark":"light";
+    el.dataset.theme=t;try{localStorage.setItem(k,t);}catch(e){}};
+})();
+const DICO = {
+  fr: {
+    "lien.attente": "liaison…", "lien.connecte": "robot connecté", "lien.deconnecte": "robot déconnecté",
+    "msg.injoignable": "helper injoignable", "msg.encours": "en cours…",
+    "ph.arret": "à l'arrêt",
+    "ph.delai": "en place dans ",
+    "ph.etalonnage": "ne bougez pas…",
+    "ph.suivi": "il vous suit",
+    "ph.perdu": "je ne vous vois plus",
+    "u.s": " s",
+    "r.demande": "Terminé.",
+    "r.arret": "Arrêt immédiat demandé.",
+    "r.page": "Arrêté : la page ne répondait plus.",
+    "r.duree": "Arrêté au bout de cinq minutes.",
+    "r.personne": "Je n'ai pas vu votre torse assez nettement. Reculez, ou surélevez le robot.",
+    "r.securite": "Sécurité moteur déclenchée.",
+    "r.robot": "Le robot ne répond plus aux commandes.",
+    "r.erreur": "Arrêté sur une erreur. Le détail est dans la fenêtre noire du Studio.",
+  },
+  en: {
+    "soustitre": "Studio 360 for Sirius — independent project", "nav.principale": "← Main interface",
+    "nav.outils": "All tools", "aide.theme": "Theme",
+    "pied": "Studio 360 for Sirius — an independent project by explorations360, not affiliated with Hengbot.",
+    "lien.attente": "link…", "lien.connecte": "robot connected", "lien.deconnecte": "robot disconnected",
+    "msg.injoignable": "helper unreachable", "msg.encours": "working…",
+    "titre": "The Mirror",
+    "bandeau": "<b>Stand in front of the robot and it imitates you.</b> Lean to one side and it turns that way. Lean forward and it dips. Its feet stay in place.",
+    "c.depart": "Before you start",
+    "p1": "You 2 to 3 metres away, facing it. Robot on the floor or, better, at chest height on a wide, stable surface: it then sees you leaning forward much more clearly.",
+    "p2": "It must see your whole torso, shoulders to hips.",
+    "p3": "Stand straight and still until “following you”: that is your rest pose.",
+    "p4": "Lean your upper body without moving your feet. A step sideways does not count.",
+    "ok": "The robot is stable, clear of obstacles and within reach. It is about to stand up.",
+    "b.go": "Start",
+    "b.fin": "Finish",
+    "b.stop": "Stop now",
+    "c.direct": "Live",
+    "a.cote": "Side",
+    "a.avant": "Forward",
+    "a.tete": "Head",
+    "vie": "Your silhouette is neither recorded nor shown: only these angles come out of the calculation.",
+    "c.reg": "Settings",
+    "r.ampl": "Range",
+    "r.delai": "Time to get in place",
+    "r.icote": "Reverse the side",
+    "r.iavant": "Reverse forward and back",
+    "r.tete": "Head too (experimental: its direction is not verified yet)",
+    "r.itete": "Reverse the head",
+    "r.aide": "Settings apply at the next start. The mirror stops by itself after five minutes, or if this page closes.",
+    "ph.arret": "stopped",
+    "ph.delai": "get in place: ",
+    "ph.etalonnage": "hold still…",
+    "ph.suivi": "following you",
+    "ph.perdu": "I can't see you",
+    "u.s": " s",
+    "r.demande": "Finished.",
+    "r.arret": "Immediate stop requested.",
+    "r.page": "Stopped: the page was no longer responding.",
+    "r.duree": "Stopped after five minutes.",
+    "r.personne": "I couldn't see your torso clearly enough. Step back, or raise the robot.",
+    "r.securite": "Motor safety triggered.",
+    "r.robot": "The robot no longer responds to commands.",
+    "r.erreur": "Stopped on an error. Details are in the Studio's black window.",
+  }
+};
+/* Le dictionnaire est charge AVANT tout code de la page (verif_coherence.py). */
+S360.charge(DICO);
+
+/* Tout texte ecrit par le script passe par dire() : il est ainsi repose dans la
+   bonne langue quand on bascule, au lieu de rester dans l'ancienne. */
+const DITS = new Map();
+function dire(sel, f, classe){ DITS.set(sel, [f, classe||""]); const e=$(sel);
+  e.textContent = f ? f() : ""; e.classList.remove("bon","mauvais"); if(classe) e.classList.add(classe); }
+function redire(){ DITS.forEach(([f,c],s)=>dire(s,f,c)); }
+const nb = (x,d) => Number(x).toLocaleString(S360.langue==="en"?"en-GB":"fr-FR",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});
+async function api(methode, route, corps){
+  let r; try { r = await fetch(route,{method:methode,cache:"no-store",
+      headers:corps===undefined?{}:{"Content-Type":"application/json"},
+      body:corps===undefined?undefined:JSON.stringify(corps)}); }
+  catch(e){ throw new Error(S360.t("msg.injoignable")); }
+  let j=null; try { j = await r.json(); } catch(e){}
+  if(!r.ok){ let d=(j && typeof j.detail==="string" && j.detail) || ("HTTP "+r.status);
+    try{ const k=JSON.parse(d); if(k && k.error) d=String(k.error); }catch(e){} throw new Error(d); }
+  return j; }
+async function ping(){ try{ const j=await api("GET","/api/status"); const c=!!j.connected;
+    $("#dot-link").style.background=c?"var(--good)":"var(--critical)";
+    $("#lbl-link").textContent=c?S360.t("lien.connecte"):S360.t("lien.deconnecte"); }
+  catch(e){ $("#dot-link").style.background="var(--critical)"; $("#lbl-link").textContent=S360.t("msg.injoignable"); } }
+
+const PH={arret:()=>S360.t("ph.arret"),delai:()=>S360.t("ph.delai"),etalonnage:()=>S360.t("ph.etalonnage"),suivi:()=>S360.t("ph.suivi"),perdu:()=>S360.t("ph.perdu")};
+const RS={demande:()=>S360.t("r.demande"),arret:()=>S360.t("r.arret"),page:()=>S360.t("r.page"),duree:()=>S360.t("r.duree"),personne:()=>S360.t("r.personne"),securite:()=>S360.t("r.securite"),robot:()=>S360.t("r.robot"),erreur:()=>S360.t("r.erreur")};
+let etait=false, occupe=false;
+function jauge(id,v,max){ const e=$("#j-"+id), p=Math.min(50,Math.abs(v)/max*50);
+  e.style.width=p+"%"; e.style.left=(v<0?50-p:50)+"%"; $("#v-"+id).textContent=Math.round(v*57.3)+"°"; }
+async function lire(){ let j; try{ j=await api("GET","/api/miroir"); }catch(e){ return; }
+  dire("#phase",()=>PH[j.phase]()+(j.phase==="delai"&&j.restant_s!=null?Math.ceil(j.restant_s)+S360.t("u.s"):""));
+  jauge("yaw",-(j.sortie.body_yaw||0),.42); jauge("pitch",j.sortie.body_pitch||0,.33); jauge("tete",-(j.sortie.head_yaw||0),.3);
+  $("#go").disabled=j.actif||occupe||!$("#ok").checked; $("#fin").disabled=!j.actif;
+  if(etait && !j.actif && j.raison && RS[j.raison]) dire("#etat",RS[j.raison],(j.raison==="demande"||j.raison==="duree")?"bon":"mauvais");
+  etait=j.actif; }
+function vals(){ $("#v-ampl").textContent=$("#ampl").value+" %"; $("#v-delai").textContent=$("#delai").value+S360.t("u.s"); $("#l-tete").hidden=!$("#tete").checked; }
+["#ampl","#delai","#tete"].forEach(s=>$(s).oninput=vals); $("#ok").onchange=lire;
+$("#go").onclick=async()=>{ occupe=true; $("#go").disabled=true; dire("#etat",()=>S360.t("msg.encours"));
+  try{ await api("POST","/api/miroir",{confirme:true,delai_s:+$("#delai").value,amplitude:$("#ampl").value/100,inverse_cote:$("#i-cote").checked,
+      inverse_avant:$("#i-avant").checked,tete:$("#tete").checked,inverse_tete:$("#i-tete").checked}); dire("#etat",null); etait=true; }
+  catch(e){ dire("#etat",()=>e.message,"mauvais"); } occupe=false; lire(); };
+$("#fin").onclick=()=>api("POST","/api/miroir/arreter",{}).catch(e=>dire("#etat",()=>e.message,"mauvais"));
+$("#stop").onclick=()=>api("POST","/api/stop",{}).catch(e=>dire("#etat",()=>e.message,"mauvais"));
+setInterval(lire,200); lire(); vals();
+function apres(){ vals(); lire(); }
+
+S360.init(DICO, () => { redire(); ping(); if (typeof apres === "function") apres(); });
+setInterval(ping, 3000);
+</script>
+</body>
+</html>

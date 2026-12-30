@@ -268,7 +268,17 @@ sifflement.html              the sound meter, served on /sifflement
 tableau.html                 the Robot life page, served on /tableau
 enchainements.html           the Sequences page, served on /enchainements
 accueil.html                 the "All tools" page, served on /accueil
-yeux.html                    the Eyes page, served on /yeux
+yeux.html                    the Eyes and face page, served on /yeux
+editeur.html                 the action editor, served on /editeur
+miroir.html                  the Mirror, served on /miroir
+pilote.html                  AI piloting, served on /pilote
+coffre.html                  the Vault, served on /coffre
+fabrique.py                  builds looks (GIF) and actions (.avi)
+forge.py                     reads and writes the action container
+miroir.py                    the Mirror's calculation
+coffre.py                    the robot backup (read-only)
+restaure.py                  restoring a copy
+sirius_mcp.py                the MCP server, started by Claude Desktop
 i18n.js                      the translation engine shared by those pages
 pont_ros.py                  the HTTP → ROS bridge — to DROP ON THE ROBOT
                              (optional: without it, everything goes over SSH)
@@ -281,6 +291,52 @@ ecran_tete.sh                head-screen diagnostics (advanced, SSH)
 ```
 
 ---
+
+## What's new in v2.9.4
+
+**The Vault** (`/coffre`) copies what is inside the robot to the PC: actions and
+faces, settings and memory, software, previous version. Saving reads over SSH and
+writes nothing to the robot; each archive is read back in full before it is
+declared good. Copies may contain your Wi-Fi password and your conversations:
+keep them to yourself.
+
+**And it can restore.** The page first compares the copy with the robot, writing
+nothing, then sends back only the missing or changed files. Those it replaces are
+copied to the PC first, so a restore can be undone. Nothing is deleted from the
+robot, and everything is read again at the end. The robot's software only goes
+back onto the **same version**, with the robot lying down: to change version, you
+need the manufacturer's official package.
+
+**The Eyes page is cleaned up.** The UDP control pad, which never controlled
+anything on this firmware, is gone along with its `/api/eyes` routes. In its
+place, the **Look maker**: an expression, a movement, colours, and the page
+builds a GIF at the screen's size (240 × 284), sends it and shows it.
+
+**The Action editor** (`/editeur`) builds a movement pose by pose and turns it
+into a real `.avi` action, played by the robot like its own. Planted feet only.
+Ranges and speeds are bounded by what was measured on sixteen original actions; a
+pose that is too fast is slowed down, and the page says so.
+
+**The Mirror** (`/miroir`): in front of the camera, the robot follows your torso,
+sideways and back and forth, feet in place. Nothing is recorded. It stops if the
+page closes, if the safety trips, or after five minutes. The head is
+experimental: its direction is not verified yet. For leaning forward, the robot
+sees you better at chest height than from the floor. **Experimental**: it responds
+with a slight delay, and works best when you are alone in view.
+
+**AI piloting** (`/pilote`) connects Claude Desktop, or any MCP-compatible
+software, to the kit. Movement is refused until you allow it on the page, and
+permission ends when the kit closes. A photo is sent to the AI only when it asks
+what the robot sees.
+
+**Security: the helper no longer accepts other sites.** Until now, any web page
+open in the same browser could call the helper, and so command the robot, while
+the Studio was running. Only the Studio's own pages can now, WebSocket included.
+This alone is a reason to update.
+
+**Known limits.** Checked on a real robot (firmware 2.5.5): backup, restoring a
+file, the Look maker, the Action editor and the Mirror, side to side. Restoring the software and AI
+piloting have only run on the simulator.
 
 ## What's new in v2.9.3
 
@@ -718,13 +774,8 @@ menu).
   groups (random draw), pauses and "auto-wander" blocks one after another, then
   launch the cycle (looping or stopping at the end of the cycle). Sequences are
   saved to the PC (via the helper) with a browser fallback and JSON export/import.
-- **Eyes** (`/yeux`) — two parts. At the top, the UDP gaze controller
-  (direction, dilation, rotation, blink): **this path does not work** on this
-  robot, and already led nowhere on 2.4.8 — the firmware moved its expressions
-  to GIF. It remains as a preview and as a record of the investigation. At the
-  bottom, **"Visage — animations" works**: display any GIF or Lottie on the
-  robot's screen (position, size, loop), verified 2026-09-01. Screen only — no
-  motors, no sound.
+- **Eyes and face** (`/yeux`) — shows a GIF or Lottie on the robot's screen, and
+  makes your own looks. Screen only — no motors, no sound.
 - **Life & System** (`/tableau`) — dashboard: mood (valence/arousal/satiety/
   fatigue), **audio volume**, battery, network, load per motor (14), touch
   interactions, logs, reset of the dialogue memory.

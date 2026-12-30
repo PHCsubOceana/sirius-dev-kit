@@ -278,7 +278,17 @@ sifflement.html              le sonomètre, servi sur /sifflement
 tableau.html                 la page Vie du robot, servie sur /tableau
 enchainements.html           la page Enchaînements, servie sur /enchainements
 accueil.html                 la page « Tous les outils », servie sur /accueil
-yeux.html                    la page Yeux, servie sur /yeux
+yeux.html                    la page Yeux et visage, servie sur /yeux
+editeur.html                 l'éditeur d'actions, servi sur /editeur
+miroir.html                  le Miroir, servi sur /miroir
+pilote.html                  le pilotage par IA, servi sur /pilote
+coffre.html                  le Coffre, servi sur /coffre
+fabrique.py                  fabrique les regards (GIF) et les actions (.avi)
+forge.py                     lit et écrit le conteneur des actions
+miroir.py                    le calcul du Miroir
+coffre.py                    la sauvegarde du robot (lecture seule)
+restaure.py                  la restauration d'une copie
+sirius_mcp.py                le serveur MCP, lancé par Claude Desktop
 i18n.js                      le moteur de traduction partagé par ces pages
 pont_ros.py                  le pont HTTP → ROS — à DÉPOSER SUR LE ROBOT
                              (facultatif : sans lui, tout passe par SSH)
@@ -291,6 +301,52 @@ ecran_tete.sh                diagnostic de l'écran de la tête (avancé, SSH)
 ```
 
 ---
+
+## Nouveautés de la v2.9.4
+
+**Le Coffre** (`/coffre`) copie sur le PC ce qui se trouve dans le robot : actions
+et visages, réglages et mémoire, logiciel, version précédente. La sauvegarde lit par SSH et
+n'écrit rien sur le robot ; chaque archive est relue en entier avant d'être
+déclarée bonne. Les copies peuvent contenir le mot de passe du Wi-Fi et vos
+conversations : gardez-les pour vous.
+
+**Et il sait restaurer.** La page compare d'abord la copie au robot, sans rien
+écrire, puis ne renvoie que les fichiers manquants ou modifiés. Ceux qu'elle
+remplace sont copiés sur le PC avant, donc une restauration peut se défaire. Rien
+n'est supprimé du robot, et tout est relu à la fin. Le logiciel du robot ne se
+remet que sur la **même version**, robot couché : pour changer de version, il faut
+le paquet officiel du constructeur.
+
+**La page Yeux est nettoyée.** Le pavé de contrôle par UDP, qui n'a jamais rien
+commandé sur ce firmware, est retiré avec ses routes `/api/eyes`. À la place, la
+**Fabrique de regards** : une expression, un mouvement, des couleurs, et la page
+fabrique un GIF à la taille de l'écran (240 × 284), l'envoie et l'affiche.
+
+**L'éditeur d'actions** (`/editeur`) compose un mouvement pose par pose et en
+fait une vraie action `.avi`, lue par le robot comme les siennes. Pattes plantées
+seulement. Amplitudes et vitesses sont bornées à ce qui a été relevé sur seize
+actions d'origine ; une pose trop rapide est ralentie, et la page le dit.
+
+**Le Miroir** (`/miroir`) : devant la caméra, le robot suit votre buste, de côté
+et d'avant en arrière, pieds en place. Rien n'est enregistré. Il s'arrête si la
+page se ferme, si la sécurité se déclenche, ou au bout de cinq minutes. La tête
+est à l'essai : son sens n'est pas encore vérifié. Pour l'avant et l'arrière, le
+robot vous voit mieux à hauteur de poitrine que depuis le sol. **Fonction à
+l'essai** : il réagit avec un léger retard, et mieux vaut être seul dans le champ.
+
+**Le pilotage par IA** (`/pilote`) branche Claude Desktop, ou tout logiciel
+compatible MCP, sur le kit. Les mouvements sont refusés tant que vous ne les avez
+pas autorisés sur la page, et l'autorisation tombe à la fermeture. Une photo
+n'est envoyée à l'IA que lorsqu'elle demande ce que voit le robot.
+
+**Sécurité : le helper n'accepte plus les autres sites.** Jusqu'ici, une page web
+quelconque ouverte dans le même navigateur pouvait appeler le helper, donc
+commander le robot, pendant que le Studio tournait. Seules les pages du Studio le
+peuvent maintenant, WebSocket compris. Mettez à jour pour cette seule raison.
+
+**Limites connues.** Vérifiés sur un vrai robot (firmware 2.5.5) : la sauvegarde,
+la restauration d'un fichier, la Fabrique de regards, l'éditeur d'actions et le
+Miroir, d'un côté à l'autre. La restauration du logiciel et le pilotage par IA n'ont tourné que sur simulateur.
 
 ## Nouveautés de la v2.9.3
 
@@ -745,13 +801,8 @@ quelle page via le menu « Accueil »).
   « auto-wander » les uns après les autres, puis on lance le cycle (en boucle ou
   arrêt en fin de cycle). Les enchaînements se sauvegardent sur le PC (via le
   helper) avec repli navigateur et export/import JSON.
-- **Yeux** (`/yeux`) — deux parties. En haut, le contrôleur du regard par la
-  voie UDP (direction, dilatation, rotation, clignement) : **ce chemin ne
-  fonctionne pas** sur ce robot, et n'y menait déjà plus en 2.4.8 — le firmware a
-  migré ses expressions vers le GIF. Il reste comme aperçu et comme trace de
-  l'enquête. En bas, **« Visage — animations » fonctionne** : affiche un GIF ou
-  un Lottie de ton choix sur l'écran du robot (position, taille, boucle),
-  vérifié le 01/09/2026. Écran seulement — aucun moteur, aucun son.
+- **Yeux et visage** (`/yeux`) — affiche un GIF ou un Lottie sur l'écran du robot,
+  et fabrique vos propres regards. Écran seulement — aucun moteur, aucun son.
 - **Vie & Système** (`/tableau`) — tableau de bord : humeur (valence/éveil/
   satiété/fatigue), **volume audio**, batterie, réseau, charge par moteur (14),
   interactions tactiles, journaux, réinitialisation de la mémoire du dialogue.

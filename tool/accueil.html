@@ -76,6 +76,11 @@
 <button class="tab" data-view="perception"><span class="ic">◉</span><span data-i18n="acc.009">Perception</span></button>
 <button class="tab" data-view="boite"><span class="ic">⏺</span><span data-i18n="acc.010">Boîte noire</span></button>
 <button class="tab" data-view="orgue"><span class="ic">♪</span><span data-i18n="acc.011">Orgue à LED</span></button>
+<button class="tab" data-view="sifflement"><span class="ic">〰</span><span data-i18n="acc.012">Sonomètre</span></button>
+<button class="tab" data-view="editeur"><span class="ic">⌇</span><span data-i18n="acc.013">Éditeur</span></button>
+<button class="tab" data-view="miroir"><span class="ic">⇋</span><span data-i18n="acc.014">Miroir</span></button>
+<button class="tab" data-view="pilote"><span class="ic">✦</span><span data-i18n="acc.015">IA</span></button>
+<button class="tab" data-view="coffre"><span class="ic">▣</span><span data-i18n="acc.016">Coffre</span></button>
 </nav>
 <span class="spacer"></span>
 <span class="chip"><i class="dot" id="dot-link"></i><span data-i18n="acc.003" id="lbl-link">liaison…</span></span>
@@ -105,6 +110,11 @@ const DICO = {
     "acc.009": "Perception",
     "acc.010": "Black box",
     "acc.011": "LED organ",
+    "acc.012": "Sound meter",
+    "acc.013": "Editor",
+    "acc.014": "Mirror",
+    "acc.015": "AI",
+    "acc.016": "Vault",
     "acc.titreBrand": "Back to the main Studio 360 interface",
     "acc.titreRetour": "Back to the main interface (piloting, actions, system…)",
     "aide.theme": "Light / dark theme",
@@ -118,7 +128,7 @@ const DICO = {
    bon texte, jamais la cle brute. Controle n. 39 de verif_coherence.py. */
 S360.charge(DICO);
 
-const VUES = ["deambulation","enchainements","tableau","yeux","perception","boite","orgue"];
+const VUES = ["deambulation","enchainements","tableau","yeux","perception","boite","orgue","sifflement","editeur","miroir","pilote","coffre"];
 const DEFAUT = "deambulation";
 
 /* thème (clé partagée avec les outils, même origine) */

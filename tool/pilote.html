@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilotage par IA — Studio 360</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+  :root {
+    color-scheme: dark;
+    --plane:#0b0d10; --surface-1:#141619; --surface-2:#1c2026; --surface-3:#232830;
+    --text-primary:#fff; --text-secondary:#b4bcc8; --text-muted:#7d8794;
+    --border:#ffffff17; --border-strong:#ffffff29;
+    --accent:#22d3ee; --accent-fill:#18a5c4; --accent-soft:#22d3ee1f;
+    --good:#0ca30c; --warning:#fab219; --critical:#d03b3b;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --plane:#f2f4f6; --surface-1:#fcfcfb; --surface-2:#f1f2f4; --surface-3:#e7e9ec;
+    --text-primary:#0b0b0b; --text-secondary:#52514e; --text-muted:#6b7280;
+    --border:#0b0b0b1c; --border-strong:#0b0b0b33;
+    --accent:#0891b2; --accent-fill:#0891b2; --accent-soft:#0891b21a;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--plane); color:var(--text-primary);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+           padding:14px 18px; background:var(--surface-1); border-bottom:1px solid var(--border); }
+  .logo { width:34px;height:34px;border-radius:9px;background:var(--accent-soft);
+          display:grid;place-items:center;color:var(--accent);flex:none; }
+  h1 { font-size:17px; margin:0; font-weight:650; }
+  .sub { color:var(--text-muted); font-size:12px; }
+  .spacer { flex:1 1 auto; }
+  a.link { color:var(--accent); text-decoration:none; font-size:13px; font-weight:600; margin-left:4px; }
+  a.link:hover { text-decoration:underline; }
+  .chip { display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+          background:var(--surface-2);border:1px solid var(--border);font-size:13px;color:var(--text-secondary); }
+  .dot { width:8px;height:8px;border-radius:50%;background:var(--text-muted);flex:none; }
+  main { padding:16px; max-width:1000px; margin:0 auto; }
+  .banner { display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:11px;
+            background:color-mix(in srgb, var(--accent) 10%, var(--surface-1));
+            border:1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+            margin-bottom:16px; font-size:13.5px; color:var(--text-secondary); }
+  .banner b { color:var(--text-primary); } .banner .ico { color:var(--accent); flex:none; }
+  .card { background:var(--surface-1);border:1px solid var(--border);border-radius:13px;padding:15px;margin-bottom:16px; }
+  .card h2 { font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);
+             margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:9px;flex-wrap:wrap; }
+  button { font:inherit;font-weight:600;border-radius:10px;cursor:pointer;padding:9px 14px;
+           border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text-primary);min-height:40px; }
+  button:hover:not(:disabled){ background:var(--surface-3); }
+  button.primary { background:var(--accent-fill);border-color:transparent;color:#04161b; }
+  button:disabled { opacity:.5; cursor:default; }
+  .tuiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  @media (max-width:520px){ .tuiles{ grid-template-columns:1fr; } }
+  .tuile { background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px;
+           display:flex;flex-direction:column;gap:6px;min-height:132px; }
+  .tuile .nom { font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);font-weight:600; }
+  .tuile .val { font-size:38px;line-height:1.05;font-weight:680;font-variant-numeric:tabular-nums; }
+  .tuile .etat { font-size:12.5px;color:var(--text-muted); }
+  .tuile.vu { border-color:color-mix(in srgb,var(--good) 55%,transparent);
+              background:color-mix(in srgb,var(--good) 10%,var(--surface-2)); }
+  .tuile.vu .val { color:var(--good); }
+  .tuile.hs { border-color:color-mix(in srgb,var(--critical) 45%,transparent); }
+  .tuile.hs .val { color:var(--critical); }
+  table { width:100%;border-collapse:collapse;font-size:13.5px; }
+  th,td { text-align:left;padding:8px 10px;border-bottom:1px solid var(--border); }
+  th { color:var(--text-muted);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600; }
+  td.num { text-align:right;font-variant-numeric:tabular-nums; }
+  .frais { color:var(--good);font-weight:600; }
+  .perime { color:var(--warning);font-weight:600; }
+  .hint { color:var(--text-muted);font-size:12.5px;margin-top:8px; }
+  .row { display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px; }
+  code { background:var(--surface-3);padding:1px 5px;border-radius:5px;font-size:12.5px; }
+  footer { text-align:center;color:var(--text-muted);font-size:11.5px;padding:22px 16px 30px; }
+  body.embed > header, body.embed footer { display:none; } body.embed main { padding:0; }
+  select, input[type=text] { font:inherit; padding:8px 10px; border-radius:9px; min-height:40px;
+      border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text-primary); }
+  input[type=range] { accent-color:var(--accent); width:100%; }
+  .reg { display:grid; grid-template-columns:minmax(110px,150px) 1fr 58px; gap:10px; align-items:center;
+         font-size:13px; color:var(--text-secondary); margin:7px 0; }
+  .reg .v { text-align:right; font-variant-numeric:tabular-nums; color:var(--text-primary); font-weight:600; }
+  .coche { display:flex; gap:9px; align-items:flex-start; font-size:13.5px; color:var(--text-secondary); margin:9px 0; }
+  .coche input { margin-top:4px; flex:none; }
+  .deux { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px; }
+  .deux > .card { margin-bottom:0; } .deux { margin-bottom:16px; }
+  button.stop { background:var(--critical); border-color:transparent; color:#fff; }
+  .attention { border-color:color-mix(in srgb,var(--warning) 45%,transparent);
+               background:color-mix(in srgb,var(--warning) 10%,var(--surface-1)); }
+  .attention .ico { color:var(--warning); }
+  .bon { color:var(--good); } .mauvais { color:var(--critical); }
+  .hint { overflow-wrap:anywhere; }
+  pre { background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px;overflow:auto;font-size:12.5px;margin:0; }
+  .etapes { margin:0 0 12px;padding-left:20px;font-size:13.5px;color:var(--text-secondary); } .etapes li { margin:5px 0; }
+</style>
+</head>
+<body>
+<script src="/i18n.js"></script>
+<header>
+  <div class="logo">✦</div>
+  <div><h1 data-i18n="titre">Pilotage par IA</h1><div class="sub" data-i18n="soustitre">Studio 360 pour Sirius — projet indépendant</div></div>
+  <div class="spacer"></div>
+  <a class="link" href="/" target="_top" data-i18n="nav.principale">← Interface principale</a>
+  <a class="link" href="/accueil" target="_top" data-i18n="nav.outils">Tous les outils</a>
+  <span class="chip"><i class="dot" id="dot-link"></i><span id="lbl-link" data-i18n="lien.attente">liaison…</span></span>
+  <button id="langue" title="Switch to English" style="min-height:34px;padding:6px 10px">EN</button>
+  <button id="theme" data-i18n-attr="title:aide.theme" title="Thème" style="min-height:34px;padding:6px 10px">◐</button>
+</header>
+<main>
+
+  <div class="banner"><span class="ico">ⓘ</span><div data-i18n-html="bandeau"><b>Demandez à Claude, le robot le fait.</b>
+    « Fais le beau, puis regarde à gauche », « passe tes oreilles en bleu », « qu'est-ce que tu vois ? ». Le kit traduit ces
+    demandes sur cette machine, sans passer par les serveurs du constructeur. Fonctionne avec Claude Desktop et tout logiciel compatible MCP.</div></div>
+  <section class="card"><h2 data-i18n="c.auto">Autorisation</h2>
+    <label class="coche"><input type="checkbox" id="mvt"><span><b data-i18n="mvt">Autoriser les mouvements</b><br>
+      <span data-i18n="mvt.d">Robot au sol, dégagé, loin d'un escalier : il ne voit pas les obstacles. L'autorisation tombe quand le Studio 360 se ferme. Sans elle, l'IA peut seulement lire l'état, changer les lumières et le visage.</span></span></label>
+    <div class="row"><button id="stop" class="stop" type="button" data-i18n="b.stop">Arrêt immédiat</button><span class="hint" id="etat"></span></div>
+  </section>
+  <section class="card"><h2 data-i18n="c.install">Brancher Claude Desktop, une seule fois</h2>
+    <ol class="etapes"><li data-i18n="e1">Dans Claude Desktop : Paramètres, Développeur, « Modifier la configuration ».</li>
+      <li data-i18n="e2">Collez ceci dans le fichier qui s'ouvre. S'il contient déjà « mcpServers », ajoutez-y seulement la partie « sirius ».</li>
+      <li data-i18n="e3">Quittez complètement Claude Desktop, puis relancez-le.</li></ol>
+    <pre id="config"></pre>
+    <div class="row"><button id="copier" type="button" data-i18n="b.copier">Copier</button><span class="hint" id="copie"></span></div>
+    <div class="hint" data-i18n="aide.dossier">Si vous déplacez le dossier du kit ou changez de version, refaites cette étape : le chemin aura changé. Les menus de Claude Desktop peuvent avoir bougé depuis.</div>
+  </section>
+  <section class="card"><h2 data-i18n="c.journal">Ce que l'IA a demandé</h2>
+    <div class="hint" id="vide"></div>
+    <table id="table"><tbody id="journal"></tbody></table></section>
+  <div class="banner attention"><span class="ico">⚠</span><div data-i18n-html="vie"><b>La caméra.</b> Quand vous demandez à l'IA ce que voit le robot, une photo
+    lui est envoyée. Elle quitte donc votre machine. Le reste du temps, aucune image ne part.</div></div>
+
+  <footer data-i18n="pied">Studio 360 pour Sirius — projet indépendant d'explorations360, sans lien avec Hengbot.</footer>
+</main>
+<script>
+"use strict";
+if (window.self !== window.top) document.body.classList.add("embed");
+const $ = (s) => document.querySelector(s);
+(function(){ const k="sirius.theme";
+  const res=(v)=>(v==="auto"||v==="system")?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):v;
+  const app=()=>{let v=null;try{v=new URLSearchParams(location.search).get("theme")||localStorage.getItem(k);}catch(e){}
+    const t=res(v); if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;};
+  app(); addEventListener("storage",e=>{if(e.key===k)app();});
+  $("#theme").onclick=()=>{const el=document.documentElement;const t=el.dataset.theme==="light"?"dark":"light";
+    el.dataset.theme=t;try{localStorage.setItem(k,t);}catch(e){}};
+})();
+const DICO = {
+  fr: {
+    "lien.attente": "liaison…", "lien.connecte": "robot connecté", "lien.deconnecte": "robot déconnecté",
+    "msg.injoignable": "helper injoignable", "msg.encours": "en cours…",
+    "m.oui": "Mouvements autorisés.",
+    "m.non": "Mouvements refusés.",
+    "m.stop": "Arrêt confirmé.",
+    "m.stopko": "Arrêt non confirmé : vérifiez le robot.",
+    "m.copie": "Copié.",
+    "m.copieko": "Sélectionnez le texte et copiez-le à la main.",
+    "m.vide": "Rien pour l'instant.",
+    "m.accepte": "fait",
+    "m.refuse": "refusé",
+  },
+  en: {
+    "soustitre": "Studio 360 for Sirius — independent project", "nav.principale": "← Main interface",
+    "nav.outils": "All tools", "aide.theme": "Theme",
+    "pied": "Studio 360 for Sirius — an independent project by explorations360, not affiliated with Hengbot.",
+    "lien.attente": "link…", "lien.connecte": "robot connected", "lien.deconnecte": "robot disconnected",
+    "msg.injoignable": "helper unreachable", "msg.encours": "working…",
+    "titre": "AI piloting",
+    "bandeau": "<b>Ask Claude, the robot does it.</b> “Say hello, then look left”, “turn your ears blue”, “what can you see?”. The kit translates these requests on this machine, without going through the manufacturer's servers. Works with Claude Desktop and any MCP-compatible software.",
+    "c.auto": "Permission",
+    "mvt": "Allow movement",
+    "mvt.d": "Robot on the floor, clear space, away from stairs: it cannot see obstacles. Permission ends when Studio 360 closes. Without it, the AI can only read the robot's state and change its lights and face.",
+    "b.stop": "Stop now",
+    "c.install": "Connect Claude Desktop, once",
+    "e1": "In Claude Desktop: Settings, Developer, “Edit config”.",
+    "e2": "Paste this into the file that opens. If it already contains “mcpServers”, only add the “sirius” part to it.",
+    "e3": "Quit Claude Desktop completely, then start it again.",
+    "b.copier": "Copy",
+    "aide.dossier": "If you move the kit folder or change version, repeat this step: the path will have changed. Claude Desktop's menus may have moved since this was written.",
+    "c.journal": "What the AI asked for",
+    "vie": "<b>The camera.</b> When you ask the AI what the robot sees, one photo is sent to it, so it leaves your machine. The rest of the time, no image is sent.",
+    "m.oui": "Movement allowed.",
+    "m.non": "Movement refused.",
+    "m.stop": "Stop confirmed.",
+    "m.stopko": "Stop not confirmed: check the robot.",
+    "m.copie": "Copied.",
+    "m.copieko": "Select the text and copy it by hand.",
+    "m.vide": "Nothing yet.",
+    "m.accepte": "done",
+    "m.refuse": "refused",
+  }
+};
+/* Le dictionnaire est charge AVANT tout code de la page (verif_coherence.py). */
+S360.charge(DICO);
+
+/* Tout texte ecrit par le script passe par dire() : il est ainsi repose dans la
+   bonne langue quand on bascule, au lieu de rester dans l'ancienne. */
+const DITS = new Map();
+function dire(sel, f, classe){ DITS.set(sel, [f, classe||""]); const e=$(sel);
+  e.textContent = f ? f() : ""; e.classList.remove("bon","mauvais"); if(classe) e.classList.add(classe); }
+function redire(){ DITS.forEach(([f,c],s)=>dire(s,f,c)); }
+const nb = (x,d) => Number(x).toLocaleString(S360.langue==="en"?"en-GB":"fr-FR",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});
+async function api(methode, route, corps){
+  let r; try { r = await fetch(route,{method:methode,cache:"no-store",
+      headers:corps===undefined?{}:{"Content-Type":"application/json"},
+      body:corps===undefined?undefined:JSON.stringify(corps)}); }
+  catch(e){ throw new Error(S360.t("msg.injoignable")); }
+  let j=null; try { j = await r.json(); } catch(e){}
+  if(!r.ok){ let d=(j && typeof j.detail==="string" && j.detail) || ("HTTP "+r.status);
+    try{ const k=JSON.parse(d); if(k && k.error) d=String(k.error); }catch(e){} throw new Error(d); }
+  return j; }
+async function ping(){ try{ const j=await api("GET","/api/status"); const c=!!j.connected;
+    $("#dot-link").style.background=c?"var(--good)":"var(--critical)";
+    $("#lbl-link").textContent=c?S360.t("lien.connecte"):S360.t("lien.deconnecte"); }
+  catch(e){ $("#dot-link").style.background="var(--critical)"; $("#lbl-link").textContent=S360.t("msg.injoignable"); } }
+
+let J=[];
+function peint(){ const T=$("#journal"); T.textContent=""; dire("#vide",J.length?null:()=>S360.t("m.vide"));
+  J.slice(0,15).forEach(l=>{ const tr=document.createElement("tr"), ok=l.code<400;
+    [new Date(l.quand).toLocaleTimeString(S360.langue==="en"?"en-GB":"fr-FR"), l.outil, ok?S360.t("m.accepte"):S360.t("m.refuse")]
+      .forEach((t,i)=>{const td=document.createElement("td");td.textContent=t; if(i===2) td.className=ok?"bon":"mauvais"; tr.appendChild(td);}); T.appendChild(tr); }); }
+async function lire(){ try{ const j=await api("GET","/api/pilote"); $("#mvt").checked=j.mouvement; J=j.journal;
+    const c=JSON.stringify(j.config,null,2); if($("#config").textContent!==c) $("#config").textContent=c; peint(); }catch(e){} }
+$("#mvt").onchange=async(e)=>{ try{ const j=await api("POST","/api/pilote",{mouvement:e.target.checked});
+    dire("#etat",()=>j.mouvement?S360.t("m.oui"):S360.t("m.non")); }catch(x){ dire("#etat",()=>x.message,"mauvais"); lire(); } };
+$("#stop").onclick=async()=>{ api("POST","/api/pilote",{mouvement:false}).catch(()=>{}); $("#mvt").checked=false;
+  try{ const j=await api("POST","/api/stop",{}); dire("#etat",()=>j.ok?S360.t("m.stop"):S360.t("m.stopko"),j.ok?"bon":"mauvais"); }
+  catch(e){ dire("#etat",()=>e.message,"mauvais"); } };
+$("#copier").onclick=async()=>{ try{ await navigator.clipboard.writeText($("#config").textContent); dire("#copie",()=>S360.t("m.copie"),"bon"); }
+  catch(e){ dire("#copie",()=>S360.t("m.copieko")); } };
+setInterval(lire,2000); lire();
+function apres(){ peint(); }
+
+S360.init(DICO, () => { redire(); ping(); if (typeof apres === "function") apres(); });
+setInterval(ping, 3000);
+</script>
+</body>
+</html>

@@ -163,7 +163,7 @@ services ROS `/lvgl_gui_node/play_gif` et `play_lottie`, qui acceptent un chemin
 absolu — le commentaire de service du constructeur documente lui-même l'usage
 `/tmp/*.gif` — avec position, taille, boucle infinie et masquage du calque des
 yeux. Écran : **240 × 284**. Essai réussi le 01/09/2026 ; le kit l'expose dans la
-section « Visage — animations » de l'onglet Yeux. Détails :
+page « Yeux et visage », qui fabrique aussi vos propres regards. Détails :
 [`docs/CONTROLE_VISAGE_20260901.md`](docs/CONTROLE_VISAGE_20260901.md).
 
 ## L'outil de pilotage

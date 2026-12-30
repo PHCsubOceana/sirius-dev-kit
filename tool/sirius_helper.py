@@ -45,7 +45,8 @@ commandes jusqu'à réarmement explicite. C'est une protection que
 l'interface officielle n'a pas.
 """
 
-import argparse, asyncio, json, os, re, socket, subprocess, threading, time, uuid
+import argparse, asyncio, hashlib, json, os, re, socket, subprocess, sys, threading, time, types, uuid
+import ipaddress
 from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -57,7 +58,7 @@ import websockets
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import JSONResponse, FileResponse
+from fastapi.responses import JSONResponse, FileResponse, Response
 from pydantic import BaseModel
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
@@ -71,6 +72,17 @@ except Exception as _e_bn:          # pragma: no cover
     _BOITE_ERREUR = str(_e_bn)
 else:
     _BOITE_ERREUR = ""
+
+# v2.9.4 : la Fabrique (regards, actions), le Miroir et le Coffre. Même
+# protection, module par module : il en manque un, les autres marchent.
+_MODULES = {}
+_MODULES_KO = {}
+for _nom_mod in ("fabrique", "miroir", "coffre", "restaure"):
+    try:
+        _MODULES[_nom_mod] = __import__(_nom_mod)
+    except Exception as _e_mod:     # pragma: no cover
+        _MODULES_KO[_nom_mod] = str(_e_mod)
+        print(f"[kit] module « {_nom_mod} » absent : {_e_mod}")
 
 
 # ───────────────────────────── réglages ─────────────────────────────
@@ -814,6 +826,8 @@ async def apply_event(msg: dict):
         while (state._vision_stamps
                and maintenant - state._vision_stamps[0] > VISION_HZ_FENETRE_S):
             state._vision_stamps.popleft()
+        if "miroir" in _MODULES:              # O(1), ne lève jamais
+            _MODULES["miroir"].miroir.noter(d)
 
     # La Boîte noire note ce qui passe, ici et nulle part ailleurs : un seul
     # point de captation, en aval du traitement et en amont du relais, donc
@@ -935,7 +949,108 @@ app = FastAPI(title=f"{APP_NAME} — Helper local", version=VERSION,
                            f"engineering d'explorations360 ; l'application officielle "
                            f"du robot est celle de Hengbot."),
               lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+# v2.9.4 : les origines étaient ouvertes à TOUS (« * »). N'importe quel site
+# ouvert dans le navigateur pouvait donc commander le robot par ce helper.
+# L'interface est servie par le helper lui-même et n'a pas besoin de CORS ;
+# on ne garde que les pages locales, pour le développement.
+app.add_middleware(CORSMiddleware,
+                   allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
+                   allow_methods=["*"], allow_headers=["*"])
+
+
+# Le CORS empêche un autre site de LIRE nos réponses ; il ne l'empêche pas
+# d'ENVOYER. Une page quelconque pouvait encore déclencher les commandes sans
+# corps (« debout », « annuler ») et ouvrir le WebSocket, que le CORS ne couvre
+# pas. Ici on refuse à l'entrée, avant toute route :
+#   · une origine qui n'est ni locale, ni la page que nous servons nous-mêmes
+#     (le téléphone arrive par l'adresse du PC : origine et hôte concordent) ;
+#   · un nom de domaine public dans Host : c'est la signature d'un « DNS
+#     rebinding », un site qui fait pointer son propre nom vers 127.0.0.1.
+# Un programme (le serveur MCP, un script) n'envoie pas d'origine : il passe.
+_LOCAUX = ("localhost", "127.0.0.1", "::1")
+
+
+def _hote(v: str) -> str:
+    v = (v or "").strip().lower()
+    if v.startswith("["):
+        return v[1:].split("]")[0]
+    return v.rsplit(":", 1)[0] if v.count(":") == 1 else v
+
+
+def _hote_prive(h: str) -> bool:
+    if h in _LOCAUX or "." not in h or h.endswith((".local", ".lan", ".home")):
+        return True
+    try:
+        ipaddress.ip_address(h)
+        return True
+    except ValueError:
+        return False
+
+
+class GardeOrigine:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] in ("http", "websocket"):
+            e = {k: v.decode("latin-1") for k, v in scope["headers"]
+                 if k in (b"host", b"origin")}
+            e = {(k.decode() if isinstance(k, bytes) else k): v for k, v in e.items()}
+            hote, origine = e.get("host", ""), e.get("origin")
+            bon = _hote_prive(_hote(hote))
+            if bon and origine is not None:
+                o = origine.split("://", 1)[-1]
+                bon = "://" in origine and (_hote(o) in _LOCAUX
+                                            or o.lower() == hote.lower())
+            if not bon:
+                if scope["type"] == "websocket":
+                    await send({"type": "websocket.close", "code": 1008})
+                else:
+                    await JSONResponse(status_code=403, content={
+                        "detail": "Origine refusée : seules les pages du Studio "
+                                  "peuvent commander le robot."})(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
+# ═══════════════════════ pilotage par une IA (MCP) ═══════════════════════
+# `sirius_mcp.py` traduit les demandes d'une IA en appels à cette API, et signe
+# chaque appel d'un en-tête. Deux choses se décident ICI et pas chez lui, parce
+# qu'un client se remplace : le MOUVEMENT est interdit tant qu'on ne l'a pas
+# autorisé sur la page /pilote (et l'autorisation tombe avec le helper), et
+# chaque appel est noté. L'arrêt, lui, n'est jamais refusé.
+PILOTE_ENTETE = "x-studio360-outil"
+PILOTE_MOUVEMENT = ("/api/move", "/api/step", "/api/action/play",
+                    "/api/action/play_ex", "/api/posture", "/api/head",
+                    "/api/reveil_debout", "/api/reset", "/api/recovery",
+                    "/api/miroir", "/api/repos", "/api/head/center")
+pilote = {"mouvement": False, "journal": deque(maxlen=40), "vu": None}
+
+
+@app.middleware("http")
+async def _pilote_filtre(request, suite):
+    outil = request.headers.get(PILOTE_ENTETE)
+    if not outil:
+        return await suite(request)
+    chemin = request.url.path
+    pilote["vu"] = now_iso()
+    refuse = (request.method != "GET" and chemin in PILOTE_MOUVEMENT
+              and not pilote["mouvement"])
+    # Une IA n'a rien à faire dans ces routes : ni s'autoriser elle-même, ni
+    # lever la sécurité, ni toucher au Coffre.
+    interdit = (request.method != "GET" and
+                (chemin.startswith(("/api/pilote", "/api/safety", "/api/coffre"))))
+    if refuse or interdit:
+        code, r = 423, JSONResponse(status_code=423, content={"detail": (
+            "Les mouvements ne sont pas autorisés. La personne doit cocher « Autoriser "
+            "les mouvements » sur la page Pilotage par IA du Studio 360."
+            if refuse else "Cette commande est réservée à la personne.")})
+    else:
+        r = await suite(request)
+        code = r.status_code
+    pilote["journal"].appendleft({"quand": now_iso(), "outil": outil[:40],
+                                  "route": chemin, "code": code})
+    return r
 
 
 class ConnectIn(BaseModel):
@@ -1314,6 +1429,8 @@ async def cancel():
 @app.post("/api/stop")
 async def stop():
     """Arrêt immédiat et VÉRIFIÉ — autorisé même sécurité déclenchée."""
+    if "miroir" in _MODULES:
+        _MODULES["miroir"].miroir.couper("arret")
     ok = await robust_stop()
     return {"ok": ok, "confirmed": ok, "velocity": state.velocity,
             "message": "Arrêt confirmé par la télémétrie." if ok else
@@ -1651,6 +1768,43 @@ async def _ssh(ip: str, commande: str, secondes: int = 25) -> str:
     vivre pendant l'aller-retour.
     """
     return await asyncio.to_thread(_ssh_once, ip, commande, secondes)
+
+
+def _ssh_args(ip: str) -> list:
+    if not os.path.exists(SSH_KEY):
+        raise HTTPException(500, f"Cle SSH introuvable : {SSH_KEY} (voir README_suivi_cible.md).")
+    return ["ssh", "-i", SSH_KEY, "-o", "BatchMode=yes", "-o", "ConnectTimeout=6",
+            "-o", "StrictHostKeyChecking=accept-new", f"root@{ip}"]
+
+
+def _ssh_envoie_once(ip: str, contenu: bytes, chemin: str, secondes: int = 60):
+    """Dépose un fichier sur le robot, et PROUVE qu'il est arrivé entier.
+
+    Écriture à côté, empreinte relue sur le robot, puis renommage : un transfert
+    coupé ne laisse jamais un fichier tronqué sous le vrai nom. `chemin` est
+    construit par le kit à partir d'un nom en liste blanche, jamais reçu tel quel.
+    """
+    if not re.match(r"^/[A-Za-z0-9_./-]+$", chemin) or ".." in chemin:
+        raise HTTPException(422, "Chemin de dépôt refusé.")
+    distant = (f"mkdir -p {os.path.dirname(chemin)} && cat > {chemin}.part && "
+               f"md5sum {chemin}.part")
+    try:
+        r = subprocess.run(_ssh_args(ip) + [distant], input=contenu,
+                           capture_output=True, timeout=secondes)
+    except subprocess.TimeoutExpired:
+        raise HTTPException(504, "Le robot n'a pas repondu (SSH).")
+    attendu = hashlib.md5(contenu).hexdigest()
+    if r.returncode != 0 or attendu not in r.stdout.decode("utf-8", "replace"):
+        raise HTTPException(502, "Dépôt sur le robot échoué : "
+                            + r.stderr.decode("utf-8", "replace").strip()[-200:])
+    r = subprocess.run(_ssh_args(ip) + [f"mv -f {chemin}.part {chemin}"],
+                       stdin=subprocess.DEVNULL, capture_output=True, timeout=25)
+    if r.returncode != 0:
+        raise HTTPException(502, "Dépôt sur le robot échoué au renommage.")
+
+
+async def _ssh_envoie(ip: str, contenu: bytes, chemin: str):
+    await asyncio.to_thread(_ssh_envoie_once, ip, contenu, chemin)
 
 
 # `ros2 service call` IMPRIME sa reponse puis reste en vie plusieurs secondes
@@ -2643,36 +2797,11 @@ async def enchainements_set(data: dict):
 
 
 # La page elle-même. Elle est autonome (un seul fichier, aucun assemblage) et
-# ═══════════════════════════ yeux (écran de la tête) ═══════════════════════════
-# L'écran de la tête reçoit la pose des yeux par une voie UDP dédiée (port 8770,
-# user_interface_udp_server_node). Une trame = un objet JSON à 4 « bones » :
-# l'iris et la pupille (position sur l'écran, dilatation, rotation), et les deux
-# paupières (haute/basse = clignement). Format relevé sur le script Blender du
-# constructeur — connu au bit près, mais l'EFFET n'a pas encore été filmé sur le
-# robot : à vérifier au premier essai.
-# ✅ RELEVÉ SUR LE ROBOT le 28/07 (ss -ulnp) : un SEUL port UDP écoute,
-#    0.0.0.0:8768 — tenu par user_interface_udp_server_node. Les ports 8770
-#    (face_ui), 8769 (overlay) et 8772 (pondération) du script Blender ne sont
-#    PAS ouverts sur le firmware 2.5.0. C'est la cause de l'absence d'effet :
-#    l'UDP ne signale jamais un port fermé, les trames partaient dans le vide.
-#    Le serveur unique aiguille donc selon le CONTENU du message.
-EYES_UDP_PORT = 8768      # canal unique, confirmé en écoute
-EYES_OVERLAY_PORT = 8769  # ⏳ non ouvert sur ce firmware — gardé pour essai
-EYES_FACE_PORT = 8770     # ⏳ idem
-EYES_WEIGHT_PORT = 8768   # la pondération passe par le même serveur
-EYES_Y = 120        # amplitude gauche/droite (±)
-EYES_Z = 142        # amplitude haut/bas (±)
-# Valeurs NEUTRES relevées dans l'add-on d'export officiel (blender_export_addon,
-# fonction d'export des données d'interface) :
-#     default_z = -32 si eye_upper, sinon 63
-# Autrement dit, yeux OUVERTS = paupière haute à -32 et paupière basse à +63.
-# ⚠ Correction du 28/07 : on envoyait +75 / -75, soit les SIGNES INVERSÉS — les
-# deux paupières se croisaient, ce qui explique probablement l'absence d'effet.
-EYES_UPPER_OUVERT = -32
-EYES_LOWER_OUVERT = 63
-EYES_FERME = 16     # les deux paupières se rejoignent au milieu (-32 … 63)
-
-
+# ═══════════════════════════ envoi UDP (LED) ═══════════════════════════
+# v2.9.4 : le pilotage des yeux par UDP (/api/eyes) est RETIRÉ. Aucun firmware
+# connu ne l'écoute, et une commande qui acquitte sans agir fait perdre du temps
+# à qui la trouve. Le visage passe par /api/visage et /api/regards. Le dossier
+# complet reste dans docs/CONTROLE_VISAGE_20260901.md.
 def _robot_ip_ou_409() -> str:
     ip = (link.ip if link else None) or state.robot_ip
     if not ip:
@@ -2681,83 +2810,12 @@ def _robot_ip_ou_409() -> str:
     return ip
 
 
-class EyesIn(BaseModel):
-    pos_y: float = 0.0     # gauche(-)/droite(+)
-    pos_z: float = 0.0     # bas(-)/haut(+)
-    scale: float = 1.0     # 0..2 : dilatation de l'iris
-    rot_x: float = 0.0     # 0..359 : rotation de l'iris
-    blink: float = 0.0     # 0 = ouvert, 1 = fermé
-    canal: str = "face"    # "face" (8770) ou "overlay" (8769)
-
-
-class EyesPrioriteIn(BaseModel):
-    """Pondération entre l'animation interne du robot et le canal externe.
-    Reprise du script Blender du constructeur : {cmd:set_weight_params,
-    main_weight, channel2_weight}. Hypothèse à valider sur le robot : sans
-    donner la main au canal externe, le moteur d'émotion repeint l'écran en
-    continu et écrase ce qu'on envoie."""
-    main_weight: float = 0.0
-    channel2_weight: float = 1.0
-
-
-def _trame_yeux(p: EyesIn) -> dict:
-    cy = max(-EYES_Y, min(EYES_Y, float(p.pos_y)))
-    cz = max(-EYES_Z, min(EYES_Z, float(p.pos_z)))
-    sc = max(0.0, min(2.0, float(p.scale)))
-    rot = float(p.rot_x) % 360.0
-    t = max(0.0, min(1.0, float(p.blink)))          # 0 = ouvert, 1 = fermé
-    # les paupières partent de leur position ouverte et convergent vers le milieu
-    haut = EYES_UPPER_OUVERT + t * (EYES_FERME - EYES_UPPER_OUVERT)
-    bas = EYES_LOWER_OUVERT + t * (EYES_FERME - EYES_LOWER_OUVERT)
-    return {
-        "eye_iris":  {"pos_y": cy, "pos_z": cz, "scale_y": sc, "scale_z": sc, "rot_x": rot},
-        "eye_pupil": {"pos_y": cy, "pos_z": cz, "scale_y": sc, "scale_z": sc, "rot_x": rot},
-        "eye_upper": {"pos_z": round(haut), "scale_z": 1.0},
-        "eye_lower": {"pos_z": round(bas), "scale_z": 1.0},
-    }
-
-
 def _envoie_udp(ip: str, port: int, obj: dict):
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         s.sendto(json.dumps(obj).encode("utf-8"), (ip, port))
     finally:
         s.close()
-
-
-@app.post("/api/eyes")
-async def eyes(p: EyesIn):
-    """Pose des yeux, envoyée en UDP à l'écran de la tête.
-
-    ⚠ Non confirmé sur le robot : l'UDP ne donne aucun accusé de réception, donc
-    un « ok » ici prouve seulement que la trame est partie du PC.
-    """
-    ip = _robot_ip_ou_409()
-    canal = (p.canal or "").lower()
-    port = {"overlay": EYES_OVERLAY_PORT, "face": EYES_FACE_PORT}.get(canal, EYES_UDP_PORT)
-    trame = _trame_yeux(p)
-    _envoie_udp(ip, port, trame)
-    return {"ok": True, "port": port, "envoye": trame}
-
-
-@app.post("/api/eyes/priorite")
-async def eyes_priorite(p: EyesPrioriteIn):
-    """Donne la main au canal externe sur l'écran (port 8772)."""
-    ip = _robot_ip_ou_409()
-    msg = {"cmd": "set_weight_params",
-           "main_weight": float(p.main_weight),
-           "channel2_weight": float(p.channel2_weight),
-           "timestamp": time.time()}
-    _envoie_udp(ip, EYES_WEIGHT_PORT, msg)
-    return {"ok": True, "envoye": msg}
-
-
-@app.post("/api/eyes/center")
-async def eyes_center():
-    """Recentre les yeux (regard neutre, paupières ouvertes)."""
-    ip = _robot_ip_ou_409()
-    _envoie_udp(ip, EYES_UDP_PORT, _trame_yeux(EyesIn()))
-    return {"ok": True}
 
 
 # ═══════════════════════════════ LED ═══════════════════════════════
@@ -3497,6 +3555,118 @@ async def tableau_page():
         raise HTTPException(404, "tableau.html absent du dossier du kit")
     return FileResponse(str(TABLEAU_PAGE), media_type="text/html; charset=utf-8",
                         headers={"Cache-Control": "no-store"})
+
+
+def _page_du_kit(fichier: str):
+    chemin = Path(__file__).resolve().parent / fichier
+    if not chemin.is_file():
+        raise HTTPException(404, f"{fichier} absent du dossier du kit")
+    return FileResponse(str(chemin), media_type="text/html; charset=utf-8",
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get("/editeur")
+async def editeur_page():
+    return _page_du_kit("editeur.html")
+
+
+@app.get("/miroir")
+async def miroir_page():
+    return _page_du_kit("miroir.html")
+
+
+@app.get("/coffre")
+async def coffre_page():
+    return _page_du_kit("coffre.html")
+
+
+@app.get("/pilote")
+async def pilote_page():
+    return _page_du_kit("pilote.html")
+
+
+# ── une photo de ce que voit le robot ───────────────────────────────────────
+# Le flux MJPEG du port 8080 est public et vérifié (01/09/2026). On en prend UNE
+# image et on referme. Repéré et publié d'abord par dspeers.
+@app.get("/api/camera/photo")
+async def camera_photo():
+    ip = _robot_ip_ou_409()
+    tampon = b""
+    fin = time.monotonic() + 8
+    try:
+        async with httpx.AsyncClient(timeout=6) as c:
+            async with c.stream("GET", f"http://{ip}:8080/video_stream") as r:
+                async for bloc in r.aiter_bytes():
+                    tampon += bloc
+                    a = tampon.find(b"\xff\xd8")
+                    b = tampon.find(b"\xff\xd9", a + 2) if a >= 0 else -1
+                    if b > 0:
+                        return Response(content=tampon[a:b + 2], media_type="image/jpeg",
+                                        headers={"Cache-Control": "no-store"})
+                    if len(tampon) > 4_000_000 or time.monotonic() > fin:
+                        break
+    except httpx.HTTPError as e:
+        raise HTTPException(502, f"Flux caméra injoignable : {type(e).__name__}")
+    raise HTTPException(502, "Le flux caméra n'a rendu aucune image complète.")
+
+
+# ── pilotage par une IA : autorisation, configuration, journal ──────────────
+class PiloteIn(BaseModel):
+    mouvement: bool
+
+
+@app.get("/api/pilote")
+async def pilote_etat():
+    script = str(Path(__file__).resolve().parent / "sirius_mcp.py")
+    return {"mouvement": pilote["mouvement"], "vu": pilote["vu"],
+            "journal": list(pilote["journal"]), "python": sys.executable,
+            "script": script,
+            "config": {"mcpServers": {"sirius": {"command": sys.executable,
+                                                 "args": [script]}}}}
+
+
+@app.post("/api/pilote")
+async def pilote_regle(p: PiloteIn):
+    pilote["mouvement"] = bool(p.mouvement)
+    return {"mouvement": pilote["mouvement"]}
+
+
+# ── ce que les modules v2.9.4 empruntent au helper ──────────────────────────
+async def _ctx_attitude(charge: dict) -> bool:
+    try:
+        r = await link.request(CMD_ATTITUDE, charge, timeout=1.5)
+        return bool(r.get("success"))
+    except Exception:
+        return False
+
+
+async def _ctx_plateau(actif: bool):
+    return await plateau_regle(PlateauIn(actif=actif, detection=True, posture=actif))
+
+
+async def _ctx_preparer():
+    await link.request(CMD_VISION, {"enabled": True})
+    return await set_posture(PostureIn(posture="stand"))
+
+
+async def _ctx_visage_jouer(chemin: str, boucle: bool):
+    return await visage_jouer(VisageIn(chemin=chemin, boucle=boucle))
+
+
+app.add_middleware(GardeOrigine)      # le dernier ajouté passe en premier
+
+_CTX = types.SimpleNamespace(
+    version=VERSION, robot_ip=lambda: _robot_ip_ou_409(), ssh=_ssh,
+    ros_env=_ROS_ENV,
+    ssh_args=_ssh_args, ssh_envoie=_ssh_envoie, visage_jouer=_ctx_visage_jouer,
+    attitude=_ctx_attitude, plateau=_ctx_plateau, preparer=_ctx_preparer,
+    limites={"yaw": 0.42, "pitch": 0.33},     # sous HEAD_LIMITS
+    securite=lambda: bool(state.safety["tripped"]),
+    connecte=lambda: bool(state.connected),
+    repos=lambda: bool(state.repos.get("actif")),
+    plateau_actif=lambda: bool(state.plateau.get("actif")))
+for _mod in _MODULES.values():
+    _mod.brancher(app, _CTX)
 
 
 # ═══════════════════ interface web servie par le helper ═══════════════════

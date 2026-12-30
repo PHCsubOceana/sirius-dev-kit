@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Éditeur d'actions — Studio 360</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+  :root {
+    color-scheme: dark;
+    --plane:#0b0d10; --surface-1:#141619; --surface-2:#1c2026; --surface-3:#232830;
+    --text-primary:#fff; --text-secondary:#b4bcc8; --text-muted:#7d8794;
+    --border:#ffffff17; --border-strong:#ffffff29;
+    --accent:#22d3ee; --accent-fill:#18a5c4; --accent-soft:#22d3ee1f;
+    --good:#0ca30c; --warning:#fab219; --critical:#d03b3b;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --plane:#f2f4f6; --surface-1:#fcfcfb; --surface-2:#f1f2f4; --surface-3:#e7e9ec;
+    --text-primary:#0b0b0b; --text-secondary:#52514e; --text-muted:#6b7280;
+    --border:#0b0b0b1c; --border-strong:#0b0b0b33;
+    --accent:#0891b2; --accent-fill:#0891b2; --accent-soft:#0891b21a;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--plane); color:var(--text-primary);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+           padding:14px 18px; background:var(--surface-1); border-bottom:1px solid var(--border); }
+  .logo { width:34px;height:34px;border-radius:9px;background:var(--accent-soft);
+          display:grid;place-items:center;color:var(--accent);flex:none; }
+  h1 { font-size:17px; margin:0; font-weight:650; }
+  .sub { color:var(--text-muted); font-size:12px; }
+  .spacer { flex:1 1 auto; }
+  a.link { color:var(--accent); text-decoration:none; font-size:13px; font-weight:600; margin-left:4px; }
+  a.link:hover { text-decoration:underline; }
+  .chip { display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+          background:var(--surface-2);border:1px solid var(--border);font-size:13px;color:var(--text-secondary); }
+  .dot { width:8px;height:8px;border-radius:50%;background:var(--text-muted);flex:none; }
+  main { padding:16px; max-width:1000px; margin:0 auto; }
+  .banner { display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:11px;
+            background:color-mix(in srgb, var(--accent) 10%, var(--surface-1));
+            border:1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+            margin-bottom:16px; font-size:13.5px; color:var(--text-secondary); }
+  .banner b { color:var(--text-primary); } .banner .ico { color:var(--accent); flex:none; }
+  .card { background:var(--surface-1);border:1px solid var(--border);border-radius:13px;padding:15px;margin-bottom:16px; }
+  .card h2 { font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);
+             margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:9px;flex-wrap:wrap; }
+  button { font:inherit;font-weight:600;border-radius:10px;cursor:pointer;padding:9px 14px;
+           border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text-primary);min-height:40px; }
+  button:hover:not(:disabled){ background:var(--surface-3); }
+  button.primary { background:var(--accent-fill);border-color:transparent;color:#04161b; }
+  button:disabled { opacity:.5; cursor:default; }
+  .tuiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  @media (max-width:520px){ .tuiles{ grid-template-columns:1fr; } }
+  .tuile { background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px;
+           display:flex;flex-direction:column;gap:6px;min-height:132px; }
+  .tuile .nom { font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);font-weight:600; }
+  .tuile .val { font-size:38px;line-height:1.05;font-weight:680;font-variant-numeric:tabular-nums; }
+  .tuile .etat { font-size:12.5px;color:var(--text-muted); }
+  .tuile.vu { border-color:color-mix(in srgb,var(--good) 55%,transparent);
+              background:color-mix(in srgb,var(--good) 10%,var(--surface-2)); }
+  .tuile.vu .val { color:var(--good); }
+  .tuile.hs { border-color:color-mix(in srgb,var(--critical) 45%,transparent); }
+  .tuile.hs .val { color:var(--critical); }
+  table { width:100%;border-collapse:collapse;font-size:13.5px; }
+  th,td { text-align:left;padding:8px 10px;border-bottom:1px solid var(--border); }
+  th { color:var(--text-muted);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600; }
+  td.num { text-align:right;font-variant-numeric:tabular-nums; }
+  .frais { color:var(--good);font-weight:600; }
+  .perime { color:var(--warning);font-weight:600; }
+  .hint { color:var(--text-muted);font-size:12.5px;margin-top:8px; }
+  .row { display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px; }
+  code { background:var(--surface-3);padding:1px 5px;border-radius:5px;font-size:12.5px; }
+  footer { text-align:center;color:var(--text-muted);font-size:11.5px;padding:22px 16px 30px; }
+  body.embed > header, body.embed footer { display:none; } body.embed main { padding:0; }
+  select, input[type=text] { font:inherit; padding:8px 10px; border-radius:9px; min-height:40px;
+      border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text-primary); }
+  input[type=range] { accent-color:var(--accent); width:100%; }
+  .reg { display:grid; grid-template-columns:minmax(110px,150px) 1fr 58px; gap:10px; align-items:center;
+         font-size:13px; color:var(--text-secondary); margin:7px 0; }
+  .reg .v { text-align:right; font-variant-numeric:tabular-nums; color:var(--text-primary); font-weight:600; }
+  .coche { display:flex; gap:9px; align-items:flex-start; font-size:13.5px; color:var(--text-secondary); margin:9px 0; }
+  .coche input { margin-top:4px; flex:none; }
+  .deux { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px; }
+  .deux > .card { margin-bottom:0; } .deux { margin-bottom:16px; }
+  button.stop { background:var(--critical); border-color:transparent; color:#fff; }
+  .attention { border-color:color-mix(in srgb,var(--warning) 45%,transparent);
+               background:color-mix(in srgb,var(--warning) 10%,var(--surface-1)); }
+  .attention .ico { color:var(--warning); }
+  .bon { color:var(--good); } .mauvais { color:var(--critical); }
+  .hint { overflow-wrap:anywhere; }
+  .sens { font-style:normal; color:var(--accent); }
+  .frise { display:flex; gap:8px; overflow-x:auto; padding:12px 2px; }
+  .pose { flex:none; display:flex; flex-direction:column; gap:4px; align-items:flex-start; min-width:88px; padding:9px 11px; }
+  .pose.ici { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); } .pose i { width:100%; height:6px; border-radius:4px; } .pose small { color:var(--text-secondary); }
+  #vue { width:100%; max-width:440px; display:block; margin:0 auto; }
+  input[type=color] { width:52px; height:34px; padding:2px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<script src="/i18n.js"></script>
+<header>
+  <div class="logo">⌇</div>
+  <div><h1 data-i18n="titre">Éditeur d'actions</h1><div class="sub" data-i18n="soustitre">Studio 360 pour Sirius — projet indépendant</div></div>
+  <div class="spacer"></div>
+  <a class="link" href="/" target="_top" data-i18n="nav.principale">← Interface principale</a>
+  <a class="link" href="/accueil" target="_top" data-i18n="nav.outils">Tous les outils</a>
+  <span class="chip"><i class="dot" id="dot-link"></i><span id="lbl-link" data-i18n="lien.attente">liaison…</span></span>
+  <button id="langue" title="Switch to English" style="min-height:34px;padding:6px 10px">EN</button>
+  <button id="theme" data-i18n-attr="title:aide.theme" title="Thème" style="min-height:34px;padding:6px 10px">◐</button>
+</header>
+<main>
+
+  <div class="banner"><span class="ico">ⓘ</span><div data-i18n-html="bandeau"><b>Composez un mouvement pose par pose.</b>
+    Vous réglez des poses, le kit calcule le passage de l'une à l'autre et fabrique une vraie action, au format du robot.
+    Les pattes restent plantées : pas de marche, pas de saut.</div></div>
+  <section class="card"><h2 data-i18n="c.poses">Poses</h2>
+    <div class="row"><select id="projets"></select><button id="nouveau" type="button" data-i18n="b.nouveau">Nouveau</button>
+      <button id="effacer" type="button" data-i18n="b.effacer" hidden>Supprimer du PC</button></div>
+    <div class="frise" id="frise"></div>
+    <div class="row"><button id="ajoute" type="button" data-i18n="b.ajoute">+ Ajouter une pose</button><button id="double" type="button" data-i18n="b.double">Dupliquer</button>
+      <button id="gauche" type="button" data-i18n-attr="title:b.avant" title="Déplacer avant">←</button><button id="droite" type="button" data-i18n-attr="title:b.apres" title="Déplacer après">→</button>
+      <button id="ote" type="button" data-i18n="b.ote">Retirer</button></div>
+  </section>
+  <div class="deux">
+  <section class="card"><h2 id="t-pose"></h2>
+    <div id="axes"></div>
+    <div class="reg"><span data-i18n="a.duree">Pour y arriver</span><input type="range" id="duree" min="100" max="3000" step="50"><span class="v" id="v-duree"></span></div>
+    <div class="reg"><span data-i18n="a.tenue">Tenir la pose</span><input type="range" id="tenue" min="0" max="3000" step="50"><span class="v" id="v-tenue"></span></div>
+    <div class="row" style="margin-top:10px"><label class="hint" data-i18n="a.ltete" for="l-tete">Lumière tête</label><input type="color" id="l-tete">
+      <label class="hint" data-i18n="a.ldos" for="l-dos">Lumière dos</label><input type="color" id="l-dos">
+      <button id="zero" type="button" data-i18n="b.zero">Remettre droit</button></div>
+  </section>
+  <section class="card"><h2 data-i18n="c.vue">Aperçu</h2>
+    <svg id="vue" viewBox="0 0 320 250" role="img"></svg>
+    <div class="row"><button id="lire" type="button" data-i18n="b.lire">Voir le mouvement</button><span class="hint" id="temps"></span></div>
+    <div class="hint" data-i18n="vue.aide">Schéma indicatif, vu de côté puis de dessus. Le sens de la tête n'est pas encore vérifié sur le robot.</div>
+  </section></div>
+  <section class="card"><h2 data-i18n="c.robot">Vers le robot</h2>
+    <div class="row"><label for="nom" class="hint" data-i18n="a.nom">Nom</label><input type="text" id="nom" maxlength="24" value="mon_action" style="width:190px">
+      <button id="fabrique" class="primary" type="button" data-i18n="b.fabrique">1. Fabriquer</button>
+      <button id="depose" type="button" data-i18n="b.depose" disabled>2. Envoyer au robot</button></div>
+    <label class="coche"><input type="checkbox" id="ok"><span data-i18n="ok">Le robot est au sol, debout, dégagé de tous les côtés.</span></label>
+    <div class="row"><button id="debout" type="button" data-i18n="b.debout" disabled>Mettre debout</button>
+      <button id="joue" type="button" data-i18n="b.joue" disabled>3. Jouer</button>
+      <button id="stop" class="stop" type="button" data-i18n="b.stop">Arrêt immédiat</button>
+      <button id="telecharge" type="button" data-i18n="b.telecharge" disabled>Télécharger l'action</button>
+      <button id="retire" type="button" data-i18n="b.retire" disabled>Retirer du robot</button></div>
+    <div class="hint" id="etat"></div>
+    <div class="hint" data-i18n="aide.bornes">Les amplitudes et les vitesses sont limitées à celles relevées sur seize actions d'origine. Une pose demandée trop vite est ralentie, et on vous le dit.</div>
+  </section>
+
+  <footer data-i18n="pied">Studio 360 pour Sirius — projet indépendant d'explorations360, sans lien avec Hengbot.</footer>
+</main>
+<script>
+"use strict";
+if (window.self !== window.top) document.body.classList.add("embed");
+const $ = (s) => document.querySelector(s);
+(function(){ const k="sirius.theme";
+  const res=(v)=>(v==="auto"||v==="system")?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):v;
+  const app=()=>{let v=null;try{v=new URLSearchParams(location.search).get("theme")||localStorage.getItem(k);}catch(e){}
+    const t=res(v); if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;};
+  app(); addEventListener("storage",e=>{if(e.key===k)app();});
+  $("#theme").onclick=()=>{const el=document.documentElement;const t=el.dataset.theme==="light"?"dark":"light";
+    el.dataset.theme=t;try{localStorage.setItem(k,t);}catch(e){}};
+})();
+const DICO = {
+  fr: {
+    "lien.attente": "liaison…", "lien.connecte": "robot connecté", "lien.deconnecte": "robot déconnecté",
+    "msg.injoignable": "helper injoignable", "msg.encours": "en cours…",
+    "x.tran_x": "Avancer / reculer",
+    "x.tran_y": "Décaler de côté",
+    "x.tran_z": "Hauteur",
+    "x.roll": "Pencher de côté",
+    "x.pitch": "Plonger / se cabrer",
+    "x.yaw": "Tourner le corps",
+    "x.tete_pitch": "Tête haut / bas",
+    "x.tete_yaw": "Tête de côté",
+    "s.tran_x-": "arrière",
+    "s.tran_x+": "avant",
+    "s.tran_y-": "droite",
+    "s.tran_y+": "gauche",
+    "s.tran_z-": "bas",
+    "s.tran_z+": "haut",
+    "s.roll-": "gauche",
+    "s.roll+": "droite",
+    "s.pitch-": "cabré",
+    "s.pitch+": "plongé",
+    "s.yaw-": "droite",
+    "s.yaw+": "gauche",
+    "u.mm": " mm",
+    "u.s": " s",
+    "m.pose": "Pose ",
+    "m.exemple": "Exemples",
+    "m.mes": "Mes actions",
+    "m.vide": "— ouvrir —",
+    "ex.salut": "Révérence",
+    "ex.non": "Non non non",
+    "ex.danse": "Petite danse",
+    "ex.etire": "Étirement",
+    "m.fait": "Action fabriquée : ",
+    "m.ralenti": " Poses ralenties : ",
+    "m.retour": "retour",
+    "m.borne": " Certaines valeurs dépassaient les limites et ont été ramenées dedans.",
+    "m.depose": "Action envoyée. Elle ne joue pas toute seule.",
+    "m.joue": "Le robot joue l'action.",
+    "m.retire": "Action retirée du robot. La copie du PC reste.",
+    "m.efface": "Supprimée du PC.",
+    "m.nom": "Un nom simple : lettres sans accent, chiffres et tirets bas.",
+    "m.stop": "Arrêt confirmé.",
+    "m.stopko": "Arrêt non confirmé : vérifiez le robot.",
+    "m.max": "Soixante poses au plus.",
+    "m.debout": "Demande envoyée, attendez qu'il soit stable.",
+    "v.cote": "de côté",
+    "v.dessus": "de dessus",
+  },
+  en: {
+    "soustitre": "Studio 360 for Sirius — independent project", "nav.principale": "← Main interface",
+    "nav.outils": "All tools", "aide.theme": "Theme",
+    "pied": "Studio 360 for Sirius — an independent project by explorations360, not affiliated with Hengbot.",
+    "lien.attente": "link…", "lien.connecte": "robot connected", "lien.deconnecte": "robot disconnected",
+    "msg.injoignable": "helper unreachable", "msg.encours": "working…",
+    "titre": "Action editor",
+    "bandeau": "<b>Build a movement pose by pose.</b> You set the poses, the kit works out how to get from one to the next and builds a real action in the robot's own format. The feet stay planted: no walking, no jumping.",
+    "c.poses": "Poses",
+    "b.nouveau": "New",
+    "b.effacer": "Delete from PC",
+    "b.ajoute": "+ Add a pose",
+    "b.double": "Duplicate",
+    "b.avant": "Move earlier",
+    "b.apres": "Move later",
+    "b.ote": "Remove",
+    "a.duree": "Time to reach it",
+    "a.tenue": "Hold the pose",
+    "a.ltete": "Head light",
+    "a.ldos": "Back light",
+    "b.zero": "Straighten up",
+    "c.vue": "Preview",
+    "b.lire": "See the movement",
+    "vue.aide": "Indicative sketch, from the side then from above. The head's direction is not verified on the robot yet.",
+    "c.robot": "To the robot",
+    "a.nom": "Name",
+    "b.fabrique": "1. Build",
+    "b.depose": "2. Send to the robot",
+    "ok": "The robot is on the floor, standing, with clear space on all sides.",
+    "b.debout": "Stand up",
+    "b.joue": "3. Play",
+    "b.stop": "Stop now",
+    "b.telecharge": "Download the action",
+    "b.retire": "Remove from the robot",
+    "aide.bornes": "Ranges and speeds are limited to those measured on sixteen original actions. A pose asked for too fast is slowed down, and you are told.",
+    "x.tran_x": "Forward / back",
+    "x.tran_y": "Shift sideways",
+    "x.tran_z": "Height",
+    "x.roll": "Lean sideways",
+    "x.pitch": "Dip / rear up",
+    "x.yaw": "Turn the body",
+    "x.tete_pitch": "Head up / down",
+    "x.tete_yaw": "Head sideways",
+    "s.tran_x-": "back",
+    "s.tran_x+": "forward",
+    "s.tran_y-": "right",
+    "s.tran_y+": "left",
+    "s.tran_z-": "low",
+    "s.tran_z+": "high",
+    "s.roll-": "left",
+    "s.roll+": "right",
+    "s.pitch-": "up",
+    "s.pitch+": "down",
+    "s.yaw-": "right",
+    "s.yaw+": "left",
+    "u.mm": " mm",
+    "u.s": " s",
+    "m.pose": "Pose ",
+    "m.exemple": "Examples",
+    "m.mes": "My actions",
+    "m.vide": "— open —",
+    "ex.salut": "Bow",
+    "ex.non": "No no no",
+    "ex.danse": "Little dance",
+    "ex.etire": "Stretch",
+    "m.fait": "Action built: ",
+    "m.ralenti": " Slowed-down poses: ",
+    "m.retour": "return",
+    "m.borne": " Some values were beyond the limits and were brought back inside.",
+    "m.depose": "Action sent. It does not play by itself.",
+    "m.joue": "The robot is playing the action.",
+    "m.retire": "Action removed from the robot. The copy on the PC stays.",
+    "m.efface": "Deleted from the PC.",
+    "m.nom": "A simple name: unaccented letters, digits and underscores.",
+    "m.stop": "Stop confirmed.",
+    "m.stopko": "Stop not confirmed: check the robot.",
+    "m.max": "Sixty poses at most.",
+    "m.debout": "Request sent, wait until it is steady.",
+    "v.cote": "side",
+    "v.dessus": "top",
+  }
+};
+/* Le dictionnaire est charge AVANT tout code de la page (verif_coherence.py). */
+S360.charge(DICO);
+
+/* Tout texte ecrit par le script passe par dire() : il est ainsi repose dans la
+   bonne langue quand on bascule, au lieu de rester dans l'ancienne. */
+const DITS = new Map();
+function dire(sel, f, classe){ DITS.set(sel, [f, classe||""]); const e=$(sel);
+  e.textContent = f ? f() : ""; e.classList.remove("bon","mauvais"); if(classe) e.classList.add(classe); }
+function redire(){ DITS.forEach(([f,c],s)=>dire(s,f,c)); }
+const nb = (x,d) => Number(x).toLocaleString(S360.langue==="en"?"en-GB":"fr-FR",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});
+async function api(methode, route, corps){
+  let r; try { r = await fetch(route,{method:methode,cache:"no-store",
+      headers:corps===undefined?{}:{"Content-Type":"application/json"},
+      body:corps===undefined?undefined:JSON.stringify(corps)}); }
+  catch(e){ throw new Error(S360.t("msg.injoignable")); }
+  let j=null; try { j = await r.json(); } catch(e){}
+  if(!r.ok){ let d=(j && typeof j.detail==="string" && j.detail) || ("HTTP "+r.status);
+    try{ const k=JSON.parse(d); if(k && k.error) d=String(k.error); }catch(e){} throw new Error(d); }
+  return j; }
+async function ping(){ try{ const j=await api("GET","/api/status"); const c=!!j.connected;
+    $("#dot-link").style.background=c?"var(--good)":"var(--critical)";
+    $("#lbl-link").textContent=c?S360.t("lien.connecte"):S360.t("lien.deconnecte"); }
+  catch(e){ $("#dot-link").style.background="var(--critical)"; $("#lbl-link").textContent=S360.t("msg.injoignable"); } }
+
+const AXES=["tran_x","tran_y","tran_z","roll","pitch","yaw","tete_pitch","tete_yaw"], MM=a=>a.startsWith("tran"), RD=180/Math.PI;
+let DOM={tran_x:[-8,10],tran_y:[-9,9],tran_z:[-27,8],roll:[-.27,.27],pitch:[-.42,.45],yaw:[-.3,.3],tete_pitch:[-.55,.55],tete_yaw:[-.6,.6]};
+const cle=(pose,duree_ms=600,tenue_ms=0,tete=[56,189,248],dos=[56,189,248])=>({pose:Object.assign(Object.fromEntries(AXES.map(a=>[a,0])),pose),duree_ms,tenue_ms,tete:[...tete],dos:[...dos]});
+const EX={ salut:()=>[cle({tran_z:-14,pitch:.36},900,500,[250,204,21],[250,204,21]),cle({},700)],
+  non:()=>[cle({yaw:.2},400),cle({yaw:-.2},600),cle({yaw:.2},600),cle({yaw:-.2},600)].map(c=>(c.tete=[239,68,68],c.dos=[239,68,68],c)),
+  danse:()=>[cle({roll:.2,tran_z:-12},400,0,[236,72,153],[34,211,238]),cle({roll:-.2,tran_z:4},400,0,[34,211,238],[236,72,153]),cle({roll:.2,tran_z:-12,yaw:.15},400,0,[163,230,53],[250,204,21]),cle({roll:-.2,tran_z:4,yaw:-.15},500,0,[250,204,21],[163,230,53])],
+  etire:()=>[cle({pitch:.4,tran_z:-20,tran_x:-6},1400,700,[52,211,153],[52,211,153]),cle({pitch:-.35,tran_x:8},1600,700,[52,211,153],[52,211,153])] };
+let cles=EX.salut(), n=0, fait=null, projets=[], lecture=null;
+const hex=c=>"#"+c.map(x=>x.toString(16).padStart(2,"0")).join(""), rvb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const lib=a=>S360.t("x."+a), sec=ms=>nb(ms/1000,2)+S360.t("u.s");
+function valeur(a,v){ const x=MM(a)?nb(v)+S360.t("u.mm"):Math.round(v*RD)+"°"; return x.replace("-0","0"); }
+/* ── aperçu : corps vu de côté et de dessus, pattes plantées ── */
+function croquis(p,c){ const R=v=>v*RD, g=hex(c?c.tete:cles[n].tete), d=hex(c?c.dos:cles[n].dos), dx=-p.tran_x*1.2, cz=78-p.tran_z*1.0;
+  $("#vue").innerHTML=`<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <line x1="20" x2="300" y1="132" y2="132" stroke="var(--border-strong)"/>
+   ${[[-48,-62],[48,34]].map(([x,pied])=>{ const a=p.pitch*-1, X=160+dx+x*Math.cos(a), Y=cz+x*Math.sin(a)+8, F=160+pied+14; const gx=(X+F)/2+13, gy=(Y+130)/2; return `<polyline points="${X},${Y} ${gx},${gy} ${F},130" stroke="var(--text-secondary)" stroke-width="8"/>`; }).join("")}
+   <g transform="translate(${160+dx} ${cz}) rotate(${-R(p.pitch)})"><rect x="-62" y="-15" width="124" height="28" rx="13" fill="var(--surface-3)" stroke="var(--text-secondary)" stroke-width="2"/><rect x="-22" y="-12" width="44" height="6" rx="3" fill="${d}"/>
+   <g transform="translate(-66 -14) rotate(${-R(p.tete_pitch)})"><rect x="-32" y="-25" width="42" height="36" rx="11" fill="var(--surface-2)" stroke="var(--text-secondary)" stroke-width="2"/><circle cx="-21" cy="-8" r="5" fill="${g}"/></g></g>
+   <g transform="translate(160 192)">${[[-48,-27],[-48,27],[48,-27],[48,27]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="var(--text-muted,#888)"/>`).join("")}
+   <g transform="translate(${dx} ${p.tran_y*1.2}) rotate(${-R(p.yaw)})"><rect x="-62" y="${-17*Math.cos(p.roll)}" width="124" height="${34*Math.cos(p.roll)}" rx="12" fill="var(--surface-3)" stroke="var(--text-secondary)" stroke-width="2"/><rect x="-22" y="${-3-p.roll*45}" width="44" height="6" rx="3" fill="${d}"/>
+   <g transform="translate(-64 0) rotate(${-R(p.tete_yaw)})"><rect x="-32" y="-16" width="38" height="32" rx="11" fill="var(--surface-2)" stroke="var(--text-secondary)" stroke-width="2"/><circle cx="-24" cy="-7" r="3.5" fill="${g}"/><circle cx="-24" cy="7" r="3.5" fill="${g}"/></g></g></g></g>
+   <text x="20" y="22" fill="var(--text-secondary)" font-size="11">${S360.t("v.cote")}</text><text x="20" y="152" fill="var(--text-secondary)" font-size="11">${S360.t("v.dessus")}</text>`; }
+function joueApercu(){ cancelAnimationFrame(lecture); const zero=Object.fromEntries(AXES.map(a=>[a,0])), suite=[...cles,{...cles[cles.length-1],pose:zero,duree_ms:600,tenue_ms:200}], T=suite.reduce((s,c)=>s+c.duree_ms+c.tenue_ms,0), d=performance.now();
+  (function pas(t){ let ms=t-d, pre=zero; if(ms>=T){ dire("#temps",null); croquis(cles[n].pose); return; } dire("#temps",()=>sec(Math.max(0,ms)));
+    for(const c of suite){ if(ms<c.duree_ms+c.tenue_ms){ const u=Math.min(1,Math.max(0,ms/c.duree_ms)), k=u*u*(3-2*u); croquis(Object.fromEntries(AXES.map(a=>[a,pre[a]+(c.pose[a]-pre[a])*k])),c); break; } ms-=c.duree_ms+c.tenue_ms; pre=c.pose; }
+    lecture=requestAnimationFrame(pas); })(d); }
+function change(){ fait=null; etats(); }
+function etats(){ const o=$("#ok").checked; $("#depose").disabled=$("#telecharge").disabled=$("#retire").disabled=!fait; $("#debout").disabled=!o; $("#joue").disabled=!(o&&fait&&fait.envoye); $("#ote").disabled=cles.length<2; $("#gauche").disabled=n<1; $("#droite").disabled=n>=cles.length-1; }
+function frise(){ const F=$("#frise"); F.textContent=""; cles.forEach((c,i)=>{ const b=document.createElement("button"); b.type="button"; b.className="pose"+(i===n?" ici":""); b.setAttribute("aria-pressed",i===n);
+    const p=document.createElement("i"); p.style.background="linear-gradient(90deg,"+hex(c.tete)+" 50%,"+hex(c.dos)+" 50%)"; const t=document.createElement("b"); t.textContent=S360.t("m.pose")+(i+1); const s=document.createElement("small"); s.textContent=sec(c.duree_ms+c.tenue_ms);
+    b.append(p,t,s); b.onclick=()=>{n=i;tout();}; F.appendChild(b); }); }
+function construitAxes(){ const H=$("#axes"); H.textContent=""; AXES.forEach(a=>{ const d=document.createElement("div"); d.className="reg"; const l=document.createElement("label"); l.textContent=lib(a); l.htmlFor="a-"+a; const q=document.createElement("em"); q.id="s-"+a; q.className="sens"; l.appendChild(q);
+    const r=document.createElement("input"); r.type="range"; r.id="a-"+a; r.min=DOM[a][0]; r.max=DOM[a][1]; r.step=MM(a)?.5:.005; const v=document.createElement("span"); v.className="v"; v.id="v-"+a;
+    r.oninput=()=>{ let x=+r.value; if(Math.abs(x)<(MM(a)?.6:.012)) x=0; cles[n].pose[a]=x; montre(a); croquis(cles[n].pose); change(); }; d.append(l,r,v); H.appendChild(d); }); }
+function montre(a){ const v=cles[n].pose[a], tete=a.startsWith("tete"); $("#a-"+a).value=v; $("#v-"+a).textContent=valeur(a,v); $("#s-"+a).textContent=(!tete&&v)?" · "+S360.t("s."+a+(v>0?"+":"-")):""; }
+function tout(){ cancelAnimationFrame(lecture); dire("#temps",null); n=Math.min(n,cles.length-1); const c=cles[n]; frise(); AXES.forEach(montre); $("#t-pose").textContent=S360.t("m.pose")+(n+1);
+  $("#duree").value=c.duree_ms; $("#tenue").value=c.tenue_ms; $("#v-duree").textContent=sec(c.duree_ms); $("#v-tenue").textContent=sec(c.tenue_ms); $("#l-tete").value=hex(c.tete); $("#l-dos").value=hex(c.dos); croquis(c.pose); etats(); }
+$("#duree").oninput=e=>{cles[n].duree_ms=+e.target.value;change();tout();}; $("#tenue").oninput=e=>{cles[n].tenue_ms=+e.target.value;change();tout();};
+$("#l-tete").oninput=e=>{cles[n].tete=rvb(e.target.value);change();frise();croquis(cles[n].pose);}; $("#l-dos").oninput=e=>{cles[n].dos=rvb(e.target.value);change();frise();croquis(cles[n].pose);};
+$("#zero").onclick=()=>{cles[n].pose=cle({}).pose;change();tout();};
+const plein=()=>{ if(cles.length<60) return false; dire("#etat",()=>S360.t("m.max"),"mauvais"); return true; };
+$("#ajoute").onclick=()=>{ if(plein())return; const c=cles[n]; cles.splice(n+1,0,cle({},600,0,c.tete,c.dos)); n++; change(); tout(); };
+$("#double").onclick=()=>{ if(plein())return; cles.splice(n+1,0,JSON.parse(JSON.stringify(cles[n]))); n++; change(); tout(); };
+$("#ote").onclick=()=>{ if(cles.length>1){ cles.splice(n,1); n=Math.max(0,n-1); change(); tout(); } };
+$("#gauche").onclick=()=>{ [cles[n-1],cles[n]]=[cles[n],cles[n-1]]; n--; change(); tout(); }; $("#droite").onclick=()=>{ [cles[n+1],cles[n]]=[cles[n],cles[n+1]]; n++; change(); tout(); };
+$("#nouveau").onclick=()=>{ cles=[cle({})]; n=0; $("#nom").value="mon_action"; $("#projets").value=""; $("#effacer").hidden=true; change(); tout(); };
+$("#lire").onclick=joueApercu; $("#ok").onchange=etats; $("#nom").oninput=change;
+function peintProjets(v){ const s=$("#projets"); v=v===undefined?s.value:v; s.textContent=""; s.add(new Option(S360.t("m.vide"),""));
+  const g=(t,l)=>{ if(!l.length)return; const o=document.createElement("optgroup"); o.label=t; l.forEach(([a,b])=>o.appendChild(new Option(a,b))); s.appendChild(o); };
+  g(S360.t("m.exemple"),Object.keys(EX).map(k=>[S360.t("ex."+k),"ex:"+k])); g(S360.t("m.mes"),projets.map(p=>[p.nom.replace(/^s360_/,""),p.nom])); s.value=v; $("#effacer").hidden=!v||v.startsWith("ex:"); }
+async function litProjets(v){ try{ const j=await api("GET","/api/editeur"); DOM=j.domaine; projets=j.projets; peintProjets(v); }catch(e){} }
+$("#projets").onchange=async e=>{ const v=e.target.value; if(!v)return; $("#effacer").hidden=v.startsWith("ex:");
+  try{ if(v.startsWith("ex:")){ cles=EX[v.slice(3)](); $("#nom").value={salut:"reverence",non:"non",danse:"danse",etire:"etirement"}[v.slice(3)]; }
+    else { const j=await api("GET","/api/editeur/projet/"+v); cles=j.cles.map(c=>({...cle({}),...c,pose:{...cle({}).pose,...c.pose}})); $("#nom").value=v.replace(/^s360_/,""); } n=0; change(); tout(); dire("#etat",null); }catch(x){ dire("#etat",()=>x.message,"mauvais"); } };
+$("#effacer").onclick=async()=>{ const v=$("#projets").value; if(!v||v.startsWith("ex:"))return; try{ await api("DELETE","/api/editeur/projet/"+v); change(); await litProjets(""); dire("#etat",()=>S360.t("m.efface")); }catch(e){ dire("#etat",()=>e.message,"mauvais"); } };
+async function tente(f){ dire("#etat",()=>S360.t("msg.encours")); try{ await f(); }catch(e){ dire("#etat",()=>e.message,"mauvais"); } etats(); }
+$("#fabrique").onclick=()=>{ const nom=$("#nom").value.trim().toLowerCase(); if(!/^[a-z0-9_]{1,24}$/.test(nom)){ dire("#etat",()=>S360.t("m.nom"),"mauvais"); return; }
+  tente(async()=>{ const j=await api("POST","/api/editeur/fabriquer",{nom,cles}); fait={nom:j.nom,envoye:false}; await litProjets(j.nom);
+    dire("#etat",()=>S360.t("m.fait")+nb(j.duree_s,1)+S360.t("u.s")+"."+(j.allongees.length?S360.t("m.ralenti")+j.allongees.map(a=>(a.cle===null?S360.t("m.retour"):a.cle)+" ("+sec(a.a_ms)+")").join(", ")+".":"")+(Object.keys(j.bornes).length?S360.t("m.borne"):""),"bon"); }); };
+$("#depose").onclick=()=>tente(async()=>{ await api("POST","/api/editeur/deposer",{nom:fait.nom}); fait.envoye=true; dire("#etat",()=>S360.t("m.depose"),"bon"); });
+$("#debout").onclick=()=>tente(async()=>{ await api("POST","/api/reveil_debout",{}); dire("#etat",()=>S360.t("m.debout")); });
+$("#joue").onclick=()=>tente(async()=>{ await api("POST","/api/action/play_ex",{name:fait.nom}); dire("#etat",()=>S360.t("m.joue"),"bon"); });
+$("#stop").onclick=()=>tente(async()=>{ const j=await api("POST","/api/stop",{}); dire("#etat",()=>j.ok?S360.t("m.stop"):S360.t("m.stopko"),j.ok?"bon":"mauvais"); });
+$("#retire").onclick=()=>tente(async()=>{ await api("POST","/api/editeur/retirer",{nom:fait.nom}); fait.envoye=false; dire("#etat",()=>S360.t("m.retire")); });
+$("#telecharge").onclick=()=>{ const a=document.createElement("a"); a.href="/api/editeur/telecharger/"+fait.nom; a.download=""; a.click(); };
+construitAxes(); peintProjets("ex:salut"); $("#nom").value="reverence"; tout(); litProjets("ex:salut");
+function apres(){ construitAxes(); peintProjets(); tout(); }
+
+S360.init(DICO, () => { redire(); ping(); if (typeof apres === "function") apres(); });
+setInterval(ping, 3000);
+</script>
+</body>
+</html>

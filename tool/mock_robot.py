@@ -70,7 +70,7 @@ repère 640 × 360 du modèle), afin que les compteurs vision et l'onglet Systè
 soient démontrables sans robot.
 """
 
-import argparse, asyncio, json, math, random, time
+import argparse, asyncio, json, math, os, random, time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -161,6 +161,7 @@ class Sim:
         self.pending_welcome = False
         # "muettes" (défaut, cas réel : les 4 sondes renvoient 0) | "parlantes"
         self.motor_temps_mode = motor_temps
+        self.t_vis, self.pen_vis, self.ava_vis = time.time(), 0.0, 0.0
         self.phase_vis = 0.0             # phase du déplacement de la personne simulée
         self.paused = True
         self.stall = stall          # scénario de blocage pour tester le coupe-circuit
@@ -274,11 +275,44 @@ class Sim:
             dets.append({"class_id": 2, "class_name": "face", "type": "face",
                          "confidence": 0.91,
                          "rect": {"x": int(cx - 14), "y": 18, "width": 28, "height": 34}})
-        pts = [{"x": int(cx + random.uniform(-40, 40)),
-                "y": int(60 + i * 12), "score": round(random.uniform(0.5, 0.95), 3)}
-               for i in range(14)]
+        # Squelette plausible (ordre COCO, 19 points) d'une personne en volume,
+        # projeté par une caméra QUI EST SUR LE ROBOT : s'il tourne, toute
+        # l'image défile. Sans cela, le Miroir paraissait bon ici et oscillait
+        # sur la machine (30/12/2026). Scénario : 12 s droit, penché à un bord,
+        # à l'autre, droit, penché en avant, droit — repris à zéro à chaque
+        # demande d'allumage de la vision.
+        t = time.time() - self.t_vis
+        u = (t - 12) % 16 if t > 12 else -1
+        cote = 0.30 if 0 <= u < 3 else -0.30 if 3 <= u < 6 else 0.0
+        avant = 0.70 if 9 <= u < 12 else 0.0
+        self.pen_vis += 0.12 * (cote - self.pen_vis)
+        self.ava_vis += 0.12 * (avant - self.ava_vis)
+        g = lambda: random.gauss(0, 1)
+        H, D, F = float(os.environ.get("MOCK_CAMERA_M", "0.9")), 3.0, 457.0
+        lacet = self.attitude.get("body_yaw", 0.0)
+        tangage = self.attitude.get("body_pitch", 0.0) - math.atan((1.0 - H) / D)
+
+        def pt(x, h, sc, b=4.5):             # bruit relevé le 30/12 : 4,5 px, hanches 8
+            if h > 0.8:                      # au-dessus des hanches : le buste
+                r = h - 0.8
+                x = x + r * math.sin(self.pen_vis)
+                d = D - r * math.sin(self.ava_vis)
+                h = 0.8 + r * math.cos(self.pen_vis) * math.cos(self.ava_vis)
+            else:
+                d = D
+            return {"x": round(320 + F * math.tan(math.atan(x / d) + lacet) + b * g(), 1),
+                    "y": round(180 - F * math.tan(math.atan((h - H) / d) + tangage) + b * .6 * g(), 1),
+                    "score": sc}
+        forme = [(0, 1.5, .98), (.04, 1.54, .9), (-.04, 1.54, .9), (.08, 1.5, .85),
+                 (-.08, 1.5, .85), (.19, 1.3, .9), (-.19, 1.3, .9), (.24, 1.05, .8),
+                 (-.24, 1.05, .8), (.25, .82, .7), (-.25, .82, .7), (.13, .8, .55, 8),
+                 (-.13, .8, .5, 8), (.13, .45, .6), (-.13, .45, .6), (.13, .08, .5),
+                 (-.13, .08, .5), (0, 1.38, .9), (0, .8, .7)]
+        pts = [pt(*p) for p in forme]
+        # Relevé du 30/12 : neuf images sur dix, avec des trous.
+        vu = random.random() < 0.9 and (t % 7) > 0.9
         return self.ev("vision-detection", {
-            "detections": dets, "skeletons": [{"track_id": 1, "type": "body", "points": pts}],
+            "detections": dets, "skeletons": [{"track_id": 1, "type": "body", "points": pts}] if vu else [],
             "image_width": 640, "image_height": 360})
 
     def gait_event(self):
@@ -397,7 +431,7 @@ def handle_request(sim: Sim, msg: dict) -> str:
         name = d.get("action_name") or d.get("name") or ""
         if not name and d.get("file_path"):
             name = d["file_path"].rsplit("/", 1)[-1].replace(".avi", "")
-        if not any(a["name"] == name for a in ACTIONS):
+        if not name.startswith("s360_") and not any(a["name"] == name for a in ACTIONS):
             return make_response(rid, False, "not_found", error=f"Unknown action: {name}")
         sim.is_playing = True
         sim.playing_file = f"/root/material/actions/{name}.avi"
@@ -435,6 +469,7 @@ def handle_request(sim: Sim, msg: dict) -> str:
         sim.robot_mode = m
         return make_response(rid, True, "ok", {"robot_mode": m})
     if rt == "VISION_SET_DETECTION":
+        sim.t_vis = time.time()
         en = bool((msg.get("data") or {}).get("enabled", False))
         sim.camera = en
         # Le vrai robot enchaîne sur un message « welcome » qui attribue

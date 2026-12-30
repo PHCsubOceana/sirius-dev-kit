@@ -1,11 +1,10 @@
-<!DOCTYPE html>
-
-<html data-theme="dark" lang="fr">
+<!doctype html>
+<html lang="fr" data-theme="dark">
 <head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Yeux — Studio 360</title>
-<link href="/favicon.svg" rel="icon"/>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yeux et visage — Studio 360</title>
+<link rel="icon" href="/favicon.svg">
 <style>
   :root {
     color-scheme: dark;
@@ -39,168 +38,116 @@
   .dot { width:8px;height:8px;border-radius:50%;background:var(--text-muted);flex:none; }
   main { padding:16px; max-width:1000px; margin:0 auto; }
   .banner { display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:11px;
-            background:color-mix(in srgb, var(--warning) 12%, var(--surface-1));
-            border:1px solid color-mix(in srgb, var(--warning) 40%, transparent);
+            background:color-mix(in srgb, var(--accent) 10%, var(--surface-1));
+            border:1px solid color-mix(in srgb, var(--accent) 35%, transparent);
             margin-bottom:16px; font-size:13.5px; color:var(--text-secondary); }
-  .banner b { color:var(--text-primary); } .banner .ico { color:var(--warning); flex:none; }
-  .cols { display:grid; grid-template-columns:320px 1fr; gap:16px; align-items:start; }
-  @media (max-width:820px){ .cols{ grid-template-columns:1fr; } }
+  .banner b { color:var(--text-primary); } .banner .ico { color:var(--accent); flex:none; }
   .card { background:var(--surface-1);border:1px solid var(--border);border-radius:13px;padding:15px;margin-bottom:16px; }
   .card h2 { font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);
-             margin:0 0 12px;font-weight:600; }
+             margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:9px;flex-wrap:wrap; }
   button { font:inherit;font-weight:600;border-radius:10px;cursor:pointer;padding:9px 14px;
            border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text-primary);min-height:40px; }
   button:hover:not(:disabled){ background:var(--surface-3); }
   button.primary { background:var(--accent-fill);border-color:transparent;color:#04161b; }
-  .presets { display:flex;gap:8px;flex-wrap:wrap; }
-  .presets button { min-height:36px;padding:7px 12px; }
-  .sliderrow { display:flex;align-items:center;gap:10px;margin:10px 0; }
-  .sliderrow label { min-width:92px;font-size:13px;color:var(--text-secondary); }
-  .sliderrow input[type=range]{ flex:1;accent-color:var(--accent); }
-  .sliderrow .val { min-width:44px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px;color:var(--text-muted); }
-  /* pavé de visée */
-  .pad { position:relative;width:100%;aspect-ratio:1/1;border-radius:14px;
-         background:radial-gradient(circle at 50% 50%, var(--surface-3), var(--surface-2));
-         border:1px solid var(--border-strong);touch-action:none;cursor:crosshair;overflow:hidden; }
-  .pad .cross { position:absolute;background:var(--border-strong); }
-  .pad .cx { left:50%;top:0;width:1px;height:100%; } .pad .cy { top:50%;left:0;height:1px;width:100%; }
-  .pad .handle { position:absolute;width:26px;height:26px;border-radius:50%;
-                 background:var(--accent);border:2px solid #fff3;transform:translate(-50%,-50%);
-                 box-shadow:0 2px 10px #0007; }
+  button:disabled { opacity:.5; cursor:default; }
+  .tuiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  @media (max-width:520px){ .tuiles{ grid-template-columns:1fr; } }
+  .tuile { background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px;
+           display:flex;flex-direction:column;gap:6px;min-height:132px; }
+  .tuile .nom { font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);font-weight:600; }
+  .tuile .val { font-size:38px;line-height:1.05;font-weight:680;font-variant-numeric:tabular-nums; }
+  .tuile .etat { font-size:12.5px;color:var(--text-muted); }
+  .tuile.vu { border-color:color-mix(in srgb,var(--good) 55%,transparent);
+              background:color-mix(in srgb,var(--good) 10%,var(--surface-2)); }
+  .tuile.vu .val { color:var(--good); }
+  .tuile.hs { border-color:color-mix(in srgb,var(--critical) 45%,transparent); }
+  .tuile.hs .val { color:var(--critical); }
+  table { width:100%;border-collapse:collapse;font-size:13.5px; }
+  th,td { text-align:left;padding:8px 10px;border-bottom:1px solid var(--border); }
+  th { color:var(--text-muted);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600; }
+  td.num { text-align:right;font-variant-numeric:tabular-nums; }
+  .frais { color:var(--good);font-weight:600; }
+  .perime { color:var(--warning);font-weight:600; }
   .hint { color:var(--text-muted);font-size:12.5px;margin-top:8px; }
-  .row { display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px; }
+  .row { display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px; }
+  code { background:var(--surface-3);padding:1px 5px;border-radius:5px;font-size:12.5px; }
   footer { text-align:center;color:var(--text-muted);font-size:11.5px;padding:22px 16px 30px; }
   body.embed > header, body.embed footer { display:none; } body.embed main { padding:0; }
+  select, input[type=text] { font:inherit; padding:8px 10px; border-radius:9px; min-height:40px;
+      border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text-primary); }
+  input[type=range] { accent-color:var(--accent); width:100%; }
+  .reg { display:grid; grid-template-columns:minmax(110px,150px) 1fr 58px; gap:10px; align-items:center;
+         font-size:13px; color:var(--text-secondary); margin:7px 0; }
+  .reg .v { text-align:right; font-variant-numeric:tabular-nums; color:var(--text-primary); font-weight:600; }
+  .coche { display:flex; gap:9px; align-items:flex-start; font-size:13.5px; color:var(--text-secondary); margin:9px 0; }
+  .coche input { margin-top:4px; flex:none; }
+  .deux { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px; }
+  .deux > .card { margin-bottom:0; } .deux { margin-bottom:16px; }
+  button.stop { background:var(--critical); border-color:transparent; color:#fff; }
+  .attention { border-color:color-mix(in srgb,var(--warning) 45%,transparent);
+               background:color-mix(in srgb,var(--warning) 10%,var(--surface-1)); }
+  .attention .ico { color:var(--warning); }
+  .bon { color:var(--good); } .mauvais { color:var(--critical); }
+  .hint { overflow-wrap:anywhere; }
+  .fab { display:grid; grid-template-columns:auto minmax(0,1fr); gap:22px; } @media (max-width:640px){ .fab { grid-template-columns:1fr; } }
+  #vue { display:block; border-radius:16px; border:1px solid var(--border-strong); background:#000; margin-bottom:8px; }
+  .bloc { font-size:12.5px; font-weight:650; color:var(--text-secondary); margin:12px 0 7px; } .fab .bloc:first-child { margin-top:0; }
+  input[type=color] { width:64px; height:34px; padding:2px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-2); }
+  [hidden] { display:none !important; }
 </style>
 </head>
 <body>
 <script src="/i18n.js"></script>
 <header>
-<div class="logo">◕</div>
-<div><h1 data-i18n="yeux.001">Yeux du robot</h1><div class="sub" data-i18n="yeux.002">Studio 360 pour Sirius — projet indépendant</div></div>
-<div class="spacer"></div>
-<a class="link" data-i18n="yeux.003" href="/" target="_top">← Interface principale</a>
-<a class="link" data-i18n="yeux.004" href="/accueil" target="_top">Tous les outils</a>
-<a class="link" data-i18n="yeux.005" href="/deambulation" target="_top">Déambulation</a>
-<a class="link" data-i18n="yeux.006" href="/enchainements" target="_top">Enchaînements</a>
-<a class="link" data-i18n="yeux.007" href="/tableau" target="_top">Tableau de bord</a>
-<span class="chip"><i class="dot" id="dot-link"></i><span data-i18n="yeux.008" id="lbl-link">liaison…</span></span>
-<button id="langue" style="min-height:34px;padding:6px 10px" title="Switch to English">EN</button>
-<button data-i18n-attr="title:aide.theme" id="theme" style="min-height:34px;padding:6px 10px" title="Thème">◐</button>
+  <div class="logo">◉</div>
+  <div><h1 data-i18n="titre">Yeux et visage</h1><div class="sub" data-i18n="soustitre">Studio 360 pour Sirius — projet indépendant</div></div>
+  <div class="spacer"></div>
+  <a class="link" href="/" target="_top" data-i18n="nav.principale">← Interface principale</a>
+  <a class="link" href="/accueil" target="_top" data-i18n="nav.outils">Tous les outils</a>
+  <span class="chip"><i class="dot" id="dot-link"></i><span id="lbl-link" data-i18n="lien.attente">liaison…</span></span>
+  <button id="langue" title="Switch to English" style="min-height:34px;padding:6px 10px">EN</button>
+  <button id="theme" data-i18n-attr="title:aide.theme" title="Thème" style="min-height:34px;padding:6px 10px">◐</button>
 </header>
 <main>
-<div class="banner">
-<span class="ico">⚠</span>
-<div data-i18n-html="yeux.009">Contrôle des yeux par la voie UDP de l'écran de la tête — <b>ce chemin ne fonctionne pas</b>, et la section « Visage » plus bas donne la voie qui marche. Relevé sur le robot
-      le 28/07 : le seul port en écoute est le <b>8768</b> — les 8769 / 8770 / 8772 du script
-      Blender ne sont pas ouverts sur ce firmware. L'aperçu ci-contre simule ce qui est envoyé.</div>
-</div>
-<div class="cols">
-<section class="card">
-<h2 data-i18n="yeux.010">Aperçu</h2>
-<svg id="eye" style="border-radius:12px;background:#05060a;display:block" viewbox="0 0 240 284" width="100%">
-<defs>
-<clippath id="eyeclip"><ellipse cx="120" cy="142" rx="104" ry="120"></ellipse></clippath>
-</defs>
-<ellipse cx="120" cy="142" fill="#0e1116" rx="104" ry="120"></ellipse>
-<g clip-path="url(#eyeclip)">
-<ellipse cx="120" cy="142" fill="#0b1220" rx="104" ry="120"></ellipse>
-<g id="iris">
-<circle cx="120" cy="142" fill="#22d3ee" id="iris-c" r="52"></circle>
-<circle cx="120" cy="142" fill="#04161b" id="pupil-c" r="24"></circle>
-<circle cx="104" cy="126" fill="#ffffffcc" id="glint" r="9"></circle>
-</g>
-<rect fill="#05060a" height="0" id="lid-up" width="240" x="0" y="0"></rect>
-<rect fill="#05060a" height="0" id="lid-lo" width="240" x="0" y="284"></rect>
-</g>
-</svg>
-<div class="hint" data-i18n="yeux.011">Glisse dans le pavé pour diriger le regard. L'aperçu reflète ce qui est envoyé.</div>
-</section>
-<section class="card">
-<h2 data-i18n="yeux.012">Commande</h2>
-<div class="pad" id="pad">
-<div class="cross cx"></div><div class="cross cy"></div>
-<div class="handle" id="handle" style="left:50%;top:50%"></div>
-</div>
-<div class="sliderrow"><label data-i18n="yeux.013">Dilatation</label>
-<input id="scale" max="1.8" min="0.4" step="0.05" type="range" value="1"/>
-<span class="val" id="scale-v">1.00</span></div>
-<div class="sliderrow"><label data-i18n="yeux.014">Rotation</label>
-<input id="rot" max="359" min="0" step="1" type="range" value="0"/>
-<span class="val" id="rot-v">0°</span></div>
-<div class="sliderrow"><label data-i18n="yeux.015">Paupières</label>
-<input id="blink" max="1" min="0" step="0.02" type="range" value="0"/>
-<span class="val" data-i18n="yeux.016" id="blink-v">ouvert</span></div>
-<div class="row">
-<button class="primary" data-i18n="yeux.017" id="blink-btn">Cligner</button>
-<label class="chip"><input id="autoblink" style="margin-right:6px" type="checkbox"/><span data-i18n="yeux.032">Clignement auto</span></label>
-<button data-i18n="yeux.018" id="center">Recentrer</button>
-</div>
-<h2 data-i18n="yeux.019" style="margin-top:18px">Mise au point (expérimental)</h2>
-<div class="hint" data-i18n-html="yeux.020" style="margin-top:0">
-        Le robot repeint son écran en continu avec sa propre animation d'émotion.
-        Il faut sans doute <b>lui prendre la main</b> avant qu'il écoute nos trames.
-        Regarde le visage du robot en essayant ces deux réglages.
-      </div>
-<div class="row">
-<button data-i18n="yeux.021" id="priorite">Prendre la main sur l'écran</button>
-<button data-i18n="yeux.022" id="rendre">Rendre la main au robot</button>
-<label class="chip"><span data-i18n="yeux.033">Canal</span>
-<select id="canal" style="margin-left:6px;background:var(--surface-3);color:var(--text-primary);border:1px solid var(--border-strong);border-radius:7px;min-height:30px">
-<option value="principal" data-i18n="opt.principal">principal (8768)</option>
-<option value="face" data-i18n="opt.visage">visage (8770)</option>
-<option value="overlay" data-i18n="opt.overlay">overlay (8769)</option>
-</select>
-</label>
-</div>
-<div class="hint" id="diag"></div>
-<h2 data-i18n="yeux.023" style="margin-top:16px">Expressions</h2>
-<div class="presets" id="presets"></div>
-</section>
-</div>
-<section class="card" style="margin-top:16px">
-<h2><span data-i18n="yeux.034">Visage — animations</span> <span class="chip" data-i18n="yeux.024" style="background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)">vérifié 01/09/2026</span></h2>
-<p class="hint" data-i18n-html="yeux.025" style="margin-top:0">
-        Le pavé ci-dessus vise le <b>calque des yeux</b> par la voie UDP : ce chemin ne
-        mène nulle part sur ce firmware, et n'y menait déjà plus en 2.4.8 — le robot a
-        migré ses expressions vers le GIF. <b>Cette section-ci fonctionne</b> : l'écran
-        joue un GIF ou un Lottie arbitraire, par un service ROS appelé en SSH.
-        Écran seulement — aucun moteur, aucun son. Écran du robot : <b>240 × 284</b>.
-      </p>
-<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
-<select id="anim" style="min-width:min(420px,70vw);padding:9px 10px;border-radius:9px;
-                background:var(--surface-2);color:var(--text-primary);
-                border:1px solid var(--border-strong);font:inherit">
-<option value="" data-i18n="opt.chargeListe">— charge la liste —</option>
-</select>
-<button data-i18n="yeux.026" id="anim-recharge" type="button">Actualiser</button>
-</div>
-<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
-<label class="row" style="gap:6px"><input checked="" id="anim-boucle" type="checkbox"/> <span data-i18n="yeux.035">en boucle</span></label>
-<label class="row" style="gap:6px"><input checked="" id="anim-masque" type="checkbox"/>
-<span data-i18n="yeux.036">masquer le calque des yeux</span> <span class="hint" data-i18n="yeux.027">(allège le processeur)</span></label>
-</div>
-<div class="row" style="gap:10px;flex-wrap:wrap;margin-top:12px">
-<button data-i18n="yeux.028" id="anim-jouer" type="button">Afficher sur le robot</button>
-<button data-i18n="yeux.029" id="anim-stop" type="button">Rendre l'écran au robot</button>
-<span class="hint" id="anim-etat"></span>
-</div>
-<p class="hint" data-i18n-html="yeux.030" style="margin-bottom:0">
-        Nécessite la clé SSH sans mot de passe (voir <code>README_suivi_cible.md</code>).
-        En boucle, l'animation tourne indéfiniment : « Rendre l'écran » la coupe et
-        rétablit l'animation d'attente du robot.
-      </p>
-</section>
-<footer data-i18n-html="yeux.031"><b>Studio 360 pour Sirius</b> — projet indépendant d'explorations360, sans lien ni affiliation avec Hengbot.</footer>
+
+  <section class="card"><h2 data-i18n="y.anim">Afficher une animation</h2>
+    <div class="row"><select id="anim" style="min-width:min(420px,70vw)"></select>
+      <button data-i18n="y.actualiser" id="recharge" type="button">Actualiser</button></div>
+    <label class="coche"><input type="checkbox" id="boucle" checked><span data-i18n="y.boucle">En boucle</span></label>
+    <label class="coche"><input type="checkbox" id="masque" checked><span data-i18n="y.masque">Masquer les yeux d'origine dessous (allège le processeur du robot)</span></label>
+    <div class="row"><button class="primary" data-i18n="y.jouer" id="jouer" type="button">Afficher sur le robot</button>
+      <button data-i18n="y.rendre" id="rendre" type="button">Rendre l'écran au robot</button>
+      <button data-i18n="y.retirer" id="retirer" type="button" hidden>Supprimer du robot</button>
+      <span class="hint" id="etat-anim"></span></div>
+    <div class="hint" data-i18n="y.aide">L'écran seulement : aucun moteur, aucun son. Demande la clé SSH décrite dans README_suivi_cible.md.</div>
+  </section>
+  <section class="card"><h2 data-i18n="f.titre">Fabrique de regards</h2>
+    <div class="fab">
+      <div><canvas id="vue" width="240" height="284"></canvas>
+        <div class="hint" data-i18n="f.apercu">Aperçu à la taille réelle de l'écran.</div></div>
+      <div>
+        <div class="bloc" data-i18n="f.expr">Expression</div><div class="row" id="exprs"></div>
+        <div class="bloc" data-i18n="f.mvt">Mouvement</div><div class="row" id="mvts"></div>
+        <div class="bloc" data-i18n="f.reg">À votre goût</div>
+        <div class="reg"><span data-i18n="f.iris">Iris</span><input type="color" id="c-iris" value="#38d6ff"><span></span></div>
+        <div class="reg"><span data-i18n="f.blanc">Blanc de l'œil</span><input type="color" id="c-blanc" value="#eaf6ff"><span></span></div>
+        <div class="reg"><span data-i18n="f.taille">Taille des yeux</span><input type="range" id="r-taille" min="60" max="125" value="100"><span class="v" id="v-taille"></span></div>
+        <div class="reg"><span data-i18n="f.pupille">Pupille</span><input type="range" id="r-pupille" min="25" max="85" value="52"><span class="v" id="v-pupille"></span></div>
+        <div class="reg"><span data-i18n="f.duree">Durée</span><input type="range" id="r-duree" min="1" max="6" step="0.5" value="3"><span class="v" id="v-duree"></span></div>
+        <div class="row" style="margin-top:14px"><label for="nom" class="hint" data-i18n="f.nom">Nom</label>
+          <input type="text" id="nom" maxlength="24" value="mon_regard" style="width:170px"></div>
+        <div class="row"><button class="primary" id="envoyer" type="button" data-i18n="f.envoyer">Envoyer et afficher</button>
+          <button id="garder" type="button" data-i18n="f.garder">Télécharger le GIF</button></div>
+        <div class="hint" id="etat-fab"></div>
+      </div></div>
+  </section>
+
+  <footer data-i18n="pied">Studio 360 pour Sirius — projet indépendant d'explorations360, sans lien avec Hengbot.</footer>
 </main>
 <script>
 "use strict";
-const API = "";
-const $ = (s) => document.querySelector(s);
-const EY = 120, EZ = 142;           // amplitudes envoyées au robot
 if (window.self !== window.top) document.body.classList.add("embed");
-
-/* thème (clé partagée) */
+const $ = (s) => document.querySelector(s);
 (function(){ const k="sirius.theme";
   const res=(v)=>(v==="auto"||v==="system")?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):v;
   const app=()=>{let v=null;try{v=new URLSearchParams(location.search).get("theme")||localStorage.getItem(k);}catch(e){}
@@ -209,278 +156,228 @@ if (window.self !== window.top) document.body.classList.add("embed");
   $("#theme").onclick=()=>{const el=document.documentElement;const t=el.dataset.theme==="light"?"dark":"light";
     el.dataset.theme=t;try{localStorage.setItem(k,t);}catch(e){}};
 })();
-
-
-/* ── dictionnaire ─────────────────────────────────────────────────────────── */
-/* Le francais des elements de page est ecrit dans le HTML et sert de repli :
-   seules les chaines construites en JavaScript ont besoin d'une entree "fr". */
 const DICO = {
   fr: {
-    "opt.chargeListe": "— charge la liste —",
-    "lien.connecte": "robot connecté",
-    "lien.deconnecte": "robot déconnecté",
-    "msg.injoignable": "helper injoignable",
-    "msg.serviceInjoignable": "Service injoignable.",
-    "msg.refuse": "Refusé (robot connecté ?)",
-    "diag.mainPrise": "Main prise sur l'écran — bouge le regard et observe le robot.",
-    "diag.mainRendue": "Main rendue au robot.",
-    "diag.canal": "Canal : ",
-    "paup.ouvert": "ouvert",
-    "paup.ferme": "fermé",
-    "opt.principal": "principal (8768)",
-    "opt.visage": "visage (8770)",
-    "opt.overlay": "overlay (8769)",
-    "anim.lecture": "lecture de la liste…",
-    "anim.listeKo": "liste indisponible (robot connecté ? clé SSH en place ?)",
-    "anim.compte": " animation(s) sur le robot",
-    "anim.aucune": "aucune animation trouvée",
-    "anim.choisis": "choisis d'abord une animation",
-    "anim.envoi": "envoi…",
-    "anim.affiche": "affiché sur le robot ✓",
-    "anim.refuse": "refusé par le robot",
-    "anim.arret": "arrêt…",
-    "anim.rendu": "écran rendu au robot ✓",
-    "anim.echecArret": "échec de l'arrêt"
+    "lien.attente": "liaison…", "lien.connecte": "robot connecté", "lien.deconnecte": "robot déconnecté",
+    "msg.injoignable": "helper injoignable", "msg.encours": "en cours…",
+    "m.liste": "Lecture de la liste…",
+    "m.nb": "Animations sur le robot : ",
+    "m.aucune": "Aucune animation trouvée.",
+    "m.choisir": "Choisissez une animation.",
+    "m.affiche": "Affiché.",
+    "m.refus": "Le robot a refusé.",
+    "m.rendu": "Écran rendu au robot.",
+    "m.retire": "Supprimé du robot.",
+    "g.miens": "Mes regards",
+    "g.gif": "Animations GIF",
+    "g.lottie": "Animations Lottie",
+    "m.fabrique": "Fabrication…",
+    "m.pret": "GIF prêt : ",
+    "m.images": " images, ",
+    "m.ko": " Ko.",
+    "m.nom": "Un nom simple : lettres sans accent, chiffres et tirets bas.",
+    "m.depose": "Regard déposé et affiché. Il reste sur le robot jusqu'à ce que vous le supprimiez.",
+    "m.deposeko": "Regard déposé, mais le robot n'a pas confirmé l'affichage.",
+    "e.neutre": "Neutre",
+    "e.joie": "Joie",
+    "e.colere": "Colère",
+    "e.triste": "Triste",
+    "e.surprise": "Surprise",
+    "e.dodo": "Endormi",
+    "e.mefiant": "Méfiant",
+    "e.coeur": "Amoureux",
+    "v.cligne": "Cligne",
+    "v.balaye": "Regarde autour",
+    "v.oui": "Dit oui",
+    "v.non": "Dit non",
+    "v.clin": "Clin d'œil",
+    "v.vibre": "Tremble",
+    "v.fixe": "Fixe",
+    "u.s": " s",
   },
   en: {
-    "opt.chargeListe": "— loading the list —",
-    "yeux.001": "Robot eyes",
-    "yeux.002": "Studio 360 for Sirius — independent project",
-    "yeux.003": "← Main interface",
-    "yeux.004": "All tools",
-    "yeux.005": "Wandering",
-    "yeux.006": "Sequences",
-    "yeux.007": "Dashboard",
-    "yeux.008": "link…",
-    "yeux.009": "Eye control over the head screen's UDP channel — <b>this path does not work</b>, and the \"Face\" section further down gives the one that does. Measured on the robot on 28/07: the only port listening is <b>8768</b> — the 8769 / 8770 / 8772 of the Blender script are not open on this firmware. The preview alongside simulates what is being sent.",
-    "yeux.010": "Preview",
-    "yeux.011": "Drag inside the pad to aim the gaze. The preview mirrors what is sent.",
-    "yeux.012": "Controls",
-    "yeux.013": "Dilation",
-    "yeux.014": "Rotation",
-    "yeux.015": "Eyelids",
-    "yeux.016": "open",
-    "yeux.017": "Blink",
-    "yeux.018": "Recentre",
-    "yeux.019": "Focus (experimental)",
-    "yeux.020": "The robot repaints its screen continuously with its own emotion animation. It probably has to <b>hand over control</b> before it will listen to our frames. Watch the robot's face while trying these two settings.",
-    "yeux.021": "Take over the screen",
-    "yeux.022": "Hand the screen back",
-    "yeux.023": "Expressions",
-    "yeux.024": "verified 2026-09-01",
-    "yeux.025": "The pad above targets the <b>eye layer</b> over the UDP channel: that path leads nowhere on this firmware, and already led nowhere on 2.4.8 — the robot moved its expressions to GIF. <b>This section does work</b>: the screen plays an arbitrary GIF or Lottie, through a ROS service called over SSH. Screen only — no motors, no sound. Robot screen: <b>240 × 284</b>.",
-    "yeux.026": "Refresh",
-    "yeux.027": "(eases the processor)",
-    "yeux.028": "Show on the robot",
-    "yeux.029": "Give the screen back",
-    "yeux.030": "Requires the passwordless SSH key (see <code>README_suivi_cible.md</code>). On loop, the animation runs indefinitely: \"Give the screen back\" stops it and restores the robot's idle animation.",
-    "yeux.031": "<b>Studio 360 for Sirius</b> — an independent explorations360 project, unaffiliated with Hengbot.",
-    "yeux.032": "Auto blink",
-    "yeux.033": "Channel",
-    "yeux.034": "Face — animations",
-    "yeux.035": "on loop",
-    "yeux.036": "hide the eye layer",
-    "aide.theme": "Theme",
-    "lien.connecte": "robot connected",
-    "lien.deconnecte": "robot disconnected",
-    "msg.injoignable": "helper unreachable",
-    "msg.serviceInjoignable": "Service unreachable.",
-    "msg.refuse": "Refused (robot connected?)",
-    "diag.mainPrise": "Screen taken over — move the gaze and watch the robot.",
-    "diag.mainRendue": "Screen handed back to the robot.",
-    "diag.canal": "Channel: ",
-    "paup.ouvert": "open",
-    "paup.ferme": "closed",
-    "opt.principal": "main (8768)",
-    "opt.visage": "face (8770)",
-    "opt.overlay": "overlay (8769)",
-    "anim.lecture": "reading the list…",
-    "anim.listeKo": "list unavailable (robot connected? SSH key in place?)",
-    "anim.compte": " animation(s) on the robot",
-    "anim.aucune": "no animation found",
-    "anim.choisis": "pick an animation first",
-    "anim.envoi": "sending…",
-    "anim.affiche": "showing on the robot ✓",
-    "anim.refuse": "refused by the robot",
-    "anim.arret": "stopping…",
-    "anim.rendu": "screen handed back ✓",
-    "anim.echecArret": "stop failed"
+    "soustitre": "Studio 360 for Sirius — independent project", "nav.principale": "← Main interface",
+    "nav.outils": "All tools", "aide.theme": "Theme",
+    "pied": "Studio 360 for Sirius — an independent project by explorations360, not affiliated with Hengbot.",
+    "lien.attente": "link…", "lien.connecte": "robot connected", "lien.deconnecte": "robot disconnected",
+    "msg.injoignable": "helper unreachable", "msg.encours": "working…",
+    "titre": "Eyes and face",
+    "y.anim": "Show an animation",
+    "y.actualiser": "Refresh",
+    "y.boucle": "On loop",
+    "y.masque": "Hide the original eyes underneath (eases the robot's processor)",
+    "y.jouer": "Show on the robot",
+    "y.rendre": "Give the screen back",
+    "y.retirer": "Delete from the robot",
+    "y.aide": "Screen only: no motors, no sound. Needs the SSH key described in README_suivi_cible.md.",
+    "f.titre": "Look maker",
+    "f.apercu": "Preview at the screen's real size.",
+    "f.expr": "Expression",
+    "f.mvt": "Movement",
+    "f.reg": "To your taste",
+    "f.iris": "Iris",
+    "f.blanc": "White of the eye",
+    "f.taille": "Eye size",
+    "f.pupille": "Pupil",
+    "f.duree": "Duration",
+    "f.nom": "Name",
+    "f.envoyer": "Send and show",
+    "f.garder": "Download the GIF",
+    "m.liste": "Reading the list…",
+    "m.nb": "Animations on the robot: ",
+    "m.aucune": "No animation found.",
+    "m.choisir": "Choose an animation.",
+    "m.affiche": "Shown.",
+    "m.refus": "The robot refused.",
+    "m.rendu": "Screen given back to the robot.",
+    "m.retire": "Deleted from the robot.",
+    "g.miens": "My looks",
+    "g.gif": "GIF animations",
+    "g.lottie": "Lottie animations",
+    "m.fabrique": "Building…",
+    "m.pret": "GIF ready: ",
+    "m.images": " frames, ",
+    "m.ko": " KB.",
+    "m.nom": "A simple name: unaccented letters, digits and underscores.",
+    "m.depose": "Look saved and shown. It stays on the robot until you delete it.",
+    "m.deposeko": "Look saved, but the robot did not confirm showing it.",
+    "e.neutre": "Neutral",
+    "e.joie": "Joy",
+    "e.colere": "Anger",
+    "e.triste": "Sad",
+    "e.surprise": "Surprise",
+    "e.dodo": "Sleepy",
+    "e.mefiant": "Wary",
+    "e.coeur": "In love",
+    "v.cligne": "Blinks",
+    "v.balaye": "Looks around",
+    "v.oui": "Nods",
+    "v.non": "Shakes head",
+    "v.clin": "Winks",
+    "v.vibre": "Trembles",
+    "v.fixe": "Still",
+    "u.s": " s",
   }
 };
-/* Le dictionnaire est charge AVANT tout code de la page : un S360.t()
-   appele avant S360.init (une grille peinte au chargement) rend ainsi le
-   bon texte, jamais la cle brute. Controle n. 39 de verif_coherence.py. */
+/* Le dictionnaire est charge AVANT tout code de la page (verif_coherence.py). */
 S360.charge(DICO);
 
-function lien(ok,txt){ $("#dot-link").style.background=ok?"var(--good)":"var(--critical)"; $("#lbl-link").textContent=txt; }
-async function ping(){ try{const r=await fetch(API+"/api/status",{cache:"no-store"});
-  if(r.ok){const j=await r.json();lien(!!j.connected,j.connected?S360.t("lien.connecte"):S360.t("lien.deconnecte"));return;}}catch(e){}
-  lien(false,S360.t("msg.injoignable")); }
+/* Tout texte ecrit par le script passe par dire() : il est ainsi repose dans la
+   bonne langue quand on bascule, au lieu de rester dans l'ancienne. */
+const DITS = new Map();
+function dire(sel, f, classe){ DITS.set(sel, [f, classe||""]); const e=$(sel);
+  e.textContent = f ? f() : ""; e.classList.remove("bon","mauvais"); if(classe) e.classList.add(classe); }
+function redire(){ DITS.forEach(([f,c],s)=>dire(s,f,c)); }
+const nb = (x,d) => Number(x).toLocaleString(S360.langue==="en"?"en-GB":"fr-FR",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});
+async function api(methode, route, corps){
+  let r; try { r = await fetch(route,{method:methode,cache:"no-store",
+      headers:corps===undefined?{}:{"Content-Type":"application/json"},
+      body:corps===undefined?undefined:JSON.stringify(corps)}); }
+  catch(e){ throw new Error(S360.t("msg.injoignable")); }
+  let j=null; try { j = await r.json(); } catch(e){}
+  if(!r.ok){ let d=(j && typeof j.detail==="string" && j.detail) || ("HTTP "+r.status);
+    try{ const k=JSON.parse(d); if(k && k.error) d=String(k.error); }catch(e){} throw new Error(d); }
+  return j; }
+async function ping(){ try{ const j=await api("GET","/api/status"); const c=!!j.connected;
+    $("#dot-link").style.background=c?"var(--good)":"var(--critical)";
+    $("#lbl-link").textContent=c?S360.t("lien.connecte"):S360.t("lien.deconnecte"); }
+  catch(e){ $("#dot-link").style.background="var(--critical)"; $("#lbl-link").textContent=S360.t("msg.injoignable"); } }
 
-/* état des yeux */
-const eyes = { pos_y:0, pos_z:0, scale:1, rot_x:0, blink:0, canal:"principal" };
+/* ── Animations présentes sur le robot ── */
+let LISTE=null; const mien=(c)=>/^\/userdata\/gif\/s360_[a-z0-9_]+\.gif$/.test(c);
+function peintListe(){ if(!LISTE) return; const s=$("#anim"), v=s.value; s.textContent="";
+  [[S360.t("g.miens"),LISTE.gif.filter(mien)],[S360.t("g.gif"),LISTE.gif.filter(c=>!mien(c))],[S360.t("g.lottie"),LISTE.lottie]].forEach(([t,l])=>{
+    if(!l.length) return; const g=document.createElement("optgroup"); g.label=t;
+    l.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c.split("/").pop().replace(/^s360_/,"");o.title=c;g.appendChild(o);}); s.appendChild(g); });
+  if([...s.options].some(o=>o.value===v)) s.value=v; $("#retirer").hidden=!mien(s.value); }
+async function charge(muet){ if(!muet) dire("#etat-anim",()=>S360.t("m.liste"));
+  try{ LISTE=await api("GET","/api/visage/animations"); peintListe(); const n=LISTE.gif.length+LISTE.lottie.length;
+    if(!muet) dire("#etat-anim",()=>n?S360.t("m.nb")+nb(n):S360.t("m.aucune")); }
+  catch(e){ if(!muet) dire("#etat-anim",()=>e.message,"mauvais"); } }
+$("#anim").onchange=()=>{ $("#retirer").hidden=!mien($("#anim").value); };
+$("#recharge").onclick=()=>charge();
+$("#jouer").onclick=async()=>{ const chemin=$("#anim").value; if(!chemin){ dire("#etat-anim",()=>S360.t("m.choisir"),"mauvais"); return; }
+  dire("#etat-anim",()=>S360.t("msg.encours"));
+  try{ const j=await api("POST","/api/visage/jouer",{chemin,boucle:$("#boucle").checked,masquer_calque:$("#masque").checked});
+    dire("#etat-anim",()=>j.ok?S360.t("m.affiche"):S360.t("m.refus"),j.ok?"bon":"mauvais"); }catch(e){ dire("#etat-anim",()=>e.message,"mauvais"); } };
+$("#rendre").onclick=async()=>{ dire("#etat-anim",()=>S360.t("msg.encours"));
+  try{ await api("POST","/api/visage/stop"); dire("#etat-anim",()=>S360.t("m.rendu"),"bon"); }catch(e){ dire("#etat-anim",()=>e.message,"mauvais"); } };
+$("#retirer").onclick=async()=>{ const c=$("#anim").value; if(!mien(c)) return; dire("#etat-anim",()=>S360.t("msg.encours"));
+  try{ await api("DELETE","/api/regards/"+c.split("/").pop().replace(".gif","")); await charge(true); dire("#etat-anim",()=>S360.t("m.retire"),"bon"); }
+  catch(e){ dire("#etat-anim",()=>e.message,"mauvais"); } };
 
-/* mise au point : donner / rendre la main sur l'écran, choisir le canal */
-async function priorite(mine){
-  const body = mine ? {main_weight:0, channel2_weight:1} : {main_weight:1, channel2_weight:0};
-  try{
-    const r = await fetch(API+"/api/eyes/priorite",{method:"POST",
-      headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
-    $("#diag").textContent = r.ok
-      ? (mine ? S360.t("diag.mainPrise") : S360.t("diag.mainRendue"))
-      : S360.t("msg.refuse");
-  }catch(e){ $("#diag").textContent = S360.t("msg.serviceInjoignable"); }
-}
+/* ── Fabrique : un regard = une expression + un mouvement, dessinés image par image ──
+   haut/bas : part de l'œil couverte par chaque paupière ; pente : inclinaison du haut (>0 = colère). */
+const L=240, H=284, IPS=16;
+const EXPR={ neutre:{haut:0,bas:0,pente:0}, joie:{haut:0,bas:.5,pente:0,arc:1}, colere:{haut:.3,bas:.08,pente:.42}, triste:{haut:.26,bas:0,pente:-.38,dy:.14},
+  surprise:{haut:0,bas:0,pente:0,gr:1.12,pu:.62}, dodo:{haut:.6,bas:.06,pente:0,dy:.25}, mefiant:{haut:.38,bas:.32,pente:.06}, coeur:{haut:0,bas:0,pente:0,coeur:1} };
+const clign=(t,c,l)=>Math.max(0,1-Math.abs(t-c)/l), sin=(x)=>Math.sin(2*Math.PI*x);
+const MVT={ cligne:t=>({f:Math.max(clign(t,.5,.05),clign(t,.63,.05))}),
+  balaye:t=>({x:.8*Math.max(-1,Math.min(1,1.6*sin(t))),f:Math.max(clign(t,.5,.045),clign(t,.02,.02))}),
+  oui:t=>({oy:14*sin(2*t),y:.3*sin(2*t)}), non:t=>({ox:14*sin(2*t),x:.4*sin(2*t)}),
+  clin:t=>({fd:Math.min(1,1.8*clign(t,.5,.16))}), vibre:t=>({ox:2.6*sin(8*t),oy:1.6*sin(11*t)}), fixe:()=>({}) };
+let ex="neutre", mv="cligne";
+function reglages(){ return {iris:$("#c-iris").value,blanc:$("#c-blanc").value,taille:$("#r-taille").value/100,pupille:$("#r-pupille").value/100,duree:+$("#r-duree").value}; }
+function dessine(g,t,R){ const e=EXPR[ex], m=MVT[mv](t); g.fillStyle="#000"; g.fillRect(0,0,L,H);
+  [-1,1].forEach(cote=>{ const gr=Math.min(1.2,R.taille*(e.gr||1)), rx=41*gr, ry=47*gr, cx=120+cote*50+(m.ox||0), cy=136+(m.oy||0);
+    const f=Math.min(1,Math.max(m.f||0,cote>0?(m.fd||0):0)); g.save(); g.translate(cx,cy);
+    if(e.coeur){ const s=gr*(1+.08*sin(2*t)); g.scale(s,s*(1-.94*f)); g.fillStyle=R.iris; g.beginPath(); g.moveTo(0,38);
+      g.bezierCurveTo(-62,-4,-34,-52,0,-20); g.bezierCurveTo(34,-52,62,-4,0,38); g.fill(); g.restore(); return; }
+    g.beginPath(); g.ellipse(0,0,rx,ry,0,0,7); g.clip(); g.fillStyle=R.blanc; g.fillRect(-rx,-ry,2*rx,2*ry);
+    const ix=(m.x||0)*rx*.42, iy=((m.y||0)+(e.dy||0))*ry*.42, ri=32*gr;
+    g.fillStyle=R.iris; g.beginPath(); g.arc(ix,iy,ri,0,7); g.fill();
+    g.fillStyle="#0a1a26"; g.beginPath(); g.arc(ix,iy,ri*R.pupille*(e.pu||1),0,7); g.fill();
+    g.fillStyle="#fff"; g.beginPath(); g.arc(ix-ri*.3,iy-ri*.32,ri*.19,0,7); g.fill();
+    g.restore(); g.save(); g.translate(cx,cy);   /* hors du masque : sinon un liseré reste autour de l'œil fermé */
+    /* paupières : du noir, comme le fond de l'écran */
+    const h=e.haut+(1-e.haut)*f*.56, b=e.bas+(1-e.bas)*f*.5, yh=-ry+2*ry*h, yb=ry-2*ry*b, p=e.pente*ry*(1-f);
+    g.fillStyle="#000"; g.beginPath(); g.moveTo(-rx-2,-ry-60); g.lineTo(rx+2,-ry-60); g.lineTo(rx+2,yh-cote*p); g.lineTo(-rx-2,yh+cote*p); g.fill();
+    if(e.arc){ g.beginPath(); g.ellipse(0,ry*1.02-ry*.9*f,rx*1.05,ry*.98,0,0,7); g.fill(); }
+    else if(b>0) g.fillRect(-rx-2,yb,2*rx+4,2*ry);
+    if(f>.86){ g.fillRect(-rx-3,-ry-3,2*rx+6,2*ry+6); g.strokeStyle=R.blanc; g.lineWidth=5; g.lineCap="round"; g.beginPath(); g.ellipse(0,-ry*.12,rx*.8,ry*.26,0,.35,Math.PI-.35); g.stroke(); }
+    g.restore(); }); }
+const vue=$("#vue").getContext("2d",{willReadFrequently:true}); const t0=performance.now();
+(function boucle(n){ const R=reglages(); dessine(vue,((n-t0)/1000/R.duree)%1,R); requestAnimationFrame(boucle); })(t0);
 
-/* envoi throttlé (~20 Hz) */
-let _last=0, _pending=null, _timer=null;
-function envoie(){
-  const now=performance.now();
-  const doIt=()=>{ _last=performance.now(); _pending=null;
-    fetch(API+"/api/eyes",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(eyes)}).catch(()=>{}); };
-  if(now-_last>=50){ doIt(); }
-  else if(!_timer){ _timer=setTimeout(()=>{_timer=null;doIt();}, 50-(now-_last)); }
-  apercu();
-}
+/* ── Encodeur GIF89a : palette commune de 64 couleurs au plus, LZW ── */
+function palette(images){ const h=new Map(); images.forEach(d=>{ for(let i=0;i<d.length;i+=4){ const k=(d[i]>>3)<<10|(d[i+1]>>3)<<5|d[i+2]>>3;
+      const c=h.get(k); if(c){c[0]++;c[1]+=d[i];c[2]+=d[i+1];c[3]+=d[i+2];} else h.set(k,[1,d[i],d[i+1],d[i+2]]); } });
+  const p=[...h.values()].sort((a,b)=>b[0]-a[0]).slice(0,64).map(c=>[c[1]/c[0]|0,c[2]/c[0]|0,c[3]/c[0]|0]); while(p.length<64) p.push([0,0,0]);
+  const cache=new Map(); return {p, idx:(r,v,b)=>{ const k=r<<16|v<<8|b; let i=cache.get(k); if(i!==undefined) return i; let m=1e9; i=0;
+      p.forEach((c,j)=>{const d=(c[0]-r)**2+(c[1]-v)**2+(c[2]-b)**2; if(d<m){m=d;i=j;}}); cache.set(k,i); return i; }}; }
+function lzw(px,out){ const MIN=6, FIN=65, RAZ=64; let bits=7, acc=0, n=0, bloc=[], dico=new Map(), code=66;
+  const pousse=()=>{ if(bloc.length){ out.push(bloc.length,...bloc); bloc=[]; } };
+  const ecrit=(c)=>{ acc|=c<<n; n+=bits; while(n>=8){ bloc.push(acc&255); acc>>=8; n-=8; if(bloc.length===255) pousse(); } };
+  out.push(MIN); ecrit(RAZ); let pre=px[0];
+  for(let i=1;i<px.length;i++){ const k=pre*64+px[i], s=dico.get(k); if(s!==undefined){ pre=s; continue; }
+    ecrit(pre); if(code<4096){ if(code===(1<<bits) && bits<12) bits++; dico.set(k,code++); } else { ecrit(RAZ); dico=new Map(); code=66; bits=7; } pre=px[i]; }
+  ecrit(pre); if(code===(1<<bits) && bits<12) bits++; ecrit(FIN); if(n) bloc.push(acc&255); pousse(); out.push(0); }
+function encoder(){ const R=reglages(), n=Math.round(R.duree*IPS), c=document.createElement("canvas"); c.width=L; c.height=H; const g=c.getContext("2d",{willReadFrequently:true});
+  const im=[]; for(let i=0;i<n;i++){ dessine(g,i/n,R); im.push(g.getImageData(0,0,L,H).data); }
+  const {p,idx}=palette(im), o=[71,73,70,56,57,97,L&255,L>>8,H&255,H>>8,0xD5,0,0]; p.forEach(c=>o.push(...c));
+  o.push(33,255,11,...[..."NETSCAPE2.0"].map(x=>x.charCodeAt(0)),3,1,0,0,0);
+  const d=Math.round(100/IPS); im.forEach(a=>{ o.push(33,249,4,4,d,0,0,0,44,0,0,0,0,L&255,L>>8,H&255,H>>8,0);
+    const px=new Uint8Array(L*H); for(let i=0,j=0;i<a.length;i+=4) px[j++]=idx(a[i],a[i+1],a[i+2]); lzw(px,o); });
+  o.push(59); return {octets:new Uint8Array(o),images:n}; }
+window.__encoder=encoder;
+const nomOk=()=>{ const n=$("#nom").value.trim().toLowerCase(); return /^[a-z0-9_]{1,24}$/.test(n)?n:null; };
+async function fabrique(suite){ const n=nomOk(); if(!n){ dire("#etat-fab",()=>S360.t("m.nom"),"mauvais"); return; }
+  $("#envoyer").disabled=$("#garder").disabled=true; dire("#etat-fab",()=>S360.t("m.fabrique")); await new Promise(r=>setTimeout(r,40));
+  try{ const g=encoder(); dire("#etat-fab",()=>S360.t("m.pret")+g.images+S360.t("m.images")+nb(g.octets.length/1024)+S360.t("m.ko")); await suite(n,g); }
+  catch(e){ dire("#etat-fab",()=>e.message,"mauvais"); } $("#envoyer").disabled=$("#garder").disabled=false; }
+$("#garder").onclick=()=>fabrique(async(n,g)=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([g.octets],{type:"image/gif"})); a.download="s360_"+n+".gif"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); });
+$("#envoyer").onclick=()=>fabrique(async(n,g)=>{ let s=""; for(let i=0;i<g.octets.length;i+=8192) s+=String.fromCharCode(...g.octets.subarray(i,i+8192));
+  const j=await api("POST","/api/regards",{nom:n,gif:btoa(s),boucle:true}); dire("#etat-fab",()=>j.ok?S360.t("m.depose"):S360.t("m.deposeko"),j.ok?"bon":"mauvais"); charge(true); });
+function boutons(){ [["#exprs",["neutre","joie","colere","triste","surprise","dodo","mefiant","coeur"],"e.",()=>ex,v=>ex=v],
+    ["#mvts",["cligne","balaye","oui","non","clin","vibre","fixe"],"v.",()=>mv,v=>mv=v]].forEach(([s,l,p,lit,pose])=>{ const h=$(s); h.textContent="";
+    l.forEach(k=>{ const b=document.createElement("button"); b.type="button"; b.textContent=S360.t(p+k); b.setAttribute("aria-pressed",lit()===k); if(lit()===k) b.classList.add("primary"); b.onclick=()=>{pose(k);boutons();}; h.appendChild(b); }); }); }
+function vals(){ $("#v-taille").textContent=$("#r-taille").value+" %"; $("#v-pupille").textContent=$("#r-pupille").value+" %"; $("#v-duree").textContent=nb($("#r-duree").value,1)+S360.t("u.s"); }
+["#r-taille","#r-pupille","#r-duree"].forEach(s=>$(s).oninput=vals);
+boutons(); vals(); charge();
+function apres(){ boutons(); vals(); peintListe(); }
 
-/* aperçu SVG */
-function apercu(){
-  const cx=120+eyes.pos_y*0.62, cy=142-eyes.pos_z*0.62;
-  const r=52*eyes.scale;
-  $("#iris").setAttribute("transform",`rotate(${eyes.rot_x} ${cx} ${cy})`);
-  const ir=$("#iris-c"), pu=$("#pupil-c"), gl=$("#glint");
-  ir.setAttribute("cx",cx); ir.setAttribute("cy",cy); ir.setAttribute("r",r);
-  pu.setAttribute("cx",cx); pu.setAttribute("cy",cy); pu.setAttribute("r",24*eyes.scale);
-  gl.setAttribute("cx",cx-16); gl.setAttribute("cy",cy-16);
-  // paupières : blink 0 = ouvert, 1 = fermé (elles se rejoignent au centre)
-  const h=142*eyes.blink;
-  $("#lid-up").setAttribute("height",h);
-  $("#lid-lo").setAttribute("y",284-h); $("#lid-lo").setAttribute("height",h);
-}
-
-/* pavé de visée */
-const pad=$("#pad"), handle=$("#handle");
-let dragging=false;
-function posDepuisEvent(e){
-  const r=pad.getBoundingClientRect();
-  let nx=( (e.clientX-r.left)/r.width )*2-1;
-  let ny=( (e.clientY-r.top)/r.height )*2-1;
-  nx=Math.max(-1,Math.min(1,nx)); ny=Math.max(-1,Math.min(1,ny));
-  eyes.pos_y=Math.round(nx*EY); eyes.pos_z=Math.round(-ny*EZ);
-  handle.style.left=((nx+1)/2*100)+"%"; handle.style.top=((ny+1)/2*100)+"%";
-  envoie();
-}
-pad.addEventListener("pointerdown",e=>{dragging=true;pad.setPointerCapture(e.pointerId);posDepuisEvent(e);});
-pad.addEventListener("pointermove",e=>{if(dragging)posDepuisEvent(e);});
-pad.addEventListener("pointerup",()=>{dragging=false;});
-
-/* sliders */
-$("#scale").oninput=e=>{eyes.scale=+e.target.value;$("#scale-v").textContent=eyes.scale.toFixed(2);envoie();};
-$("#rot").oninput=e=>{eyes.rot_x=+e.target.value;$("#rot-v").textContent=eyes.rot_x+"°";envoie();};
-$("#blink").oninput=e=>{eyes.blink=+e.target.value;
-  $("#blink-v").textContent=eyes.blink<0.05?S360.t("paup.ouvert"):eyes.blink>0.95?S360.t("paup.ferme"):Math.round(eyes.blink*100)+"%";envoie();};
-
-/* clignement */
-async function cligne(){
-  const steps=[0,.4,.8,1,.8,.4,0];
-  for(const b of steps){ eyes.blink=b; syncBlinkUI(); envoie(); await new Promise(r=>setTimeout(r,28)); }
-}
-function syncBlinkUI(){ $("#blink").value=eyes.blink;
-  $("#blink-v").textContent=eyes.blink<0.05?S360.t("paup.ouvert"):eyes.blink>0.95?S360.t("paup.ferme"):Math.round(eyes.blink*100)+"%"; }
-$("#blink-btn").onclick=cligne;
-let _autoTimer=null;
-$("#autoblink").onchange=e=>{ if(e.target.checked){ _autoTimer=setInterval(cligne,4200); } else { clearInterval(_autoTimer);_autoTimer=null; } };
-
-/* recentrer */
-function applique(st){ Object.assign(eyes,st);
-  handle.style.left=((eyes.pos_y/EY+1)/2*100)+"%"; handle.style.top=((-eyes.pos_z/EZ+1)/2*100)+"%";
-  $("#scale").value=eyes.scale; $("#scale-v").textContent=eyes.scale.toFixed(2);
-  $("#rot").value=eyes.rot_x; $("#rot-v").textContent=eyes.rot_x+"°";
-  $("#blink").value=eyes.blink; syncBlinkUI(); envoie(); }
-$("#center").onclick=()=>applique({pos_y:0,pos_z:0,scale:1,rot_x:0,blink:0});
-
-/* expressions prédéfinies (pures poses d'yeux) */
-const PRESETS = [
-  ["Neutre",   {pos_y:0,   pos_z:0,   scale:1.0, rot_x:0,  blink:0}],
-  ["Curieux",  {pos_y:34,  pos_z:40,  scale:1.15,rot_x:0,  blink:0.1}],
-  ["Surpris",  {pos_y:0,   pos_z:20,  scale:1.7, rot_x:0,  blink:0}],
-  ["Endormi",  {pos_y:0,   pos_z:-30, scale:0.8, rot_x:0,  blink:0.7}],
-  ["Suspicieux",{pos_y:-40,pos_z:-10, scale:0.9, rot_x:0,  blink:0.45}],
-  ["Regard G", {pos_y:-90, pos_z:0,   scale:1.0, rot_x:0,  blink:0}],
-  ["Regard D", {pos_y:90,  pos_z:0,   scale:1.0, rot_x:0,  blink:0}],
-  ["En haut",  {pos_y:0,   pos_z:100, scale:1.0, rot_x:0,  blink:0}],
-];
-$("#presets").innerHTML = PRESETS.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join("");
-$("#presets").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>applique(PRESETS[+b.dataset.p][1]));
-
-$("#priorite").onclick = ()=>priorite(true);
-$("#rendre").onclick   = ()=>priorite(false);
-$("#canal").onchange   = (e)=>{ eyes.canal = e.target.value;
-  $("#diag").textContent = S360.t("diag.canal") + (eyes.canal==="overlay" ? S360.t("opt.overlay") : S360.t("opt.visage")); envoie(); };
-
-/* démarrage */
-/* La langue s'applique AVANT le premier rendu, sinon la page clignote du
-   français vers l'anglais. Le rappel redessine ce qui est construit en JS. */
-S360.init(DICO, () => { if (typeof majPaupieres === "function") majPaupieres(); });
-apercu(); ping(); setInterval(ping,3000);
-
-/* ── v2.9.0 ── visage : GIF / Lottie sur l'écran, par service ROS ───────────
-   Les services /lvgl_gui_node/play_gif et play_lottie acceptent un chemin
-   ABSOLU arbitraire (usage /tmp/*.gif documenté par le constructeur), avec
-   position, taille, boucle et hide_eye_layer. Vérifié par essai réussi le
-   01/09/2026. Voir docs/CONTROLE_VISAGE_20260901.md                          */
-function animEtat(t, bon){
-  const e = $("#anim-etat");
-  e.textContent = t || "";
-  e.style.color = bon === undefined ? "" : (bon ? "var(--good)" : "var(--critical)");
-}
-async function chargeAnimations(){
-  animEtat(S360.t("anim.lecture"));
-  try{
-    const r = await fetch(API + "/api/visage/animations", {cache:"no-store"});
-    if(!r.ok){ animEtat(S360.t("anim.listeKo"), false); return; }
-    const j = await r.json();
-    const sel = $("#anim");
-    sel.innerHTML = "";
-    const ajoute = (titre, liste) => {
-      if(!liste || !liste.length) return;
-      const g = document.createElement("optgroup"); g.label = titre;
-      liste.forEach(c => {
-        const o = document.createElement("option");
-        o.value = c; o.textContent = c.split("/").pop() + "   (" + c + ")";
-        g.appendChild(o);
-      });
-      sel.appendChild(g);
-    };
-    ajoute("GIF", j.gif);
-    ajoute("Lottie", j.lottie);
-    const n = (j.gif||[]).length + (j.lottie||[]).length;
-    animEtat(n ? n + S360.t("anim.compte") : S360.t("anim.aucune"), !!n);
-  }catch(e){ animEtat(S360.t("msg.injoignable"), false); }
-}
-$("#anim-recharge").onclick = chargeAnimations;
-$("#anim-jouer").onclick = async () => {
-  const chemin = $("#anim").value;
-  if(!chemin){ animEtat(S360.t("anim.choisis"), false); return; }
-  animEtat(S360.t("anim.envoi"));
-  try{
-    const r = await fetch(API + "/api/visage/jouer", {method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({chemin, boucle: $("#anim-boucle").checked,
-                            masquer_calque: $("#anim-masque").checked})});
-    const j = await r.json().catch(()=>({}));
-    if(r.ok && j.ok) animEtat(S360.t("anim.affiche"), true);
-    else animEtat(S360.t("anim.refuse") + (j.detail ? " : " + j.detail : ""), false);
-  }catch(e){ animEtat(S360.t("msg.injoignable"), false); }
-};
-$("#anim-stop").onclick = async () => {
-  animEtat(S360.t("anim.arret"));
-  try{
-    const r = await fetch(API + "/api/visage/stop", {method:"POST"});
-    animEtat(r.ok ? S360.t("anim.rendu") : S360.t("anim.echecArret"), r.ok);
-  }catch(e){ animEtat(S360.t("msg.injoignable"), false); }
-};
+S360.init(DICO, () => { redire(); ping(); if (typeof apres === "function") apres(); });
+setInterval(ping, 3000);
 </script>
 </body>
 </html>
